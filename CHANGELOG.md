@@ -1548,3 +1548,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
   - pausar, seguir, cancelar y reintentar, desde Ajustes › Archivos › Bibliotecas remotas › Descargas.
 - **Socket local** `$XDG_RUNTIME_DIR/forgeinator.sock` (JSON, con eventos de avance): lo podrán usar el QAM y el teléfono. El contrato está en el proyecto: `claude/forgeinator-servicio-protocolo.md`.
 - **`bin/forgeinatord --estado`** muestra si está en marcha y qué está bajando. Si el servicio no arranca, el Hub descarga él mismo, como en v3.22.
+
+## v3.26 · El mando responde al abrir Forgeinator desde el QAM
+- **Se ignoraban todos los mandos (`hub/ui.py`).** Abierto desde el panel QAM, la primera lectura del foco de gamescope era la de la ventana de Steam (y a veces a medias, sin app): Hub la tomaba como suya y creía tener siempre un menú encima. Ahora manda la ventana propia y una lectura sin app no sirve de referencia.
+- Probado en una ROG Ally: responden los controles de la consola y un mando externo, y los juegos se abren.
+
