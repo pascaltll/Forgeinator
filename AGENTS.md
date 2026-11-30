@@ -7,7 +7,7 @@ Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada
 
 ## Comandos
 - Pruebas: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HUB_NOUPDATE=1 python3 -m pytest tests -q -p no:cacheprovider`
-- `tests/run_tests.sh` prueba por defecto `~/Games/recomp-hub`: pásale `HUB_SRC="$PWD"` para probar este código.
+- `tests/run_tests.sh` busca por defecto `~/Games/recomp-hub`: pásale `HUB_SRC="$PWD"` para probar este código.
 - Ejecutar desde el código: `python3 main.py`. Zips: `python3 tools/make_release.py --out dist [--dev]`.
 
 ## Versiones
@@ -17,7 +17,7 @@ Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada
 
 ## En el equipo
 - Biblioteca `~/.local/share/forgeinator`; ajustes `~/.config/forgeinator/<canal>`; registro `~/.local/state/forgeinator/<canal>/hub.log`.
-- `~/Games/recomp-hub` es la instalación antigua. No partas de su código. Parte de sus datos están enlazados con la biblioteca: no la borres sin revisar.
+- La instalación antigua está archivada en `~/Games/QAM/_archivo/recomp-hub-antiguo` (comparte archivos enlazados con la biblioteca). En `~/Games/recomp-hub` solo quedan los lanzadores de God of War PSP.
 
 ## Reglas
 - Nunca borres archivos del usuario: apártalos o respáldalos.
