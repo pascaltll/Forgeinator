@@ -1,0 +1,31 @@
+# Forgeinator — guía para agentes y colaboradores
+
+Catálogo, descargas e instalador de ports/recomps con interfaz en pygame, pensado para Steam en Modo Juego (táctil y mando).
+Repo `pascaltll/Forgeinator`. Se trabaja en la rama **`dev`**; `main` es lo que se publica. Responde en español.
+
+Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada módulo), `docs/PROTOCOL.md`, `docs/PLUGINS.md`, `CONTRIBUTING.md`.
+
+## Comandos
+- Pruebas: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HUB_NOUPDATE=1 python3 -m pytest tests -q -p no:cacheprovider`
+- `tests/run_tests.sh` prueba por defecto `~/Games/recomp-hub`: pásale `HUB_SRC="$PWD"` para probar este código.
+- Ejecutar desde el código: `python3 main.py`. Zips: `python3 tools/make_release.py --out dist [--dev]`.
+
+## Versiones
+- `VERSION` y `hub/__init__.__version__` coinciden. Cada versión: entrada al final de `CHANGELOG.md` y prueba `tests/test_vXYZ.py`.
+- Una etiqueta `vX.YZ` publica una release estable (la reciben los usuarios): solo con permiso, desde `main`.
+- La versión dev no se publica: zip con `--dev`, se instala desde QAM Rail («Instalar desde .zip») y queda en `~/homebrew/qam-apps/forgeinator-dev`.
+
+## En el equipo
+- Biblioteca `~/.local/share/forgeinator`; ajustes `~/.config/forgeinator/<canal>`; registro `~/.local/state/forgeinator/<canal>/hub.log`.
+- `~/Games/recomp-hub` es la instalación antigua. No partas de su código. Parte de sus datos están enlazados con la biblioteca: no la borres sin revisar.
+
+## Reglas
+- Nunca borres archivos del usuario: apártalos o respáldalos.
+- No subas datos, claves, cookies ni registros. El repositorio es público.
+- Los 15 temas clásicos no cambian de aspecto salvo que el cambio vaya de eso.
+- No reinicies Steam, Decky ni el equipo sin preguntar. Nunca `systemctl restart plugin_loader` (duplica plugins y agota la memoria).
+- Lo no comprobado en el equipo se dice como «sin confirmar».
+
+## Cosas aprendidas
+- Gamescope: `GAMESCOPE_FOCUSED_APP` 769 es la interfaz de Steam. `xprop -spy` puede dar lecturas a medias, y abierto desde el QAM la primera es la de Steam; la referencia es la ventana propia (v3.26).
+- Los juegos se lanzan por Steam pidiéndoselo a QAM Rail (`hub/qamlink.py`, socket `qam-rail.sock`; QAM Rail 0.54.0-dev.162 o posterior).
