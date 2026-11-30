@@ -10,6 +10,8 @@ Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada
 - `tests/run_tests.sh` busca por defecto `~/Games/recomp-hub`: pásale `HUB_SRC="$PWD"` para probar este código.
 - Ejecutar desde el código: `python3 main.py`. Zips: `python3 tools/make_release.py --out dist [--dev]`.
 
+En una consola (Ally, Deck) no ejecutes `tests/test_temas_y_fuzz.py` ni la suite entera: el fuzz pulsa de todo y llegó a cambiar la sesión real (30-nov). Déjalo para GitHub Actions.
+
 ## Versiones
 - `VERSION` y `hub/__init__.__version__` coinciden. Cada versión: entrada al final de `CHANGELOG.md` y prueba `tests/test_vXYZ.py`.
 - Una etiqueta `vX.YZ` publica una release estable (la reciben los usuarios): solo con permiso, desde `main`.

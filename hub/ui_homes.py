@@ -25,9 +25,10 @@ class HomeLayoutsMixin:
         """Portada (o degradado del juego) recortada con esquinas redondas o en círculo; se guarda hecha."""
         size = (max(2, r.w), max(2, r.h))
         cov = self.cover(e, size)
-        key = ("_hla", e["id"], size, int(rad), circle, cov is not None)
+        key = ("_hla", e["id"], size, int(rad), circle)
         c = self._tc
-        if key not in c:
+        hit = c.get(key)
+        if hit is None or hit[0] is not cov:      # se rehace si cambió la carátula (antes se quedaba la anterior)
             sur = pygame.Surface(size, pygame.SRCALPHA)
             sur.blit(cov if cov is not None else self._hl_grad(e, size), (0, 0))
             m = pygame.Surface(size, pygame.SRCALPHA)
@@ -36,8 +37,8 @@ class HomeLayoutsMixin:
             else:
                 pygame.draw.rect(m, (255, 255, 255, 255), (0, 0, *size), border_radius=int(rad))
             sur.blit(m, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-            c[key] = sur
-        self.screen.blit(c[key], r.topleft)
+            hit = c[key] = (cov, sur)
+        self.screen.blit(hit[1], r.topleft)
 
     def _hl_reg(self, e, upd, rect):
         return self.reg(f"home:{e['id']}", rect, lambda e=e: self.play(e), True, None,
