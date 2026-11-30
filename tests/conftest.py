@@ -185,3 +185,22 @@ def shot(ui, name):
         pygame.image.save(ui.screen, str(d / name))
     except Exception:  # noqa: BLE001
         pass
+
+
+@pytest.fixture(autouse=True)
+def nunca_cambia_la_sesion_real(monkeypatch, tmp_path):
+    """El fuzz pulsa de todo y llegó a pedir el cambio a escritorio de verdad (la Ally se reinició el 30-nov).
+    Las pruebas solo pueden ver herramientas de sesión falsas (fuera de las carpetas del sistema)."""
+    try:
+        from hub import steamsetup
+    except ImportError:
+        return
+    real = steamsetup.session_tool
+
+    def only_fake():
+        tool = real()
+        return None if tool and os.path.realpath(tool).startswith(("/usr/", "/bin/", "/sbin/")) else tool
+
+    monkeypatch.setattr(steamsetup, "session_tool", only_fake)
+    monkeypatch.setattr(steamsetup, "AUTOSTART", tmp_path / "autostart.desktop")
+    monkeypatch.setattr(steamsetup, "gamescope_running", lambda: False)   # en la consola hay uno de verdad

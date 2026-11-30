@@ -19,7 +19,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP_TOP = {"data", "tests", "dist", "build", ".git", ".github"}
+SKIP_TOP = {"data", "tests", "dist", "build", ".git", ".github",
+            ".claude", "AGENTS.md", "CLAUDE.md", "HANDOFF.md"}   # notas de trabajo: no van en las releases
 EOFM = "HUB_" + "EOF"        # el marcador de los heredoc (escrito así para que este archivo pueda ir dentro del instalador)
 SKIP_ANY = {"__pycache__", "reports", ".venv", ".pytest_cache"}
 

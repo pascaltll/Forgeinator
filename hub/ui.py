@@ -148,19 +148,9 @@ def _fsig(p):
         return None
 
 
-def _gamescope_running() -> bool:
-    try:
-        for d in os.listdir("/proc"):
-            if d.isdigit():
-                try:
-                    with open(f"/proc/{d}/comm", encoding="utf-8") as f:
-                        if f.read().strip() in ("gamescope", "gamescope-wl", "gamescope-sessio"):
-                            return True
-                except OSError:
-                    continue
-    except OSError:
-        pass
-    return False
+STUDIO_LAYOUT = None   # lo fija cada tema (globals().update); declarado para que exista siempre
+
+_gamescope_running = steamsetup.gamescope_running
 
 
 TAP_WAIT = 0.25                                        # v3.18: espera de un clic «instantáneo» (posible atajo de Steam)
@@ -2498,6 +2488,50 @@ class UI(*_PARTS):
         job.start()
         self.toast("Aplicando… Steam se cerrará; cuando acabe vuelve a modo juego")
 
+    def steam_add_all(self):
+        """Modo juego: añade a Steam (o refresca el arte de) todos los juegos instalados por QAM Rail, sin cambiar de sesión."""
+        if getattr(self, "_qam_busy", False):
+            self.toast("Ya está en marcha")
+            return
+        games, skipped = [], []
+        for e in self.entries:
+            if not self.inst(e)["installed"]:
+                continue
+            lid = self.inst(e)["launcher_id"]
+            try:
+                exe = directplay.ensure_script(lid, self.cfg.get("direct_play", True))
+            except OSError as ex:
+                skipped.append((e["name"], str(ex)))
+                continue
+            art = {k: f for k, f in self.art_files(e).items() if k in qamlink.ART_KEYS}
+            sc = self.steam_shortcut(lid, e["name"])
+            appid = sc["appid"] if sc else qamlink.known_appids(config.DATA).get(lid)
+            games.append((lid, qamlink.game_request(lid, e["name"], str(exe), art=art, appid=appid and appid & 0xFFFFFFFF)))
+        if not games:
+            self.toast("No hay juegos instalados que añadir")
+            return
+        self._qam_busy = True
+        self.toast(f"Añadiendo {len(games)} juego(s) a Steam…")
+        ui_q = self.__dict__.setdefault("_uiq", [])
+
+        def job():
+            r = qamlink.add_all(games, lambda i, n, name: ui_q.append(lambda: self.toast(f"Steam {i}/{n}: {name}")))
+            r["failed"] = skipped + r["failed"]
+            ui_q.append(lambda: self._add_all_done(r))
+        threading.Thread(target=job, daemon=True).start()
+
+    def _add_all_done(self, r):
+        self._qam_busy = False
+        if not r["ok"]:
+            self.toast(f"No pude añadirlos: {r['error']}")
+        else:
+            for lid, appid in r["appids"].items():
+                qamlink.remember_appid(config.DATA, lid, appid)
+            self._sc_t = 0
+            self.toast(f"Steam: {r['created']} nuevo(s), {r['updated']} actualizado(s)" + (f", {len(r['failed'])} con error" if r["failed"] else ""))
+        print(f"[steam] añadir todos por QAM: ok={r['ok']} nuevos={r['created']} actualizados={r['updated']} errores={r['failed'][:5]} {r['error']}",
+              file=sys.stderr, flush=True)
+
     def steam_to_desktop(self):
         self._desktop_go("AÑADIR TODO A STEAM", "Hub te llevará al ESCRITORIO y abrirá allí la pantalla «Preparar Steam» para personalizar cada juego y aplicar. Al terminar, vuelves a Big Picture tú (o con el botón). ¿Seguir?")
 
@@ -2525,7 +2559,7 @@ class UI(*_PARTS):
         self.text("Preparar Steam", pad, self.cy(y), 40, TXT, True)
         y += self.n(62)
         msg = ("Personaliza cada juego (fondo, icono, portada) y luego pulsa APLICAR. Aplicar cierra Steam, guarda una copia de shortcuts.vdf y añade todos los accesos con su arte." if not steamsetup.in_game_mode()
-               else "Estás en Big Picture: aplicar no es posible aquí (Steam no puede cerrarse). Pasa al escritorio con el botón de abajo.")
+               else "Estás en Big Picture. «Añadir todos aquí» crea los accesos y pone su arte con QAM Rail, sin salir. «Pasar al escritorio» es el método antiguo.")
         for ln in self.wrap(msg, 21, self.W - 2 * pad):
             self.text(ln, pad, self.cy(y), 21, DIM)
             y += self.n(30)
@@ -2533,7 +2567,8 @@ class UI(*_PARTS):
         job = getattr(self, "steam_job", None)
         tw = (self.W - 2 * pad - gap) // 2
         if steamsetup.in_game_mode():
-            self.tile("st_desk", (pad, y, tw, self.n(130)), "Pasar al escritorio", "Hub se abre allí en «Preparar Steam»", self.steam_to_desktop, ACC, big=28)
+            self.tile("st_desk", (pad, y, tw, self.n(130)), "Pasar al escritorio", "Hub se abre allí en «Preparar Steam»", self.steam_to_desktop, None, big=28)
+            self.tile("st_add", (pad + tw + gap, y, tw, self.n(130)), "Añadir todos aquí", "Con QAM Rail, sin salir del modo juego", self.steam_add_all, ACC, big=28)
         else:
             self.tile("st_apply", (pad, y, tw, self.n(130)), "Aplicar a Steam", "Accesos + arte de todos los juegos", self.steam_all, ACC, big=28)
             self.tile("st_back", (pad + tw + gap, y, tw, self.n(130)), "Volver al modo juego", "Cuando termines", self.steam_back, None, big=28)
@@ -6010,6 +6045,9 @@ class UI(*_PARTS):
     def _gs_changed(self, smp):
         """Hilo de gsfocus: cambió la ventana o la app con foco en Gamescope. La referencia de Hub es la primera lectura que no sea la UI de Steam."""
         key = (smp["win"], smp["app"])
+        # La referencia manda la ventana propia: abierto desde el QAM, la primera lectura era la de Steam y se ignoraba todo el mando
+        if smp["app"] not in (None, self.STEAM_UI_APP) and self._own_window(smp):
+            self.gs_base = key
         if self.gs_base is None and smp["app"] not in (None, self.STEAM_UI_APP):   # sin app = lectura a medias de «xprop -spy»
             self.gs_base = key
             print(f"[foco] gamescope: referencia ventana={smp['win']} app={smp['app']} · kbd={smp['kbd']} · leído en {smp.get('display', '?')}", file=sys.stderr, flush=True)
@@ -6021,17 +6059,24 @@ class UI(*_PARTS):
                 self.mute_until = max(self.mute_until, time.time() + 0.4)   # que el botón que cerró el menú no llegue a Hub
         self.gs_now = key
 
-    def _own_window(self):
-        try:
-            return pygame.display.get_wm_info().get("window") or None
-        except Exception:  # noqa: BLE001
-            return None
+    def _own_window(self, smp):
+        """¿La ventana con foco es de este proceso? Se pregunta a X por su dueño, en el hilo de gsfocus.
+        No usar pygame.display.get_wm_info(): cerraba Hub con «Segmentation fault» (v3.26)."""
+        known = self.__dict__.setdefault("_own_cache", {})
+        win = smp.get("win")
+        if win not in known:
+            env = dict(os.environ)
+            if smp.get("display"):
+                env["DISPLAY"] = smp["display"]
+            try:
+                out = subprocess.run(["xprop", "-id", str(int(win)), "_NET_WM_PID"], capture_output=True, text=True, timeout=2, env=env).stdout
+            except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+                return False
+            known[win] = out.rsplit("=", 1)[-1].strip() == str(os.getpid())
+        return known[win]
 
     def _gs_over(self):
         now = self.gs_now
-        # La referencia manda la ventana propia: abierto desde el QAM, la primera lectura era la de Steam y se ignoraba todo el mando
-        if now is not None and now[1] != self.STEAM_UI_APP and now[0] == self._own_window():
-            self.gs_base = now
         over = now is not None and (now[1] == self.STEAM_UI_APP or (self.gs_base is not None and now != self.gs_base))
         t = time.time()
         if not over:

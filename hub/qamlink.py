@@ -21,6 +21,7 @@ from pathlib import Path
 V = 1
 OP_PING = "ping"
 OP_RUN = "steam.run_shortcut"
+OP_ADD = "steam.add_shortcut"      # QAM Rail 0.54.3+: crear o refrescar el atajo sin lanzarlo
 ART_KEYS = ("portrait", "banner", "hero", "logo", "icon")      # nombres del arte del Hub (art/<clave>.png)
 
 
@@ -88,6 +89,33 @@ def run_shortcut(game: dict, timeout: float = 15.0) -> dict:
     if r.get("ok") and not isinstance(r.get("appid"), int):
         return {"ok": False, "error": "respuesta", "detail": "QAM Rail no devolvió el appid"}
     return r
+
+
+def add_shortcut(game: dict, timeout: float = 15.0) -> dict:
+    """Como run_shortcut, pero sin lanzar el juego."""
+    r = _call({"op": OP_ADD, "from": "forgeinator", "game": game}, timeout)
+    if r.get("ok") and not isinstance(r.get("appid"), int):
+        return {"ok": False, "error": "respuesta", "detail": "QAM Rail no devolvió el appid"}
+    return r
+
+
+def add_all(games: list, progress=lambda i, n, name: None) -> dict:
+    """Añade o refresca en Steam cada (lid, petición). {'ok', 'error', 'created', 'updated', 'failed': [(nombre, motivo)], 'appids'}."""
+    out = {"ok": False, "error": "", "created": 0, "updated": 0, "failed": [], "appids": {}}
+    pong = ping()
+    if not pong.get("ok") or OP_ADD not in (pong.get("ops") or []):
+        out["error"] = pong.get("detail") or f"QAM Rail {pong.get('version', '?')} es antiguo: hace falta 0.54.3 o posterior"
+        return out
+    for i, (lid, game) in enumerate(games, 1):
+        progress(i, len(games), game["name"])
+        r = add_shortcut(game)
+        if r.get("ok"):
+            out["created" if r.get("created") else "updated"] += 1
+            out["appids"][lid] = r["appid"]
+        else:
+            out["failed"].append((game["name"], r.get("detail") or r.get("error") or "?"))
+    out["ok"] = True
+    return out
 
 
 # ---------------------------------------------------------------- appids conocidos (biblioteca común)
