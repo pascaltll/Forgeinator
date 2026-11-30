@@ -2455,6 +2455,10 @@ class UI(*_PARTS):
     def steam_apply(self, e):
         exe = config.LAUNCHER / "bin" / "play"
         if steamsetup.in_game_mode():
+            pong = qamlink.ping()
+            if pong.get("ok") and qamlink.OP_ADD in (pong.get("ops") or []):
+                self.steam_add_all([e])          # con QAM Rail no hace falta salir del modo juego
+                return
             self._desktop_go("AÑADIR A STEAM", "Hace falta el MODO ESCRITORIO (Steam no se toca desde Big Picture). Hub te llevará al escritorio y abrirá allí «Preparar Steam» para aplicar este juego y los demás. ¿Seguir?")
             return
         self.confirm("AÑADIR A STEAM", "Esto CIERRA Steam, hace copia de shortcuts.vdf y añade/actualiza los accesos con su icono y arte. ¿Seguir?",
@@ -2488,13 +2492,13 @@ class UI(*_PARTS):
         job.start()
         self.toast("Aplicando… Steam se cerrará; cuando acabe vuelve a modo juego")
 
-    def steam_add_all(self):
-        """Modo juego: añade a Steam (o refresca el arte de) todos los juegos instalados por QAM Rail, sin cambiar de sesión."""
+    def steam_add_all(self, entries=None):
+        """Modo juego: añade a Steam (o refresca el arte de) los juegos instalados —todos, o los de `entries`— por QAM Rail."""
         if getattr(self, "_qam_busy", False):
             self.toast("Ya está en marcha")
             return
         games, skipped = [], []
-        for e in self.entries:
+        for e in (self.entries if entries is None else entries):
             if not self.inst(e)["installed"]:
                 continue
             lid = self.inst(e)["launcher_id"]
@@ -2533,7 +2537,7 @@ class UI(*_PARTS):
               file=sys.stderr, flush=True)
 
     def steam_to_desktop(self):
-        self._desktop_go("AÑADIR TODO A STEAM", "Hub te llevará al ESCRITORIO y abrirá allí la pantalla «Preparar Steam» para personalizar cada juego y aplicar. Al terminar, vuelves a Big Picture tú (o con el botón). ¿Seguir?")
+        self._desktop_go("SALIR AL ESCRITORIO", "Hub te llevará al ESCRITORIO y abrirá allí la pantalla «Preparar Steam» para personalizar cada juego y aplicar. Al terminar, vuelves a Big Picture tú (o con el botón). ¿Seguir?")
 
     def _desktop_go(self, title, msg):
         def go():
@@ -2567,8 +2571,8 @@ class UI(*_PARTS):
         job = getattr(self, "steam_job", None)
         tw = (self.W - 2 * pad - gap) // 2
         if steamsetup.in_game_mode():
-            self.tile("st_desk", (pad, y, tw, self.n(130)), "Pasar al escritorio", "Hub se abre allí en «Preparar Steam»", self.steam_to_desktop, None, big=28)
-            self.tile("st_add", (pad + tw + gap, y, tw, self.n(130)), "Añadir todos aquí", "Con QAM Rail, sin salir del modo juego", self.steam_add_all, ACC, big=28)
+            self.tile("st_add", (pad, y, tw, self.n(130)), "Añadir todos aquí", "Con QAM Rail, sin salir del modo juego", self.steam_add_all, ACC, big=28)
+            self.tile("st_desk", (pad + tw + gap, y, tw, self.n(130)), "Ir al escritorio (antiguo)", "Cambia de sesión", self.steam_to_desktop, None, big=28)
         else:
             self.tile("st_apply", (pad, y, tw, self.n(130)), "Aplicar a Steam", "Accesos + arte de todos los juegos", self.steam_all, ACC, big=28)
             self.tile("st_back", (pad + tw + gap, y, tw, self.n(130)), "Volver al modo juego", "Cuando termines", self.steam_back, None, big=28)

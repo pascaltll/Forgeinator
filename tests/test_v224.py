@@ -30,3 +30,14 @@ def test_boton_general_sigue_igual(ui, monkeypatch):
     ui.exit_at = 0
     ui.steam_to_desktop()
     assert llamadas == [1] and ui.exit_at > 0
+
+
+def test_ficha_con_qam_no_cambia_de_sesion(ui, monkeypatch):
+    from hub import qamlink
+    pedidos = []
+    monkeypatch.setattr(steamsetup, "in_game_mode", lambda: True)
+    monkeypatch.setattr(steamsetup, "to_desktop", lambda: pytest.fail("no debe salir del modo juego"))
+    monkeypatch.setattr(qamlink, "ping", lambda: {"ok": True, "ops": [qamlink.OP_ADD]})
+    monkeypatch.setattr(ui, "steam_add_all", lambda entries=None: pedidos.append(entries))
+    ui.steam_apply({"id": "x", "name": "X"})
+    assert pedidos == [[{"id": "x", "name": "X"}]]
