@@ -148,19 +148,7 @@ def _fsig(p):
         return None
 
 
-def _gamescope_running() -> bool:
-    try:
-        for d in os.listdir("/proc"):
-            if d.isdigit():
-                try:
-                    with open(f"/proc/{d}/comm", encoding="utf-8") as f:
-                        if f.read().strip() in ("gamescope", "gamescope-wl", "gamescope-sessio"):
-                            return True
-                except OSError:
-                    continue
-    except OSError:
-        pass
-    return False
+_gamescope_running = steamsetup.gamescope_running
 
 
 TAP_WAIT = 0.25                                        # v3.18: espera de un clic «instantáneo» (posible atajo de Steam)

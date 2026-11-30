@@ -203,3 +203,4 @@ def nunca_cambia_la_sesion_real(monkeypatch, tmp_path):
 
     monkeypatch.setattr(steamsetup, "session_tool", only_fake)
     monkeypatch.setattr(steamsetup, "AUTOSTART", tmp_path / "autostart.desktop")
+    monkeypatch.setattr(steamsetup, "gamescope_running", lambda: False)   # en la consola hay uno de verdad

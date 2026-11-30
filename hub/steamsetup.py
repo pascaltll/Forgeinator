@@ -11,8 +11,30 @@ AUTOSTART = Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser() 
 ARGS = ("--steam-setup",)
 
 
+def gamescope_running() -> bool:
+    try:
+        for d in os.listdir("/proc"):
+            if d.isdigit():
+                try:
+                    with open(f"/proc/{d}/comm", encoding="utf-8") as f:
+                        if f.read().strip() in ("gamescope", "gamescope-wl", "gamescope-sessio"):
+                            return True
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return False
+
+
 def in_game_mode() -> bool:
-    return bool(os.environ.get("GAMESCOPE_WAYLAND_DISPLAY") or os.environ.get("SteamGamepadUI") or os.environ.get("SteamDeck") == "1" and not os.environ.get("XDG_CURRENT_DESKTOP"))
+    """¿Sesión del Modo Juego? Abierto desde el QAM no llegan las variables de gamescope: hay que mirar los procesos
+    (antes se creía en el escritorio y «Volver al modo juego» reiniciaba la sesión, dejando Decky sin cargar)."""
+    if os.environ.get("GAMESCOPE_WAYLAND_DISPLAY") or os.environ.get("SteamGamepadUI"):
+        return True
+    desktop = (os.environ.get("XDG_CURRENT_DESKTOP") or "").lower()
+    if desktop:
+        return desktop == "gamescope"
+    return os.environ.get("SteamDeck") == "1" or gamescope_running()
 
 
 def session_tool():
@@ -97,6 +119,8 @@ def to_desktop() -> tuple:
 
 
 def to_game_mode() -> tuple:
+    if in_game_mode():
+        return False, "Ya estás en el modo juego: no hace falta volver."
     tool = session_tool()
     if not tool:
         return False, "No encuentro steamos-session-select: vuelve a Big Picture con el acceso «Volver al modo juego» del escritorio."

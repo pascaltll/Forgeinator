@@ -1556,6 +1556,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## v3.27 · Forgeinator se cerraba solo al entrar en una ficha
 - **«Segmentation fault» (`hub/ui.py`).** El arreglo de la v3.26 preguntaba la ventana propia con `pygame.display.get_wm_info()` en cada fotograma, y esa llamada podía matar el programa (tres veces seguidas al abrir las opciones de un juego). Ahora se pregunta a X por el dueño de la ventana, una vez por ventana y en el hilo que vigila el foco.
 - **La carátula nueva no se veía en Inicio (`hub/ui_homes.py`).** Las pantallas de inicio de los temas guardaban la tarjeta ya compuesta sin mirar qué imagen llevaba; ahora se rehace cuando cambia.
+- **«Volver al modo juego» reiniciaba la sesión estando ya en él (`hub/steamsetup.py`).** Abierto desde el QAM, «Preparar Steam» creía estar en el escritorio: ofrecía «Aplicar» (que fallaba) y «Volver», que reiniciaba la sesión y dejaba Steam sin Decky. Ahora mira los procesos y, en modo juego, ofrece «Pasar al escritorio».
 - **Pruebas (`tests/conftest.py`):** ninguna puede usar la herramienta real de cambio de sesión.
 - Sin confirmar en la Ally. **Actualiza si tienes la 3.26.**
 
