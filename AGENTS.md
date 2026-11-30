@@ -28,4 +28,5 @@ Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada
 
 ## Cosas aprendidas
 - Gamescope: `GAMESCOPE_FOCUSED_APP` 769 es la interfaz de Steam. `xprop -spy` puede dar lecturas a medias, y abierto desde el QAM la primera es la de Steam; la referencia es la ventana propia (v3.26).
+- No uses `pygame.display.get_wm_info()`: cerraba Hub con «Segmentation fault» (v3.26 → v3.27).
 - Los juegos se lanzan por Steam pidiéndoselo a QAM Rail (`hub/qamlink.py`, socket `qam-rail.sock`; QAM Rail 0.54.0-dev.162 o posterior).
