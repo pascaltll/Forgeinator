@@ -202,5 +202,6 @@ def nunca_cambia_la_sesion_real(monkeypatch, tmp_path):
         return None if tool and os.path.realpath(tool).startswith(("/usr/", "/bin/", "/sbin/")) else tool
 
     monkeypatch.setattr(steamsetup, "session_tool", only_fake)
+    monkeypatch.setenv("QAM_RAIL_SOCK", str(tmp_path / "sin-qam.sock"))   # ni hablar con el QAM Rail de verdad
     monkeypatch.setattr(steamsetup, "AUTOSTART", tmp_path / "autostart.desktop")
     monkeypatch.setattr(steamsetup, "gamescope_running", lambda: False)   # en la consola hay uno de verdad

@@ -1562,3 +1562,9 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **Pruebas (`tests/conftest.py`):** ninguna puede usar la herramienta real de cambio de sesión.
 - Sin confirmar en la Ally. **Actualiza si tienes la 3.26.**
 
+## v3.28 · Añadir a Steam sin salir del modo juego, sin confusiones
+- **El método antiguo quedaba primero y se pulsaba por error (`hub/ui.py`).** En modo juego, «Añadir todos aquí» va ahora primero y el cambio de sesión se llama «Ir al escritorio (antiguo)»; su aviso ya no se titula «Añadir todo a Steam».
+- **«AÑADIR A STEAM» de la ficha** usa QAM Rail si puede, sin cambiar de sesión.
+- Las pruebas no pueden hablar con el QAM Rail del equipo.
+- Sin confirmar en la Ally.
+
