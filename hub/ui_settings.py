@@ -396,7 +396,7 @@ class SettingsMixin:
                 self.run_tests, desc="Tarda unos minutos; el resultado sale en DESCARGAS")
         act_row("tests_last", "ÚLTIMO RESULTADO: " + self._tests_last_txt(), self.show_tests_report)
         act_row("doctor", "DOCTOR", self.run_doctor, desc="Comprueba pantalla, disco, launcher, red y duplicados")
-        act_row("launchlogs", f"REGISTROS DE ARRANQUE: {self.memo("launchlogs", lambda: len(launchlog.reports()), 5.0)} guardados", self.send_launchlogs,
+        act_row("launchlogs", f"REGISTROS DE ARRANQUE: {self.memo('launchlogs', lambda: len(launchlog.reports()), 5.0)} guardados", self.send_launchlogs,
                 desc="Junta los arranques fallidos en un archivo para enviármelo")
         act_row("report", "INFORME DE ERROR O SUGERENCIA: " + self._report_txt(), self.report_menu,
                 desc="Vista previa con tokens, cookies y tu usuario tapados; se guarda como zip o se abre como issue de GitHub")

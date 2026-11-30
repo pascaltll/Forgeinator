@@ -25,7 +25,7 @@ LEGACY_SOURCE_FAMILY = {
 LEGACY_PALETTES = {
     "claro": "cloud", "oscuro": "obsidian", "azul": "ocean", "celeste": "ocean",
     "8bits": "lcd", "16bits": "neon", "rojoazul": "sunset", "naranja": "sunset",
-    "amarillo": "sunset", "verde": "emerald", "rosa": "sunset",
+    "amarillo": "sunset", "verde": "emerald",
     "oceano": "ocean", "menta": "emerald", "rosa": "sunset", "grafito": "obsidian",
     "esmeralda": "emerald", "violeta": "violet", "ambar": "sunset", "atardecer": "sunset",
     "dorado": "sunset", "hielo": "ocean", "bosque": "emerald", "oro": "sunset",
