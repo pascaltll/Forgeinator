@@ -6010,6 +6010,9 @@ class UI(*_PARTS):
     def _gs_changed(self, smp):
         """Hilo de gsfocus: cambió la ventana o la app con foco en Gamescope. La referencia de Hub es la primera lectura que no sea la UI de Steam."""
         key = (smp["win"], smp["app"])
+        # La referencia manda la ventana propia: abierto desde el QAM, la primera lectura era la de Steam y se ignoraba todo el mando
+        if smp["app"] not in (None, self.STEAM_UI_APP) and self._own_window(smp):
+            self.gs_base = key
         if self.gs_base is None and smp["app"] not in (None, self.STEAM_UI_APP):   # sin app = lectura a medias de «xprop -spy»
             self.gs_base = key
             print(f"[foco] gamescope: referencia ventana={smp['win']} app={smp['app']} · kbd={smp['kbd']} · leído en {smp.get('display', '?')}", file=sys.stderr, flush=True)
@@ -6021,17 +6024,24 @@ class UI(*_PARTS):
                 self.mute_until = max(self.mute_until, time.time() + 0.4)   # que el botón que cerró el menú no llegue a Hub
         self.gs_now = key
 
-    def _own_window(self):
-        try:
-            return pygame.display.get_wm_info().get("window") or None
-        except Exception:  # noqa: BLE001
-            return None
+    def _own_window(self, smp):
+        """¿La ventana con foco es de este proceso? Se pregunta a X por su dueño, en el hilo de gsfocus.
+        No usar pygame.display.get_wm_info(): cerraba Hub con «Segmentation fault» (v3.26)."""
+        known = self.__dict__.setdefault("_own_cache", {})
+        win = smp.get("win")
+        if win not in known:
+            env = dict(os.environ)
+            if smp.get("display"):
+                env["DISPLAY"] = smp["display"]
+            try:
+                out = subprocess.run(["xprop", "-id", str(int(win)), "_NET_WM_PID"], capture_output=True, text=True, timeout=2, env=env).stdout
+            except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+                return False
+            known[win] = out.rsplit("=", 1)[-1].strip() == str(os.getpid())
+        return known[win]
 
     def _gs_over(self):
         now = self.gs_now
-        # La referencia manda la ventana propia: abierto desde el QAM, la primera lectura era la de Steam y se ignoraba todo el mando
-        if now is not None and now[1] != self.STEAM_UI_APP and now[0] == self._own_window():
-            self.gs_base = now
         over = now is not None and (now[1] == self.STEAM_UI_APP or (self.gs_base is not None and now != self.gs_base))
         t = time.time()
         if not over:
