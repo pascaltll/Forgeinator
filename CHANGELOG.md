@@ -1574,3 +1574,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - `hub/themes/catalog_data.py` regenerada desde `themes_fam.py` (prueba de que coinciden en `test_v329`). Las pruebas de los temas retirados se quitan o pasan a los que quedan.
 - Sin confirmar en la Ally.
 
+## v3.30 · Fósforo es una terminal de tubo; «Efectos» pasa a «Modo ligero»
+- **Fósforo (`hub/crt.py`):** fondo de tubo (el fósforo brilla en el centro, las esquinas se apagan, líneas de barrido y grano), letra IBM Plex Mono (OFL, se descarga una vez), cajas rectas, lo activo en vídeo inverso, botones entre corchetes, foco con corchetes en las esquinas, cursor que parpadea tras los títulos y la barra superior como un prompt (`forgeinator:~/home$`). Monocromo: los colores de cada consola se apagan.
+- **«Efectos» con tres niveles → «Modo ligero» sí/no (`hub/ui_settings.py`).** «Cristal» ya no tenía temas y «Equilibrado» lo cubre «Movimiento reducido».
+- Sin confirmar en la Ally.
+

@@ -28,7 +28,7 @@ from . import remote
 from . import service
 from . import report
 from . import plugins
-from . import sketch
+from . import crt, sketch
 from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
@@ -80,7 +80,7 @@ THEMES["tinta"] = dict(ANIM=None, SND="wood", BG=(243, 238, 226), PANEL=(249, 24
 # «Fósforo»: terminal CRT — verde fósforo sobre negro, monoespaciada, líneas de barrido y esquinas casi rectas.
 THEMES["fosforo"] = dict(ANIM="scanbar", SND="blip", BG=(3, 9, 5), PANEL=(16, 50, 27), PANEL2=(24, 70, 38), LINE=(40, 128, 70), TXT=(160, 255, 186), DIM=(104, 200, 132),
                          ACC=(64, 255, 134), OK=(150, 255, 178), WARN=(255, 204, 64), ERR=(255, 110, 90), SEG=(32, 88, 48),
-                         ON_ACC=(2, 18, 7), FOCUS=(214, 255, 224), OUTLINE=True, RADK=0.18, FONT="mono", FONTK=0.86, PATTERN="scan")
+                         ON_ACC=(2, 18, 7), FOCUS=(214, 255, 224), OUTLINE=True, RADK=0.0, FONT="plexmono", FONTK=0.9, TERM=True)   # v3.30: terminal de tubo
 # «Bloque»: brutalista — amarillo señal, tarjetas blancas con borde negro grueso, esquinas rectas y azul eléctrico.
 THEMES["bloque"] = dict(ANIM="shapes", SND="wood", BG=(255, 214, 10), PANEL=(255, 255, 255), PANEL2=(232, 232, 232), LINE=(0, 0, 0), TXT=(0, 0, 0), DIM=(66, 62, 50),
                         ACC=(0, 64, 255), OK=(0, 104, 48), WARN=(132, 48, 0), ERR=(214, 0, 44), SEG=(206, 206, 206),
@@ -150,6 +150,7 @@ def _fsig(p):
         return None
 
 
+TERM = False                                 # v3.30: aspecto de terminal (Fósforo)
 SKETCH, PAPER, MARKER = False, None, None   # v3.29: dibujo a mano (Tinta), papel y rotulador
 STUDIO_LAYOUT = None   # lo fija cada tema (globals().update); declarado para que exista siempre
 
@@ -198,7 +199,7 @@ def theme_dict(name, pal=None, bg=None, layout=None):
 def apply_theme(name, pal=None, bg=None, layout=None, a11y=None):
     """Cambia la paleta global. Hay que invalidar las cachés de dibujo después (UI.set_look lo hace).
     v3.09: `a11y` (movimiento reducido, alto contraste, texto grande) se aplica encima, igual para todos los temas; apagado no toca nada."""
-    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, **theme_dict(name, pal, bg, layout)}
+    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, "TERM": False, **theme_dict(name, pal, bg, layout)}
     t = a11ymod.apply(t, a11y)
     g = globals()
     for k, v in t.items():
@@ -565,6 +566,8 @@ class UI(*_PARTS):
         r = su.get_rect()
         setattr(r, {"tl": "topleft", "tr": "topright", "mid": "midtop", "c": "center", "ml": "midleft", "mr": "midright"}[anchor], (x, y))
         self.screen.blit(su, r)
+        if TERM and bold and size >= 34 and color == TXT and (self.reduced_motion() or int(time.time() * 1.6) % 2 == 0):
+            pygame.draw.rect(self.screen, ACC, (r.right + self.n(8), r.y + int(r.h * 0.18), max(4, int(r.h * 0.42)), int(r.h * 0.66)))
         if SKETCH and bold and size >= 34 and color == TXT:
             sc = sketch.scribble(min(r.w + self.n(10), self.n(520)), ACC, max(2, self.n(2)), seed=len(s))
             self.screen.blit(sc, (r.x - self.n(2), r.bottom - self.n(11)))
@@ -619,6 +622,8 @@ class UI(*_PARTS):
     def rr(self, rect, color, r=14, width=0, a=None):
         if SKETCH and len(color) == 3:
             return self._sketch_rr(pygame.Rect(rect), color, r, width)
+        if TERM and len(color) == 3:
+            return self._term_rr(pygame.Rect(rect), color, width)
         # v3.04: material del tema (solo identidades del Estudio; los 15 temas heredados no traen MAT y no pasan por aquí)
         if MAT and not width and len(color) == 3 and self.cfg.get("fx") != "perf" and self._mat_hit(color):
             rc = pygame.Rect(rect)
@@ -650,6 +655,17 @@ class UI(*_PARTS):
                 return self._aa_fill(rc, color, rad)
             rad = min(rad, rc.w // 2, rc.h // 2)
         pygame.draw.rect(self.screen, color, rect, width, border_radius=rad)
+
+    def _term_rr(self, rc, color, width):
+        """v3.30 Fósforo: cajas de terminal (esquinas rectas); la marca de foco son corchetes en las esquinas."""
+        if width and color == FOCUS and rc.w >= 24 and rc.h >= 14:
+            img, pad = crt.brackets(rc.w, rc.h, color, min(self.n(16), rc.w // 3, rc.h // 2), max(2, width))
+            self.screen.blit(img, (rc.x - pad, rc.y - pad))
+            return None
+        if not width and color not in (ACC, OK, WARN, ERR, TXT, FOCUS, ON_ACC) and min(color) < 200:   # (las placas claras de los logos se quedan)
+            # un terminal es monocromo: superficies y tintes (colores de consola) se apagan hacia el fondo
+            color = tuple(int(b + (c - b) * 0.42) for b, c in zip(BG, PANEL if not self._mat_hit(color) else color))
+        return pygame.draw.rect(self.screen, color, rc, max(1, min(width, self.n(2))) if width else 0)
 
     def _sketch_rr(self, rc, color, r, width):
         """v3.29 Tinta: el contorno se dibuja a pluma (tiembla y se pasa en las esquinas); el relleno, plano y casi recto."""
@@ -930,6 +946,10 @@ class UI(*_PARTS):
 
     def button(self, key, rect, label, cb, kind="normal", size=22, focus=True, enabled=True, x=None, y=None, sub=None, pill=False, mark=False):
         r, foc = self.reg(key, rect, cb if enabled else None, focus, None, x, y)
+        if TERM and not sub:
+            label = f"[ {label} ]" if kind in ("normal", "ghost") else label
+            if kind == "seg":
+                kind = "primary"                         # lo elegido, en vídeo inverso
         base = {"primary": ACC, "danger": (170, 52, 52), "ok": (38, 128, 78), "seg": SEG, "chipsel": TXT, "ghost": None}.get(kind, PANEL2)
         if not enabled:
             base = PANEL2 if kind != "ghost" else None
@@ -957,6 +977,8 @@ class UI(*_PARTS):
         col = BG if (kind == "chipsel" and enabled) else ((on_color(base) if kind in ("primary", "danger", "ok") else TXT) if enabled else DIM)
         if SKETCH:
             col = TXT if enabled else DIM
+        elif TERM and kind == "ghost" and enabled:
+            col = TXT
         if kind == "ghost" and enabled:
             col = DIM
         if sub:
@@ -3817,8 +3839,9 @@ class UI(*_PARTS):
         self.toast(f"Tema {i + 1} de {len(THEME_ORDER)}: " + THEME_LABEL[self.cfg["theme"]].partition(" (")[0].lower() + " · " + self._pal_label())
 
     def toggle_fx(self):
-        self.set_look(fx=a11ymod.next_fx(self.cfg.get("fx", "glass")))      # v3.09: alta → equilibrada → rendimiento
-        self.toast("Efectos: " + FX_LABEL[self.cfg["fx"]])
+        """v3.30: «Modo ligero» sí/no. Lo de «cristal» ya no tiene temas y «equilibrado» lo cubre «Movimiento reducido»."""
+        self.set_look(fx="glass" if self.cfg.get("fx") == "perf" else "perf")
+        self.toast("Modo ligero: " + ("sí" if self.cfg["fx"] == "perf" else "no"))
 
     A11Y_NAME = {"reduce_motion": "Movimiento reducido", "high_contrast": "Alto contraste", "large_text": "Texto grande"}
 
@@ -5503,6 +5526,10 @@ class UI(*_PARTS):
         c = getattr(self, "_amb", None)
         if c and c[0] == key:
             return c[1]
+        if TERM:
+            surf = crt.screen(self.W, self.H, BG, ACC, self.k)
+            self._amb = (key, surf)
+            return surf
         if SKETCH:
             surf = sketch.paper(self.W, self.H, BG, TXT, PAPER or "plain", self.k, margin=ERR)
             self._amb = (key, surf)
@@ -5605,7 +5632,11 @@ class UI(*_PARTS):
         hh = self.n(self.HH)
         self.screen.set_clip(None)
         self.screen.blit(self.glass(hh, True), (0, 0))
-        self.text("Forgeinator", self.n(40), hh // 2, 30, TXT, True, anchor="ml")
+        if TERM:                                     # v3.30: en la terminal, el nombre es un prompt
+            p = self.text("forgeinator", self.n(40), hh // 2, 26, ACC, True, anchor="ml")
+            self.text(f":~/{SUBTAB.get(self.tab, self.tab)}$", p.right, hh // 2, 26, DIM, False, anchor="ml")
+        else:
+            self.text("Forgeinator", self.n(40), hh // 2, 30, TXT, True, anchor="ml")
         n_act = sum(1 for d in self.mgr.list() + self.cjobs.list() if d.state in ("active", "queued", "waiting")) + sum(1 for b in self.builds if b.state in ("queued", "running"))
         labels = [(key, label.capitalize() if label.isupper() else label) for key, label in TABS]
         w, gap = self.n(190), self.n(4)
@@ -6317,7 +6348,7 @@ class UI(*_PARTS):
     def tile(self, key, rect, title, sub, cb, color=None, x=None, y=None, big=26, badge="", cover=None, logo=None):
         r, foc = self.reg(key, rect, cb, True, None, x, y)
         base = color or PANEL
-        if foc and not SKETCH:
+        if foc and not SKETCH and not TERM:
             base = tuple(min(255, c + 16) for c in base)
         self.rr(r, base, 26 * RADK, a=(170 if color else None) if GLASS else None)
         if OUTLINE:
@@ -6327,10 +6358,10 @@ class UI(*_PARTS):
         if foc:
             self.glow(r)
             self.rr(r.inflate(self.n(10), self.n(10)), FOCUS or TXT, 30 * RADK, max(3, self.n(4)))
-        tc = on_color(base) if color and not SKETCH else TXT
+        tc = on_color(base) if color and not SKETCH and not (TERM and color != ACC) else TXT
         ty = self.para(title, r.x + self.n(24), r.y + self.n(22), big, r.w - self.n(48), tc, True, 2)
         if sub:
-            self.text(sub, r.x + self.n(24), ty + self.n(4), 19, (TILE_SUB if tc == (255, 255, 255) else tc) if color and not SKETCH else DIM, maxw=r.w - self.n(48))
+            self.text(sub, r.x + self.n(24), ty + self.n(4), 19, (TILE_SUB if tc == (255, 255, 255) else tc) if color and not SKETCH and not (TERM and color != ACC) else DIM, maxw=r.w - self.n(48))
         if badge:
             bw = self.font(18, True).size(badge)[0] + self.n(28)
             pr = pygame.Rect(r.x + self.n(24), r.bottom - self.n(58), bw, self.n(36))

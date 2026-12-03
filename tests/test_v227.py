@@ -46,9 +46,9 @@ def test_tema_nuevo_se_dibuja_y_se_lee(ui, th):
 def test_tema_cambia_tipografia_y_vuelve(ui):
     import hub.ui as H
     ui.set_look(theme="fosforo")
-    assert H.FONT == "mono" and H.PATTERN == "scan" and H.FONTK < 1
+    assert H.FONT == "plexmono" and H.TERM and H.FONTK < 1      # v3.30: terminal de tubo
     ui.set_look(theme="dark")
-    assert H.FONT is None and H.PATTERN is None and H.FONTK == 1.0
+    assert H.FONT is None and not H.TERM and H.FONTK == 1.0
 
 
 def test_lista_sin_insignia_no_instalado(ui):

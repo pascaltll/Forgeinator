@@ -12,10 +12,11 @@ DL = {   # nombre → (normal, negrita o None: se engorda la normal)
     "vt323": ("vt323/VT323-Regular.ttf", None),
     "chakra": ("chakrapetch/ChakraPetch-Regular.ttf", "chakrapetch/ChakraPetch-Bold.ttf"),
     "journal": ("patrickhand/PatrickHand-Regular.ttf", "kalam/Kalam-Bold.ttf"),   # v3.29 Tinta: texto y títulos a mano
+    "plexmono": ("ibmplexmono/IBMPlexMono-Regular.ttf", "ibmplexmono/IBMPlexMono-SemiBold.ttf"),   # v3.30 Fósforo: terminal
 }
 # v3.09: peso medio REAL (archivo propio). Solo Poppins y Chakra Petch lo traen; VT323 tiene un único peso. Se baja junto a los otros
 # (si falla, la fuente sigue funcionando: «medium» cae a la negrita). No cambia lo que dibujan los temas que no piden «medium».
-MEDIUM = {"poppins": "poppins/Poppins-Medium.ttf", "chakra": "chakrapetch/ChakraPetch-Medium.ttf"}
+MEDIUM = {"poppins": "poppins/Poppins-Medium.ttf", "chakra": "chakrapetch/ChakraPetch-Medium.ttf", "plexmono": "ibmplexmono/IBMPlexMono-Medium.ttf"}
 _busy = set()
 
 

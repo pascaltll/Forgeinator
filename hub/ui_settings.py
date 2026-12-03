@@ -153,8 +153,8 @@ class SettingsMixin:
         cur = FAMILY
         pos = f"{THEME_ORDER.index(cur) + 1}/{len(THEME_ORDER)}" if cur in THEME_ORDER else f"Estudio {STUDIO_ORDER.index(cur) + 1}/{len(STUDIO_ORDER)}"
         self._theme_grid(act_row, cur, pos)
-        act_row("fx", "EFECTOS: " + FX_LABEL.get(self.cfg.get("fx", "glass"), FX_LABEL["glass"]), self.toggle_fx,
-                desc="Cristal: todo · Equilibrado: fondo quieto, sin destellos · Rendimiento: lo mínimo")
+        act_row("fx", "MODO LIGERO: " + ("SÍ" if self.cfg.get("fx") == "perf" else "NO"), self.toggle_fx,
+                desc="Gasta menos batería: sin fondo animado, sin desenfoque ni sombras")
         yn = lambda k: "SÍ" if self.cfg.get(k) else "NO"      # noqa: E731
         act_row("a11y_rm", "MOVIMIENTO REDUCIDO: " + yn("reduce_motion"), lambda: self.toggle_a11y("reduce_motion"),
                 desc="Sin fondo animado, entradas, fundidos, destellos ni latidos (en todos los temas)")

@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -116,12 +116,12 @@ FAMILIES = {
         P("hielo", "Hielo", (6, 10, 28), (16, 26, 70), (90, 150, 255), (232, 240, 255), FOCUS=(255, 255, 255)),
         P("sol", "Sol", (24, 8, 10), (56, 20, 26), (255, 150, 40), (255, 238, 224), FOCUS=(255, 70, 120))],
         ["gridrun", "stars", "diag", "none"]),
-    "fosforo": _fam("Fósforo", "Terminal con nombres de juego", "fosforo", [
+    "fosforo": _fam("Fósforo", "Terminal de tubo: letra de consola, cajas rectas y vídeo inverso", "fosforo", [
         L("verde", "Verde", "fosforo"),
         P("ambar", "Ámbar", (10, 6, 0), (44, 28, 4), (255, 176, 40), (255, 214, 140), OUTLINE=True),
         P("azul", "Azul", (2, 8, 16), (8, 36, 64), (90, 200, 255), (190, 230, 255), OUTLINE=True),
         P("mono", "Monocromo", (8, 8, 8), (28, 28, 28), (230, 230, 230), (230, 230, 230), OUTLINE=True)],
-        ["scanbar", "motes", "none"]),
+        ["scanbar", "none"]),
     "tinta": _fam("Tinta", "Cuaderno a pluma: papel, letra a mano y trazos que tiemblan", "tinta", [
         L("crema", "Cuaderno", "tinta"),
         P("azulpapel", "Rayado", (247, 245, 238), (252, 251, 246), (30, 70, 170), (34, 36, 46), dark=False, LINE=(34, 36, 46), FOCUS=(34, 36, 46),
