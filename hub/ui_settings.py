@@ -294,6 +294,8 @@ class SettingsMixin:
                 self.toggle_via_steam, desc="Con su acceso, Big Picture muestra el juego con su nombre y arte, no como «Forgeinator»")
         act_row("splash", "PANTALLA DE CARGA AL ABRIR POR STEAM: " + ("SÍ" if self.cfg.get("steam_splash", True) else "NO"), self.toggle_steam_splash,
                 desc="Hub muestra «Abriendo…» hasta que el juego aparece; si no aparece en 5 s, se cierra como antes")
+        act_row("artsync", "CARÁTULAS SINCRONIZADAS CON STEAM: " + ("SÍ" if self.cfg.get("steam_art_sync", True) else "NO"), self.toggle_art_sync,
+                desc="Lo que cambies en Steam (o con SteamGridDB) llega aquí, y lo que elijas aquí va a Steam; gana el cambio más reciente")
         act_row("closeplay", "HUB AL EMPEZAR A JUGAR: " + ("SE CIERRA" if self.cfg.get("close_on_play", True) else "SE QUEDA ABIERTO"), self.toggle_close_on_play,
                 desc="Cerrar Hub libera memoria y batería mientras juegas")
         act_row("power", "MODO DE ENERGÍA: " + self.power_label(), self.cycle_power_mode, desc="Ahorro: menos fps y sin animaciones (automático con TDP ≤ 9 W o batería baja)")

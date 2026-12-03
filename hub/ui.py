@@ -29,7 +29,7 @@ from . import service
 from . import report
 from . import plugins
 from . import crt, pixel, sketch
-from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview
+from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview, steamart
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
 PANEL = (28, 28, 30)
@@ -1581,6 +1581,7 @@ class UI(*_PARTS):
 
     def update(self, dt):
         now = time.time()
+        self._art_sync_tick(now)
         for a, st in list(self.stick.items()):   # un stick "empujado" que no varía nada durante 3 s = deriva: se ignora hasta que vuelva al centro
             if not st["blocked"] and now - st["t"] > 3.0:
                 st["blocked"] = True
@@ -1950,6 +1951,13 @@ class UI(*_PARTS):
                 self._sc_items = []
             self._sc_t = now
         return steamlib.find(lid, name, self._sc_items)
+
+    def toggle_art_sync(self):
+        """v3.36: carátulas Steam ⇄ Forgeinator (`_art_sync_tick`)."""
+        on = self.cfg["steam_art_sync"] = not self.cfg.get("steam_art_sync", True)
+        config.save_settings(self.cfg)
+        self._as_t = 0.0 if on else time.time()                           # al encender, pasada en el siguiente fotograma
+        self.toast("Carátulas sincronizadas con Steam" if on else "Las carátulas ya no se sincronizan con Steam")
 
     def toggle_direct_play(self):
         """v3.10: abrir los juegos sin la pantalla previa del launcher (Hub ya se encarga de actualizar)."""
@@ -2648,6 +2656,7 @@ class UI(*_PARTS):
             sc = self.steam_shortcut(lid, e["name"])
             appid = sc["appid"] if sc else qamlink.known_appids(config.DATA).get(lid)
             games.append((lid, qamlink.game_request(lid, e["name"], str(exe), art=art, appid=appid and appid & 0xFFFFFFFF)))
+            self.__dict__.setdefault("_as_dirs", {})[lid] = Path(self.inst(e)["dir"]) / "art"
         if not games:
             self.toast("No hay juegos instalados que añadir")
             return
@@ -2661,6 +2670,63 @@ class UI(*_PARTS):
             ui_q.append(lambda: self._add_all_done(r))
         threading.Thread(target=job, daemon=True).start()
 
+    ART_SYNC_EVERY = 60.0        # v3.36: s entre pasadas de la sincronización de carátulas con Steam
+    ART_PUSH_AGAIN = 1800.0      # s antes de reintentar el envío de un juego que no llegó
+
+    def _art_sync_tick(self, now):
+        """v3.36: cada minuto, en segundo plano, carátulas de Steam ⇄ Forgeinator (`hub/steamart.py`) de los juegos que ya están en Steam."""
+        if not self.cfg.get("steam_art_sync", True) or self.__dict__.get("_as_busy"):
+            return
+        if now - self.__dict__.setdefault("_as_t", now - self.ART_SYNC_EVERY + 20) < self.ART_SYNC_EVERY:
+            return
+        self._as_t = now
+        cands, by_lid = [], {}
+        for e, i, *_ in self._home_installed():
+            lid = i.get("launcher_id")
+            if lid and i.get("dir"):
+                cands.append((lid, e["name"], Path(i["dir"]) / "art"))
+                by_lid[lid] = e
+        if not cands:
+            return
+        self._as_busy = True
+        q = self.__dict__.setdefault("_uiq", [])
+
+        def job():
+            try:
+                ids = qamlink.known_appids(config.DATA)
+                items = steamlib.shortcuts()                                # el appid recordado o, si no, el acceso que ya está en Steam
+                games = []
+                for lid, name, d in cands:
+                    sc = steamlib.find(lid, name, items)
+                    a = (sc["appid"] if sc else None) or ids.get(lid)
+                    if a:
+                        games.append((lid, int(a) & 0xFFFFFFFF, d))
+                r = steamart.sync(games, config.DATA / "steam-art-sync.json")
+                r["qam"] = bool(r["push"]) and bool(qamlink.ping().get("ok"))     # aquí, no en la interfaz: puede tardar 1 s
+            except Exception as ex:  # noqa: BLE001 — una pasada fallida no puede tumbar la interfaz; se reintenta al minuto
+                r = {"pulled": [], "push": [], "errors": [f"{type(ex).__name__}: {ex}"]}
+            q.append(lambda: self._art_sync_done(r, by_lid))
+        threading.Thread(target=job, daemon=True).start()
+
+    def _art_sync_done(self, r, by_lid):
+        self._as_busy = False
+        for err in r["errors"][:5]:
+            print(f"[carátulas] {err}", file=sys.stderr, flush=True)
+        if r["pulled"]:
+            names = sorted({by_lid[lid]["name"] for lid, _k in r["pulled"] if lid in by_lid})
+            print(f"[carátulas] de Steam: {', '.join(f'{lid}/{k}' for lid, k in r['pulled'])}", file=sys.stderr, flush=True)
+            self.__dict__.pop("_artf", None)
+            self._cov = {}
+            self.toast(f"Carátula de Steam: {', '.join(names[:2])}{'…' if len(names) > 2 else ''}")
+        last = self.__dict__.setdefault("_as_push_t", {})
+        now = time.time()
+        push = [lid for lid in r["push"] if lid in by_lid and now - last.get(lid, 0) > self.ART_PUSH_AGAIN]
+        if push and not getattr(self, "_qam_busy", False) and r.get("qam"):
+            for lid in push:
+                last[lid] = now
+            print(f"[carátulas] a Steam: {', '.join(push)}", file=sys.stderr, flush=True)
+            self.steam_add_all([by_lid[lid] for lid in push])
+
     def _add_all_done(self, r):
         self._qam_busy = False
         if not r["ok"]:
@@ -2668,6 +2734,11 @@ class UI(*_PARTS):
         else:
             for lid, appid in r["appids"].items():
                 qamlink.remember_appid(config.DATA, lid, appid)
+            try:
+                steamart.mark_pushed(config.DATA / "steam-art-sync.json",
+                                     [(lid, d) for lid, d in self.__dict__.get("_as_dirs", {}).items() if lid in r["appids"]])
+            except OSError as ex:
+                print(f"[carátulas] no pude anotar el envío: {ex}", file=sys.stderr, flush=True)
             self._sc_t = 0
             self.toast(f"Steam: {r['created']} nuevo(s), {r['updated']} actualizado(s)" + (f", {len(r['failed'])} con error" if r["failed"] else ""))
         print(f"[steam] añadir todos por QAM: ok={r['ok']} nuevos={r['created']} actualizados={r['updated']} errores={r['failed'][:5]} {r['error']}",

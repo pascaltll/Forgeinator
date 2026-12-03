@@ -1605,3 +1605,9 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **links.json se comprobaba una vez por juego y fotograma (`hub/library.py`):** miles de consultas al disco al dibujar Explorar. Ahora una por fotograma (`library.frame_tick`); fuera de la interfaz, como antes.
 - Los eventos de ventana ya no cuentan como «estás usando la interfaz» (`t_user`); solo mando, teclado, ratón y táctil.
 
+## v3.36 · Carátulas sincronizadas con Steam (en los dos sentidos)
+- **`hub/steamart.py`.** Cada minuto, en segundo plano, se comparan las carátulas de los juegos que están en Steam (portrait, banner, hero, logo, icon) con las de `userdata/*/config/grid/`. Lo cambiado en Steam (a mano o con el plugin SteamGridDB) se copia a la carpeta `art/` del juego, apartando la anterior en `art/.steam-anterior/` (nunca se borra). Lo cambiado en Forgeinator se envía a Steam por QAM Rail. Si cambian los dos, gana el más reciente. El eco del propio envío no vuelve. Registro en `steam-art-sync.json`; se apaga en Ajustes › «Carátulas sincronizadas con Steam».
+- El acceso se reconoce también leyendo `shortcuts.vdf` (no solo el appid recordado).
+- Las peticiones a QAM Rail llevan `collection: "Forgeinator"`: con QAM Rail dev.178, cada juego entra en esa colección de Steam.
+- Simulado con copias de tus datos: 28 juegos, 65 carátulas que solo tenía Steam, ninguna en conflicto. Sin confirmar en la Ally.
+

@@ -87,7 +87,7 @@ def test_ping_y_lanzar(sock, tmp_path):
         m = q.seen[-1]
         assert m["v"] == 1 and m["op"] == "steam.run_shortcut" and m["from"] == "forgeinator"
         assert m["game"] == {"key": "forgeinator:ctr", "name": "Crash Team Racing", "exe": "/x/shortcuts/ctr.sh", "start_dir": "/x/shortcuts",
-                             "launch_options": "", "art": {"portrait": str(art)}, "run_delay_ms": 1500, "appid": 7}
+                             "launch_options": "", "art": {"portrait": str(art)}, "run_delay_ms": 1500, "collection": "Forgeinator", "appid": 7}
     finally:
         q.close()
 
