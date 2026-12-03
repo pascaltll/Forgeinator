@@ -83,8 +83,8 @@ def test_paleta_y_fondo_se_guardan_por_tema(ui):
     assert (ui.cfg["theme"], H.PAL, H.FAMILY) == ("limpio", "oscuro", "limpio")
     ui.pick_pal("oceano")
     assert H.PAL == "oceano" and ui.cfg["pals"]["limpio"] == "oceano"
-    ui.pick_bg("drift")
-    assert H.ANIM == "drift" and ui.cfg["bgs"]["limpio"] == "drift"
+    ui.pick_bg("motes")
+    assert H.ANIM == "motes" and ui.cfg["bgs"]["limpio"] == "motes"
     ui.pick_bg("none")
     assert H.ANIM is None
     ui.pick_theme("pixel")
@@ -92,7 +92,7 @@ def test_paleta_y_fondo_se_guardan_por_tema(ui):
     ui.pick_theme("limpio")
     assert H.PAL == "oceano", "al volver a un tema se recupera la paleta que tenía"
     ui.pick_pal("claro")
-    assert (H.PAL, H.ANIM) == ("claro", "motes"), "cambiar de paleta recupera el fondo propio de la paleta"
+    assert (H.PAL, H.ANIM) == ("claro", None), "cambiar de paleta recupera el fondo propio de la paleta (v3.33: liso)"
     ui.set_look(theme="aurora")                     # retirado (v3.29): pasa a Limpio · Océano
     assert (H.FAMILY, H.PAL) == ("limpio", "oceano")
 

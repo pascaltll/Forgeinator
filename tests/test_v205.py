@@ -29,12 +29,6 @@ def _escalones(sf, caja):
 
 
 
-def test_el_fondo_oscuro_tampoco_pierde_su_resplandor(ui):
-    ui.set_look(theme="dark", fx="glass")
-    a = ui.ambient()
-    cerca = tuple(a.get_at((int(ui.W * .86), int(ui.H * .05))))[:3]
-    lejos = tuple(a.get_at((int(ui.W * .5), int(ui.H * .5))))[:3]
-    assert cerca[2] > lejos[2] + 3, "el azul de arriba a la derecha se ve"
 
 
 def test_explorar_tiene_buscador_y_filtros(ui):
@@ -70,14 +64,6 @@ def test_anillo_de_descarga_con_bordes_suaves(ui):
         ui.ring_progress(200, 200, 46, f, (255, 138, 61))      # extremos sin fallar
 
 
-def test_botones_redondeados_con_esquinas_suaves(ui):
-    ui.set_look(theme="prototipo")
-    ui.screen.fill((13, 16, 20))
-    ui.rr((100, 100, 200, 72), (255, 138, 61), 36)
-    esquina = {tuple(ui.screen.get_at((x, y)))[:3] for x in range(100, 112) for y in range(100, 112)}
-    assert len(esquina) > 6, "la esquina tiene tonos intermedios"
-    assert tuple(ui.screen.get_at((200, 136)))[:3] == (255, 138, 61)
-    ui.rr((10, 10, 8, 8), (1, 2, 3), 36)                          # más pequeño que el radio: no revienta
 
 
 def test_descargas_en_todos_los_temas_dibuja_y_captura(ui):
@@ -92,14 +78,3 @@ def test_descargas_en_todos_los_temas_dibuja_y_captura(ui):
     ui.set_look(theme="dark")
 
 
-def test_los_efectos_se_notan_en_prototipo(ui):
-    """Antes el interruptor de EFECTOS no hacía nada fuera del tema Oscuro: ahora Prototipo tiene fondo con profundidad (y liso en RENDIMIENTO)."""
-    ui.set_look(theme="prototipo", fx="glass")
-    a = ui.ambient()
-    ui.set_look(theme="prototipo", fx="perf")
-    b = ui.ambient()
-    esq = (int(ui.W * .92), int(ui.H * .03))
-    centro = (ui.W // 2, ui.H // 2)
-    assert tuple(a.get_at(esq))[:3] != tuple(a.get_at(centro))[:3], "con cristal el fondo tiene resplandor"
-    assert tuple(b.get_at(esq))[:3] == tuple(b.get_at(centro))[:3], "en rendimiento es liso"
-    assert tuple(a.get_at(esq))[0] > tuple(b.get_at(esq))[0], "el resplandor de Prototipo es del color del acento (naranja)"

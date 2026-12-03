@@ -12,6 +12,7 @@ DL = {   # nombre → (normal, negrita o None: se engorda la normal)
     "vt323": ("vt323/VT323-Regular.ttf", None),
     "chakra": ("chakrapetch/ChakraPetch-Regular.ttf", "chakrapetch/ChakraPetch-Bold.ttf"),
     "journal": ("patrickhand/PatrickHand-Regular.ttf", "kalam/Kalam-Bold.ttf"),   # v3.29 Tinta: texto y títulos a mano
+    "editorial": ("sourceserif4/SourceSerif4%5Bopsz,wght%5D.ttf", "dmserifdisplay/DMSerifDisplay-Regular.ttf"),   # v3.33 Limpio: editorial
     "brut": ("archivo/Archivo%5Bwdth,wght%5D.ttf", "archivoblack/ArchivoBlack-Regular.ttf"),   # v3.31 Bloque: cartel
     "plexmono": ("ibmplexmono/IBMPlexMono-Regular.ttf", "ibmplexmono/IBMPlexMono-SemiBold.ttf"),   # v3.30 Fósforo: terminal
 }

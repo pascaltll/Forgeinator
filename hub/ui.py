@@ -150,6 +150,7 @@ def _fsig(p):
         return None
 
 
+EDIT = False                                 # v3.33: editorial (Limpio)
 PIXEL = False                                # v3.32: consola de 8/16 bits (Píxel)
 BRUT = False                                 # v3.31: cartel brutalista (Bloque)
 TERM = False                                 # v3.30: aspecto de terminal (Fósforo)
@@ -201,7 +202,7 @@ def theme_dict(name, pal=None, bg=None, layout=None):
 def apply_theme(name, pal=None, bg=None, layout=None, a11y=None):
     """Cambia la paleta global. Hay que invalidar las cachés de dibujo después (UI.set_look lo hace).
     v3.09: `a11y` (movimiento reducido, alto contraste, texto grande) se aplica encima, igual para todos los temas; apagado no toca nada."""
-    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, "TERM": False, "BRUT": False, "PIXEL": False, **theme_dict(name, pal, bg, layout)}
+    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, "TERM": False, "BRUT": False, "PIXEL": False, "EDIT": False, **theme_dict(name, pal, bg, layout)}
     t = a11ymod.apply(t, a11y)
     g = globals()
     for k, v in t.items():
@@ -637,6 +638,8 @@ class UI(*_PARTS):
             return self._brut_rr(pygame.Rect(rect), color, width)
         if PIXEL and len(color) == 3:
             return self._pixel_rr(pygame.Rect(rect), color, width)
+        if EDIT and len(color) == 3:
+            return self._edit_rr(pygame.Rect(rect), color, width)
         # v3.04: material del tema (solo identidades del Estudio; los 15 temas heredados no traen MAT y no pasan por aquí)
         if MAT and not width and len(color) == 3 and self.cfg.get("fx") != "perf" and self._mat_hit(color):
             rc = pygame.Rect(rect)
@@ -668,6 +671,20 @@ class UI(*_PARTS):
                 return self._aa_fill(rc, color, rad)
             rad = min(rad, rc.w // 2, rc.h // 2)
         pygame.draw.rect(self.screen, color, rect, width, border_radius=rad)
+
+    def _edit_rr(self, rc, color, width):
+        """v3.33 Limpio editorial: las superficies no son tarjetas sino un filete fino arriba; contornos de un píxel;
+        el color, solo en lo que se pulsa; el foco, una barra del acento debajo."""
+        if rc.w < 24 or rc.h < 14:
+            return pygame.draw.rect(self.screen, color, rc, width)
+        if width:
+            if color == FOCUS:
+                return pygame.draw.rect(self.screen, ACC, (rc.x, rc.bottom - self.n(2), rc.w, max(3, self.n(5))))
+            return pygame.draw.rect(self.screen, LINE, rc, 1)
+        if self._mat_hit(color):
+            pygame.draw.rect(self.screen, tuple(int(b + (c - b) * 0.35) for b, c in zip(BG, color)), rc)
+            return pygame.draw.line(self.screen, LINE, rc.topleft, (rc.right - 1, rc.top))
+        return pygame.draw.rect(self.screen, color, rc, border_radius=self.n(2))
 
     def _pixel_rr(self, rc, color, width):
         """v3.32 Píxel: ventanas de RPG (contorno, marco claro, relleno) con esquinas escalonadas; botones con relieve;
@@ -999,6 +1016,9 @@ class UI(*_PARTS):
 
     def button(self, key, rect, label, cb, kind="normal", size=22, focus=True, enabled=True, x=None, y=None, sub=None, pill=False, mark=False):
         r, foc = self.reg(key, rect, cb if enabled else None, focus, None, x, y)
+        under = EDIT and kind == "seg"
+        if under:
+            kind = "ghost"                               # editorial: lo elegido se subraya, no se rellena
         if TERM and not sub:
             label = f"[ {label} ]" if kind in ("normal", "ghost") else label
             if kind == "seg":
@@ -1032,6 +1052,10 @@ class UI(*_PARTS):
             col = TXT if enabled else DIM
         elif TERM and kind == "ghost" and enabled:
             col = TXT
+        if under:
+            col = TXT
+            tw = min(r.w - self.n(24), self.font(size, True).size(label)[0])
+            pygame.draw.rect(self.screen, ACC, (r.centerx - tw // 2, r.bottom - self.n(8), tw, max(2, self.n(3))))
         if kind == "ghost" and enabled:
             col = DIM
         if sub:
@@ -5579,6 +5603,11 @@ class UI(*_PARTS):
         c = getattr(self, "_amb", None)
         if c and c[0] == key:
             return c[1]
+        if EDIT:                                     # papel liso: el aire hace el diseño
+            surf = pygame.Surface((self.W, self.H)).convert()
+            surf.fill(BG)
+            self._amb = (key, surf)
+            return surf
         if PIXEL:                                    # degradado de cielo con tramado de píxeles (paleta corta)
             surf = pixel.dithered(self.W, self.H, BG, pixel.mix(BG, ACC, 0.22), max(2, self.n(4)))
             self._amb = (key, surf)
@@ -6414,7 +6443,7 @@ class UI(*_PARTS):
 
     def tile(self, key, rect, title, sub, cb, color=None, x=None, y=None, big=26, badge="", cover=None, logo=None):
         r, foc = self.reg(key, rect, cb, True, None, x, y)
-        if (BRUT or PIXEL) and color and color != ACC:
+        if (BRUT or PIXEL or EDIT) and color and color != ACC:
             color = PANEL                                 # cartel / paleta limitada: los tintes de cada consola no casan
         base = color or PANEL
         if foc and not SKETCH and not TERM:

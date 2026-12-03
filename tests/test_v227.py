@@ -48,7 +48,7 @@ def test_tema_cambia_tipografia_y_vuelve(ui):
     ui.set_look(theme="fosforo")
     assert H.FONT == "plexmono" and H.TERM and H.FONTK < 1      # v3.30: terminal de tubo
     ui.set_look(theme="dark")
-    assert H.FONT is None and not H.TERM and H.FONTK == 1.0
+    assert H.FONT == "editorial" and not H.TERM      # v3.33: Limpio (el de «dark») es editorial
 
 
 def test_lista_sin_insignia_no_instalado(ui):

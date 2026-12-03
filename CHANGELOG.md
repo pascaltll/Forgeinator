@@ -1588,3 +1588,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **Píxel (`hub/pixel.py`):** ventanas de diálogo de RPG (contorno oscuro, marco claro, relleno) con esquinas escalonadas, botones de color con relieve y sombra de un bloque, flecha ▶ de bloques como cursor, rótulos con sombra dura y fondo en degradado con tramado ordenado (pocas tintas, como una paleta limitada). Las tarjetas de cada consola usan la paleta del tema.
 - Sin confirmar en la Ally.
 
+## v3.33 · Limpio pasa a ser editorial
+- **Limpio:** mucho aire, DM Serif Display en títulos y botones y Source Serif 4 en el texto (OFL, se descargan una vez); las superficies son un filete fino en lugar de tarjetas; contornos de un píxel; el color de acento solo en lo que se pulsa; la pestaña elegida y el foco, subrayados; sin orbes ni degradados ni fondo animado por defecto. Paletas Claro y Oscuro nuevas (acento rojo y coral, en vez del azul de siempre).
+- Con esto los 5 temas tienen identidad propia. Sin confirmar en la Ally.
+

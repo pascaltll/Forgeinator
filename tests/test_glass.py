@@ -30,7 +30,7 @@ def test_el_fondo_ambiental_se_prepara_una_vez_por_tamano(ui):
     assert ui.ambient() is a and a.get_size() == (ui.W, ui.H)
     px = [a.get_at((x, y))[:3] for x, y in ((5, 5), (ui.W - 5, 5), (5, ui.H - 5), (ui.W // 2, ui.H // 2))]
     assert all(max(p) < 60 for p in px), "debe seguir siendo un fondo oscuro"
-    assert len(set(px)) > 1, "tiene que haber degradado/resplandor, no un color liso"
+    assert len(set(px)) == 1, "v3.33: el tema por defecto (Limpio editorial) es liso a propósito"
 
 
 def test_las_barras_son_translucidas_y_cacheadas(ui):

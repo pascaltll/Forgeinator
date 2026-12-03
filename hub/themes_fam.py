@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT", "PIXEL")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT", "PIXEL", "EDIT")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -50,13 +50,14 @@ def _fam(label, desc, base, pals, bgs, **over):
 
 
 FAMILIES = {
-    "limpio": _fam("Limpio", "Portadas verticales en cuadrícula, sin adornos", "light", [
-        L("claro", "Claro", "light"), L("oscuro", "Oscuro", "dark"),
+    "limpio": _fam("Limpio", "Editorial: mucho aire, serif y separadores finos", "light", [
+        P("claro", "Claro", (250, 250, 247), (255, 255, 255), (196, 38, 28), (22, 22, 22), dark=False),
+        P("oscuro", "Oscuro", (16, 16, 16), (24, 24, 24), (240, 96, 64), (238, 236, 232), ON_ACC=(16, 16, 16)),
         P("oceano", "Océano", (8, 18, 32), (18, 36, 58), (56, 189, 248), (232, 244, 252)),
         P("menta", "Menta", (240, 247, 244), (255, 255, 255), (0, 138, 100), (20, 36, 30), dark=False),
         P("rosa", "Rosa", (28, 14, 24), (48, 26, 42), (255, 110, 170), (252, 236, 244)),
         P("grafito", "Grafito", (18, 18, 18), (32, 32, 32), (196, 196, 206), (240, 240, 244))],
-        ["motes", "drift", "none"], HOME="posters", HOMEV=None),
+        ["none", "motes"], HOME="posters", HOMEV=None),
     "quiver": _fam("Quiver", "Plano con contorno, lista con iconos", "quiver", [
         L("azul", "Azul", "quiver"),
         P("esmeralda", "Esmeralda", (12, 18, 16), (18, 28, 24), (40, 190, 130), (232, 244, 238)),
@@ -151,6 +152,8 @@ RETIRED = {"quiver": ("limpio", "oscuro"), "prototipo": ("limpio", "oscuro"), "o
 for _k in RETIRED:
     FAMILIES.pop(_k, None)
 ORDER = KEEP
+for _p in FAMILIES["limpio"]["pals"]:                  # v3.33: Limpio editorial (letra, sin fondo animado por defecto, sin orbes)
+    _p[2].update(EDIT=True, FONT="editorial", FONTK=1.04, ANIM=None, GRAD=None, ORBS=None)
 # temas antiguos → (familia, paleta): lo que ya tenían guardado en ajustes sigue viéndose igual
 LEGACY = {"dark": ("limpio", "oscuro"), "light": ("limpio", "claro"), "aurora": ("cristal", "aurora"), "pixel": ("pixel", "8bits"), "retro16": ("pixel", "16bits")}
 LEGACY.update({k: (k, FAMILIES[k]["pals"][0][0]) for k in FAMILIES})
