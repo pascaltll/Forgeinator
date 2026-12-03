@@ -28,7 +28,7 @@ from . import remote
 from . import service
 from . import report
 from . import plugins
-from . import crt, sketch
+from . import crt, pixel, sketch
 from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
@@ -94,7 +94,7 @@ THEMES["aurora"] = dict(SND="glass", BG=(6, 12, 22), PANEL=(22, 40, 58), PANEL2=
 # «Píxel»: recreativa de 8 bits — cielo estrellado que parpadea, amarillo moneda y esquinas rectas. Letra: VT323.
 THEMES["pixel"] = dict(SND="chip", BG=(8, 8, 28), PANEL=(22, 22, 62), PANEL2=(36, 36, 92), LINE=(108, 108, 200), TXT=(244, 244, 255), DIM=(170, 170, 226),
                        ACC=(255, 214, 40), OK=(96, 240, 120), WARN=(255, 160, 60), ERR=(255, 96, 110), SEG=(52, 52, 120),
-                       ON_ACC=(30, 20, 0), FOCUS=(255, 255, 255), OUTLINE=True, RADK=0.0, ANIM="stars", FONT="vt323", FONTK=1.24)
+                       ON_ACC=(30, 20, 0), FOCUS=(255, 255, 255), OUTLINE=True, RADK=0.0, ANIM="stars", FONT="vt323", FONTK=1.24, PIXEL=True)   # v3.32: consola de 8 bits
 # «Brasa»: fragua — negro cálido, naranja incandescente y ascuas que suben. Letra: Chakra Petch.
 THEMES["brasa"] = dict(SND="wood", BG=(14, 8, 6), PANEL=(34, 20, 16), PANEL2=(54, 30, 22), LINE=(120, 62, 40), TXT=(255, 240, 228), DIM=(206, 168, 148),
                        ACC=(255, 122, 40), OK=(140, 220, 110), WARN=(255, 200, 80), ERR=(255, 96, 96), SEG=(74, 42, 30),
@@ -124,7 +124,7 @@ THEMES["cubo"] = dict(SND="marimba", BG=(20, 10, 44), PANEL=(42, 26, 86), PANEL2
 # «16 bits»: consola de los 90 — violeta de cartucho, bandas diagonales que desfilan, esquinas rectas y letra de píxel.
 THEMES["retro16"] = dict(SND="chip", BG=(40, 36, 84), PANEL=(70, 64, 128), PANEL2=(92, 84, 156), LINE=(196, 188, 240), TXT=(252, 248, 255), DIM=(206, 198, 240),
                          ACC=(255, 196, 0), OK=(120, 240, 120), WARN=(255, 170, 60), ERR=(255, 100, 100), SEG=(84, 78, 150),
-                         ON_ACC=(40, 24, 0), FOCUS=(255, 255, 255), OUTLINE=True, RADK=0.0, ANIM="diag", FONT="vt323", FONTK=1.24)
+                         ON_ACC=(40, 24, 0), FOCUS=(255, 255, 255), OUTLINE=True, RADK=0.0, ANIM="diag", FONT="vt323", FONTK=1.24, PIXEL=True)
 # Orden: primero los que se parecen entre sí (planos, cristal y azules/violetas), después los más singulares.
 # Disposición de Inicio por tema (ui_homes.py): cada uno representa «Tus juegos» a su manera.
 for _t, _h in {"dark": ("grid", None), "light": ("posters", None), "quiver": ("list", "dock"), "prototipo": ("hero", None), "cristal": ("orbs", None),
@@ -150,6 +150,7 @@ def _fsig(p):
         return None
 
 
+PIXEL = False                                # v3.32: consola de 8/16 bits (Píxel)
 BRUT = False                                 # v3.31: cartel brutalista (Bloque)
 TERM = False                                 # v3.30: aspecto de terminal (Fósforo)
 SKETCH, PAPER, MARKER = False, None, None   # v3.29: dibujo a mano (Tinta), papel y rotulador
@@ -200,7 +201,7 @@ def theme_dict(name, pal=None, bg=None, layout=None):
 def apply_theme(name, pal=None, bg=None, layout=None, a11y=None):
     """Cambia la paleta global. Hay que invalidar las cachés de dibujo después (UI.set_look lo hace).
     v3.09: `a11y` (movimiento reducido, alto contraste, texto grande) se aplica encima, igual para todos los temas; apagado no toca nada."""
-    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, "TERM": False, "BRUT": False, **theme_dict(name, pal, bg, layout)}
+    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, "TERM": False, "BRUT": False, "PIXEL": False, **theme_dict(name, pal, bg, layout)}
     t = a11ymod.apply(t, a11y)
     g = globals()
     for k, v in t.items():
@@ -568,6 +569,9 @@ class UI(*_PARTS):
         su = self.surf(s, size, color, bold)
         r = su.get_rect()
         setattr(r, {"tl": "topleft", "tr": "topright", "mid": "midtop", "c": "center", "ml": "midleft", "mr": "midright"}[anchor], (x, y))
+        if PIXEL and bold and size >= 30 and color == TXT:     # rótulo de videojuego: sombra dura de un bloque
+            k = max(2, self.n(4))
+            self.screen.blit(self.surf(s, size, pixel.mix(BG, (0, 0, 0), 0.5), bold), r.move(k, k))
         self.screen.blit(su, r)
         if TERM and bold and size >= 34 and color == TXT and (self.reduced_motion() or int(time.time() * 1.6) % 2 == 0):
             pygame.draw.rect(self.screen, ACC, (r.right + self.n(8), r.y + int(r.h * 0.18), max(4, int(r.h * 0.42)), int(r.h * 0.66)))
@@ -631,6 +635,8 @@ class UI(*_PARTS):
             return self._term_rr(pygame.Rect(rect), color, width)
         if BRUT and len(color) == 3:
             return self._brut_rr(pygame.Rect(rect), color, width)
+        if PIXEL and len(color) == 3:
+            return self._pixel_rr(pygame.Rect(rect), color, width)
         # v3.04: material del tema (solo identidades del Estudio; los 15 temas heredados no traen MAT y no pasan por aquí)
         if MAT and not width and len(color) == 3 and self.cfg.get("fx") != "perf" and self._mat_hit(color):
             rc = pygame.Rect(rect)
@@ -662,6 +668,31 @@ class UI(*_PARTS):
                 return self._aa_fill(rc, color, rad)
             rad = min(rad, rc.w // 2, rc.h // 2)
         pygame.draw.rect(self.screen, color, rect, width, border_radius=rad)
+
+    def _pixel_rr(self, rc, color, width):
+        """v3.32 Píxel: ventanas de RPG (contorno, marco claro, relleno) con esquinas escalonadas; botones con relieve;
+        el foco es una flecha ▶ a la izquierda y un marco escalonado."""
+        s = max(2, self.n(4))
+        if rc.w < 4 * s or rc.h < 4 * s:
+            return pygame.draw.rect(self.screen, color, rc, width)
+        if width:
+            if color == FOCUS:
+                pixel.outline(self.screen, rc, FOCUS, s)
+                a = max(3, self.n(6))                             # la flecha, con bloques algo mayores: se ve desde el sofá
+                ax = rc.x - s if rc.x > 4 * a else rc.x + 4 * a
+                pixel.arrow(self.screen, ax, rc.centery, FOCUS, a)
+            else:
+                pixel.outline(self.screen, rc, color, s)
+            return None
+        if self._mat_hit(color):
+            pixel.window(self.screen, rc, color, pixel.mix(LINE, TXT, 0.45), pixel.mix(BG, (0, 0, 0), 0.6), s)
+            return None
+        if rc.w >= 12 * s and rc.h >= 8 * s:                   # botón o bloque de color: sombra de un bloque y brillo arriba
+            pixel.stepped(self.screen, rc.move(s, s), pixel.mix(BG, (0, 0, 0), 0.6), s)
+            pixel.stepped(self.screen, rc, color, s)
+            pygame.draw.rect(self.screen, pixel.mix(color, (255, 255, 255), 0.35), (rc.x + 2 * s, rc.y + s, rc.w - 4 * s, s))
+            return None
+        return pixel.stepped(self.screen, rc, color, s)
 
     def _brut_rr(self, rc, color, width):
         """v3.31 Bloque: esquinas rectas, borde negro grueso y sombra dura desplazada (tinta plana, nada difuminado).
@@ -5548,6 +5579,10 @@ class UI(*_PARTS):
         c = getattr(self, "_amb", None)
         if c and c[0] == key:
             return c[1]
+        if PIXEL:                                    # degradado de cielo con tramado de píxeles (paleta corta)
+            surf = pixel.dithered(self.W, self.H, BG, pixel.mix(BG, ACC, 0.22), max(2, self.n(4)))
+            self._amb = (key, surf)
+            return surf
         if BRUT:                                     # cartel: tinta plana con la retícula de maquetación apenas marcada
             surf = pygame.Surface((self.W, self.H)).convert()
             surf.fill(BG)
@@ -6379,8 +6414,8 @@ class UI(*_PARTS):
 
     def tile(self, key, rect, title, sub, cb, color=None, x=None, y=None, big=26, badge="", cover=None, logo=None):
         r, foc = self.reg(key, rect, cb, True, None, x, y)
-        if BRUT and color and color != ACC:
-            color = PANEL                                 # cartel: los tintes apagados de cada consola no casan; tarjeta blanca
+        if (BRUT or PIXEL) and color and color != ACC:
+            color = PANEL                                 # cartel / paleta limitada: los tintes de cada consola no casan
         base = color or PANEL
         if foc and not SKETCH and not TERM:
             base = tuple(min(255, c + 16) for c in base)
@@ -6392,7 +6427,7 @@ class UI(*_PARTS):
         if foc:
             self.glow(r)
             self.rr(r.inflate(self.n(10), self.n(10)), FOCUS or TXT, 30 * RADK, max(3, self.n(4)))
-        tc = on_color(base) if color and not SKETCH and not (TERM and color != ACC) else TXT
+        tc = on_color(base) if color and not SKETCH and not (TERM and color != ACC) and not (PIXEL and base == PANEL) else TXT
         ty = self.para(title, r.x + self.n(24), r.y + self.n(22), big, r.w - self.n(48), tc, True, 2)
         if sub:
             self.text(sub, r.x + self.n(24), ty + self.n(4), 19, (TILE_SUB if tc == (255, 255, 255) else tc) if color and not SKETCH and not (TERM and color != ACC) else DIM, maxw=r.w - self.n(48))

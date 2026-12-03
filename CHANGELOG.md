@@ -1584,3 +1584,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - La barra lateral aún decía «Recomp Hub»: ahora «Forgeinator».
 - Sin confirmar en la Ally.
 
+## v3.32 · Píxel es una consola de 8 bits
+- **Píxel (`hub/pixel.py`):** ventanas de diálogo de RPG (contorno oscuro, marco claro, relleno) con esquinas escalonadas, botones de color con relieve y sombra de un bloque, flecha ▶ de bloques como cursor, rótulos con sombra dura y fondo en degradado con tramado ordenado (pocas tintas, como una paleta limitada). Las tarjetas de cada consola usan la paleta del tema.
+- Sin confirmar en la Ally.
+

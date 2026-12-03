@@ -74,7 +74,7 @@ def test_hub_aplica_y_confirma(hub):
 
 def test_hub_rechaza_sin_cambiar_nada(hub, capsys):
     u, d = hub
-    _write(d, req(theme="pixel", palette="gameboy"))
+    _write(d, req(theme="pixel", palette="oceano"))
     r = u.poll_appearance_request(force=True)
     assert r["status"] == "rejected" and u.cfg["theme"] == "limpio"
     assert json.loads((d / "appearance.json").read_text())["request"]["status"] == "rejected"

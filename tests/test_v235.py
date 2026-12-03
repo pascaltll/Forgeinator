@@ -35,6 +35,6 @@ def test_aviso_legible_en_todos_los_temas(ui):
         for _ in range(3):
             ui.frame()
         tw = min(ui.W - ui.n(80), ui.n(1000))
-        x, y = ui.W // 2 - tw // 2 + ui.n(12), ui.H - ui.n(ui.FH) - ui.n(18) - ui.n(24 + 29) + ui.n(6)
+        x, y = ui.W // 2 - tw // 2 + ui.n(12), ui.H - ui.n(ui.FH) - ui.n(18) - ui.n(24 + 29) + ui.n(16)   # dentro de la caja (v3.32: Píxel tiene un marco de dos bloques)
         bg = tuple(ui.screen.get_at((x, y))[:3])
         assert _ratio(H.TXT, bg) >= 4.0, (th, H.TXT, bg, _ratio(H.TXT, bg))

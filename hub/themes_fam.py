@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT", "PIXEL")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -104,7 +104,7 @@ FAMILIES = {
         P("bosque", "Bosque", (6, 14, 8), (18, 36, 22), (130, 220, 90), (238, 252, 232), glow=2),
         P("oro", "Oro", (16, 12, 4), (40, 32, 10), (255, 205, 70), (255, 248, 226), glow=2)],
         ["embers", "motes", "drift", "none"]),
-    "pixel": _fam("Píxel", "Cartuchos y niveles con portadas altas", "pixel", [
+    "pixel": _fam("Píxel", "Consola de 8 bits: ventanas de RPG, cursor ▶ y tramado de píxeles", "pixel", [
         L("8bits", "8 bits", "pixel", HOME="slots", HOMEV="level"),
         L("16bits", "16 bits", "retro16", HOME="slots", HOMEV="cart"),
         P("gameboy", "Verde LCD", (15, 56, 15), (34, 78, 34), (155, 188, 15), (226, 242, 188), OUTLINE=True, HOME="slots", HOMEV="level"),
