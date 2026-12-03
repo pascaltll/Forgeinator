@@ -1592,3 +1592,10 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **Limpio:** mucho aire, DM Serif Display en títulos y botones y Source Serif 4 en el texto (OFL, se descargan una vez); las superficies son un filete fino en lugar de tarjetas; contornos de un píxel; el color de acento solo en lo que se pulsa; la pestaña elegida y el foco, subrayados; sin orbes ni degradados ni fondo animado por defecto. Paletas Claro y Oscuro nuevas (acento rojo y coral, en vez del azul de siempre).
 - Con esto los 5 temas tienen identidad propia. Sin confirmar en la Ally.
 
+## v3.34 · Fluidez: banco de pruebas y tres arreglos
+- **Banco de fluidez (`tools/bench_ui.py`).** Recorre la interfaz solo en los 5 temas (pestañas, cruceta, cada consola de Explorar, fichas, cada categoría de Ajustes, rueda y cruceta mantenida en la biblioteca de 150 juegos, menús, cambio de paleta) y da por escenario mediana, p95, peor y fotogramas de más de 22 ms; `--datos-reales` copia tu catálogo (sin portadas), `--perfil` dice dónde se va el tiempo. Sin pantalla, sin mando, sin procesos ni sesión reales.
+- **Explorar recorría los ~3200 juegos en cada fotograma (`hub/ui_explore.py`)** para contar instalados, actualizaciones y builds de Linux: iba a ~17 fps. Ahora se guarda mientras nada cambie; el logo y el sistema de cada consola se memorizan (`platformart`, `esde`). Mediana 31 → 12 ms; fotogramas lentos 1056 → 5.
+- **Inicio buscaba los instalados en todo el catálogo en cada fotograma (`hub/ui_home.py`):** mediana 12,7 → 7,1 ms.
+- **JUGAR congelaba la interfaz ~300 ms (`hub/history.py`):** el historial lanzaba `distrobox list` en el hilo de la interfaz al caducar su caché; ahora se renueva en segundo plano.
+- En total (5 temas, tu catálogo): fotogramas por encima de 22 ms, 1349 → 146. Medido en la Ally sin pantalla (CPU); sin confirmar a ojo.
+

@@ -62,7 +62,7 @@ def test_los_paneles_suavizados_son_una_copia_cacheada():
     pygame = pytest.importorskip("pygame")
     import hub.ui as H
     u = H.UI()
-    u.set_look(theme="prototipo", fx="glass")
+    u.set_look(theme="v3:minimal", fx="glass")       # v3.33: los 5 temas dibujan a su manera; el Estudio sigue con esquinas suavizadas
     u.screen.fill((13, 16, 20))
     rects = [(40 + (i % 6) * 190, 40 + (i // 6) * 120, 180, 110) for i in range(18)] + [(20 + i * 7, 600, 160, 60) for i in range(40)]
     for r in rects:

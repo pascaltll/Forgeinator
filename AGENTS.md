@@ -6,6 +6,7 @@ Repo `pascaltll/Forgeinator`. Se trabaja en la rama **`dev`**; `main` es lo que 
 Lee también: `HANDOFF.md` (estado y pendientes), `docs/MAPA.md` (qué hace cada módulo), `docs/PROTOCOL.md`, `docs/PLUGINS.md`, `CONTRIBUTING.md`.
 
 ## Comandos
+- Fluidez: `python3 tools/bench_ui.py --datos-reales` (seguro en la consola: sin pantalla ni procesos reales); `--perfil` dice qué función tarda. Compara antes y después de tocar algo que se dibuje.
 - Pruebas: `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy HUB_NOUPDATE=1 python3 -m pytest tests -q -p no:cacheprovider`
 - `tests/run_tests.sh` busca por defecto `~/Games/recomp-hub`: pásale `HUB_SRC="$PWD"` para probar este código.
 - Ejecutar desde el código: `python3 main.py`. Zips: `python3 tools/make_release.py --out dist [--dev]`.
