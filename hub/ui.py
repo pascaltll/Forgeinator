@@ -164,6 +164,9 @@ def _gamescope_running():
 TAP_WAIT = 0.25                                        # v3.18: espera de un clic «instantáneo» (posible atajo de Steam)
 CHORD_WIN = 0.12                                       # v3.17: ventana para reconocer «guía + botón» (atajos de Steam)
 _MOTION_EV = (pygame.MOUSEMOTION, pygame.FINGERMOTION, pygame.MOUSEWHEEL)
+_USER_EV = {getattr(pygame, n) for n in ("KEYDOWN", "KEYUP", "TEXTINPUT", "MOUSEBUTTONDOWN", "MOUSEBUTTONUP", "MOUSEMOTION", "MOUSEWHEEL", "FINGERDOWN",
+                                         "FINGERUP", "FINGERMOTION", "JOYBUTTONDOWN", "JOYBUTTONUP", "JOYAXISMOTION", "JOYHATMOTION",
+                                         "CONTROLLERBUTTONDOWN", "CONTROLLERBUTTONUP", "CONTROLLERAXISMOTION") if hasattr(pygame, n)}
 ANIM = None                                                # fondo animado del tema: "aurora" · "stars" · "embers"
 FONTK = 1.0                                                # la monoespaciada es más ancha: el tema la encoge para que quepa
 FONT = PATTERN = None                                      # tipografía ("serif"/"mono") y trama del fondo ("grid"/"scan") del tema
@@ -1244,7 +1247,7 @@ class UI(*_PARTS):
             if b not in DIRS and b != "MODE" and now - ts < CHORD_WIN and not any(qb == "MODE" for qb, _ in self.pad_q):
                 break                                  # aún puede llegar la guía: se decide en el siguiente fotograma
             self.pad_q.popleft()
-            self.t_act = now                           # el mando por evdev también cuenta como actividad (Ajustes no baja a 20 fps mientras navegas)
+            self.t_act = self.t_user = now             # el mando por evdev también cuenta como actividad (Ajustes no baja a 20 fps mientras navegas)
             # Hub lee el mando directo de /dev/input (no pasa por Steam): si hay un menú de Steam/QAM encima, ese mando también
             # le llega a Hub. Se ignora mientras Hub no tiene el foco, justo después de recuperarlo y si el evento ya es viejo.
             if b == "MODE":   # botón Steam/guía: probablemente abre un menú encima
@@ -1263,6 +1266,8 @@ class UI(*_PARTS):
             self.press(b, hold=b in DIRS, now=now)
         for e in pygame.event.get():
             self.t_act = now
+            if e.type in _USER_EV:
+                self.t_user = now                      # v3.35: solo lo que hace la persona (los eventos de ventana no cuentan)
             if e.type not in _MOTION_EV:
                 self._io_gen += 1                      # v3.14: arrastrar o mover el ratón no obliga a releer lo cacheado con memo()
             if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.FINGERDOWN, pygame.JOYBUTTONDOWN, pygame.CONTROLLERBUTTONDOWN):
@@ -5958,6 +5963,7 @@ class UI(*_PARTS):
             self.focus = min(cands, key=lambda w: (w.rect.y, w.rect.x)).key if cands else None
 
     t_act = 0.0
+    t_user = 0.0
     _io_gen = 0
 
     def memo(self, key, fn, ttl=2.0):
@@ -6029,13 +6035,44 @@ class UI(*_PARTS):
 
     def frame(self, dt=1 / 45):
         self.t += dt
+        library.frame_tick()
         self._cov_collect()
         if self.perf.on:
             self.perf.frame(self, dt)
+        else:
+            self.pump()
+            self.update(dt)
+            self.draw()
+        self._prewarm()
+
+    PREWARM_IDLE = 1.0           # v3.35: s sin tocar nada antes de preparar lo de otras pestañas
+    PREWARM_BUDGET = 0.006       # s por fotograma, como mucho
+
+    def _prewarm_tasks(self):
+        """Lo caro del PRIMER fotograma de cada pestaña es preparar datos (recuentos de Explorar, juegos de Inicio, logos de consola).
+        Se hace aquí, en trozos pequeños y solo con la interfaz quieta; al entrar en la pestaña ya está hecho."""
+        yield self._home_installed
+        yield self._explore_counts
+        for p in sorted({e["platform"] for e in self.entries if e.get("platform")}):
+            yield lambda p=p: platformart.logo(p, self.n(44), self.n(170))
+        yield lambda: (self.visible_entries() if hasattr(self, "visible_entries") else None)
+
+    def _prewarm(self):
+        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries), self.cfg.get("theme"), PAL, self.W, self.H)
+        st = self.__dict__.get("_prewarm_st")
+        if st is None or st[0] != key:
+            st = self._prewarm_st = [key, self._prewarm_tasks(), False]
+        if st[2] or self.modal or time.time() - max(self.t_user, getattr(self, "last_input", 0) or 0) < self.PREWARM_IDLE:
             return
-        self.pump()
-        self.update(dt)
-        self.draw()
+        end = time.perf_counter() + self.PREWARM_BUDGET
+        try:
+            while time.perf_counter() < end:
+                next(st[1])()
+        except StopIteration:
+            st[2] = True
+        except Exception as ex:  # noqa: BLE001 — preparar es opcional: un fallo aquí no puede tumbar la interfaz
+            st[2] = True
+            print(f"[rendimiento] preparar pestañas: {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
 
     _idx_busy = False
 

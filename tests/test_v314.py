@@ -61,6 +61,7 @@ def test_memo_se_renueva_tras_una_pulsacion_y_por_tiempo(ui):
 
 def test_links_json_en_cache_y_al_dia(tmp_path, monkeypatch):
     monkeypatch.setattr(library, "LINKS", tmp_path / "links.json")
+    monkeypatch.setattr(library, "_FRAME", [0])           # v3.35: fuera de la interfaz se comprueba en cada consulta
     assert library.link_get("a") is None
     library.link_set("a", "/x/a.iso")
     assert library.link_get("a") == "/x/a.iso"

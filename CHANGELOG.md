@@ -1599,3 +1599,9 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **JUGAR congelaba la interfaz ~300 ms (`hub/history.py`):** el historial lanzaba `distrobox list` en el hilo de la interfaz al caducar su caché; ahora se renueva en segundo plano.
 - En total (5 temas, tu catálogo): fotogramas por encima de 22 ms, 1349 → 146. Medido en la Ally sin pantalla (CPU); sin confirmar a ojo.
 - Las cachés de Inicio y Explorar también se renuevan si se sustituye la función de instalados (lo hacían las pruebas con juegos instalados: Inicio no los mostraba). Pruebas de temas retirados actualizadas.
+
+## v3.35 · Sin tirón al abrir una pestaña
+- **Lo de otras pestañas se prepara con la interfaz quieta (`hub/ui.py`, `_prewarm`).** Tras 1 s sin tocar nada se calculan los recuentos de Explorar, los juegos de Inicio y los logos de cada consola, en trozos de 6 ms por fotograma; en cuanto pulsas algo se detiene. Primer fotograma de Explorar: 65 → 15 ms; Biblioteca 18 → 10 ms (medido en la Ally sin pantalla, tu catálogo).
+- **links.json se comprobaba una vez por juego y fotograma (`hub/library.py`):** miles de consultas al disco al dibujar Explorar. Ahora una por fotograma (`library.frame_tick`); fuera de la interfaz, como antes.
+- Los eventos de ventana ya no cuentan como «estás usando la interfaz» (`t_user`); solo mando, teclado, ratón y táctil.
+

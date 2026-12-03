@@ -142,16 +142,27 @@ def adopt(path, platform, mode="link") -> Path:
 LINKS = config.DATA / "links.json"
 
 
-_LINKS_C = [None, None]
+_LINKS_C = [None, None, -1]
+_FRAME = [0]                 # v3.35: la interfaz lo sube una vez por fotograma; dentro de un fotograma el archivo se comprueba una sola vez
+
+
+def frame_tick():
+    """Una comprobación de links.json por fotograma como mucho (antes, una por juego: miles de stat). Sin llamarla
+    (pruebas, otras herramientas) se comprueba en cada consulta, como siempre."""
+    _FRAME[0] += 1
 
 
 def _links():
     """v3.14: links.json leído una vez y reutilizado mientras no cambie (mismo tamaño y fecha en ns). La ficha lo consultaba en cada
     fotograma; ahora cuesta un stat. Lo escriba quien lo escriba (este proceso, un hilo u otro programa), el cambio se ve al momento."""
     import json
+    if _FRAME[0] and _LINKS_C[0] is not None and _LINKS_C[2] == _FRAME[0]:
+        return _LINKS_C[1]
+    _LINKS_C[2] = _FRAME[0]
     try:
         st = LINKS.stat()
     except OSError:
+        _LINKS_C[0], _LINKS_C[1] = ("", 0, 0), {}
         return {}
     sig = (str(LINKS), st.st_mtime_ns, st.st_size)
     if _LINKS_C[0] != sig:
