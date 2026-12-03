@@ -30,11 +30,9 @@ def run(ui, n=3):
 
 def test_orden_y_cobertura_de_disposiciones():
     import hub.ui as H
-    assert len(set(H.THEME_ORDER)) == len(H.THEME_ORDER) == 15 and set(H.THEME_ORDER) <= set(H.THEMES) and set(H.THEME_ORDER) <= set(H.THEME_LABEL)
-    assert H.THEME_ORDER[:3] == ("limpio", "quiver", "prototipo") and H.THEME_ORDER[13] == "bloque" and H.THEME_ORDER[-1] == "obsidian"
-    combos = {(H.THEMES[t]["HOME"], H.THEMES[t].get("HOMEV")) for t in H.THEME_ORDER[:14]}
-    assert len(combos) == 14, "cada tema heredado representa Inicio de una forma distinta"
-    assert (H.THEMES["obsidian"]["HOME"], H.THEMES["obsidian"].get("HOMEV")) == ("posters", None)      # v2.93: Obsidian comparte las portadas de Limpio a propósito
+    assert len(set(H.THEME_ORDER)) == len(H.THEME_ORDER) == 5 and set(H.THEME_ORDER) <= set(H.THEMES) and set(H.THEME_ORDER) <= set(H.THEME_LABEL)
+    combos = {(H.THEMES[t]["HOME"], H.THEMES[t].get("HOMEV")) for t in H.THEME_ORDER}
+    assert len(combos) == 5, "cada tema representa Inicio de una forma distinta"
     for t in H.THEME_ORDER:
         assert H.THEMES[t].get("SND", "soft") in __import__("hub.sfx", fromlist=["x"]).PROFILES
 

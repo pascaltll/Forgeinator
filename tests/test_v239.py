@@ -45,8 +45,8 @@ def test_mas_no_pisa_los_juegos(ui, monkeypatch, fam):
 
 def test_tocar_no_recompone_el_fondo(ui, monkeypatch):
     import hub.ui as H
-    ui.set_look(theme="cristal", fx="glass")
-    ui.pick_bg(T.FAMILIES["cristal"]["bgs"][0])
+    ui.set_look(theme="pixel", fx="glass")
+    ui.pick_bg(T.FAMILIES["pixel"]["bgs"][0])
     for _ in range(3):
         ui.frame()
     n0 = getattr(ui, "bg_composed", 0)

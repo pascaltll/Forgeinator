@@ -16,14 +16,7 @@ class ExploreMixin:
         self.button("search_all", (self.W - pad - sw, y - self.n(10), sw, self.n(72)), "Buscar juego o proyecto…",
                     lambda: self.osk("Buscar juego o proyecto (nombre, alias o repo)", go_q, ""), "normal", 20, pill=True)
         y += self.n(86)
-        cnt, ins, n_solo = {}, {}, 0
-        for e in self.entries:
-            if "solo-codigo" in (e.get("tags") or []):
-                n_solo += 1
-                continue
-            if e["platform"]:
-                cnt[e["platform"]] = cnt.get(e["platform"], 0) + 1
-                ins[e["platform"]] = ins.get(e["platform"], 0) + (1 if self.inst(e)["installed"] else 0)
+        cnt, ins, n_solo, n_upd, n_lin = self._explore_counts()
         plats = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
         cols = 3 if self.W < self.n(2000) else 4
         cw = (self.W - 2 * pad - (cols - 1) * gap) // cols
@@ -32,9 +25,6 @@ class ExploreMixin:
         def go(f):
             self.filter, self.query, self.explore, self.focus, self.reveal = f, "", "list", None, True
         n_ins = sum(ins.values())
-        n_upd = sum(1 for e in self.entries if "solo-codigo" not in (e.get("tags") or []) and self.inst(e)["installed"] and self.inst(e)["version"]
-                    and (self.rel.get(self.rk(e)) or {}).get("tag") not in (None, "", self.inst(e)["version"]))
-        n_lin = sum(1 for e in self.entries if "solo-codigo" not in (e.get("tags") or []) and (self.build_kind(e) or ("",))[0] == "linux")
         cx = pad
         for lab, f, n in ((f"Instalados · {n_ins}", "Instalados", n_ins), (f"Con actualización · {n_upd}", "Con actualización", n_upd),
                           (f"Con versión de Linux · {n_lin}", "Build Linux", n_lin)):
@@ -56,6 +46,29 @@ class ExploreMixin:
         y += self.n(54)
         self.tile("x_lib", (pad, y, self.W - 2 * pad, self.n(130)), "Mi biblioteca de ROMs", "Qué juegos puedes usar con lo que ya tienes", lambda: self.go_tab("library"), None, big=26)
         self.end()
+
+    def _explore_counts(self):
+        """v3.34: recuentos por consola, instalados, con actualización y con Linux. Se recorrían los ~3200 juegos en CADA fotograma
+        (Explorar iba a ~17 fps); ahora se guardan mientras no cambie el catálogo, lo instalado ni las releases conocidas."""
+        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries))
+        c = getattr(self, "_xc_c", None)
+        if c and c[0] == key:
+            return c[1]
+        cnt, ins, n_solo, n_upd, n_lin = {}, {}, 0, 0, 0
+        for e in self.entries:
+            if "solo-codigo" in (e.get("tags") or []):
+                n_solo += 1
+                continue
+            i = self.inst(e)
+            if e["platform"]:
+                cnt[e["platform"]] = cnt.get(e["platform"], 0) + 1
+                ins[e["platform"]] = ins.get(e["platform"], 0) + (1 if i["installed"] else 0)
+            if i["installed"] and i["version"] and (self.rel.get(self.rk(e)) or {}).get("tag") not in (None, "", i["version"]):
+                n_upd += 1
+            if (self.build_kind(e) or ("",))[0] == "linux":
+                n_lin += 1
+        self._xc_c = (key, (cnt, ins, n_solo, n_upd, n_lin))
+        return self._xc_c[1]
 
     def visible_entries(self):
         """Lista filtrada de (entrada, instalado, hay_update, release). Se guarda mientras no cambie nada de lo que depende

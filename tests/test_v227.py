@@ -27,7 +27,7 @@ def ratio(a, b):
     return (x + 0.05) / (y + 0.05)
 
 
-@pytest.mark.parametrize("th", ["neon", "tinta", "fosforo", "bloque"])
+@pytest.mark.parametrize("th", ["pixel", "tinta", "fosforo", "bloque"])
 def test_tema_nuevo_se_dibuja_y_se_lee(ui, th):
     import hub.ui as H
     assert th in H.THEME_ORDER and th in H.THEME_LABEL
@@ -46,9 +46,9 @@ def test_tema_nuevo_se_dibuja_y_se_lee(ui, th):
 def test_tema_cambia_tipografia_y_vuelve(ui):
     import hub.ui as H
     ui.set_look(theme="fosforo")
-    assert H.FONT == "mono" and H.PATTERN == "scan" and H.FONTK < 1
+    assert H.FONT == "plexmono" and H.TERM and H.FONTK < 1      # v3.30: terminal de tubo
     ui.set_look(theme="dark")
-    assert H.FONT is None and H.PATTERN is None and H.FONTK == 1.0
+    assert H.FONT == "editorial" and not H.TERM      # v3.33: Limpio (el de «dark») es editorial
 
 
 def test_lista_sin_insignia_no_instalado(ui):

@@ -49,14 +49,10 @@ def _todas():
 
 
 def test_catorce_temas_con_paletas_y_fondos():
-    assert len(T.FAMILIES) == 15 and "obsidian" in T.FAMILIES      # 14 heredados + Obsidian (v2.93: una sola paleta, sin fondo animado por diseño)
+    assert T.ORDER == ("limpio", "tinta", "fosforo", "bloque", "pixel")      # v3.29: quedan cinco, cada uno con identidad
     for f, v in T.FAMILIES.items():
-        if f == "obsidian":
-            assert len(v["pals"]) == 1 and v["bgs"] == ["none"]
-            continue
-        assert len(v["pals"]) >= 3 and len(v["bgs"]) >= 3, f
+        assert len(v["pals"]) >= 3 and "none" in v["bgs"], f
         assert len({p[0] for p in v["pals"]}) == len(v["pals"])
-        assert v["bgs"][-1] == "none"
 
 
 @pytest.mark.parametrize("fam,pal", _todas())
@@ -75,8 +71,8 @@ def test_contraste_de_cada_paleta(fam, pal):
 
 def test_nombres_antiguos_se_migran():
     assert T.normalize("dark") == ("limpio", "oscuro") and T.normalize("light") == ("limpio", "claro")
-    assert T.normalize("aurora") == ("cristal", "aurora") and T.normalize("retro16") == ("pixel", "16bits")
-    assert T.normalize("neon") == ("neon", "rosa") and T.normalize("???") == ("limpio", "oscuro")
+    assert T.normalize("aurora") == ("limpio", "oceano") and T.normalize("retro16") == ("pixel", "16bits")
+    assert T.normalize("neon") == ("pixel", "16bits") and T.normalize("???") == ("limpio", "oscuro")
     assert T.normalize("limpio", "no-existe") == ("limpio", "claro")
 
 
@@ -87,30 +83,30 @@ def test_paleta_y_fondo_se_guardan_por_tema(ui):
     assert (ui.cfg["theme"], H.PAL, H.FAMILY) == ("limpio", "oscuro", "limpio")
     ui.pick_pal("oceano")
     assert H.PAL == "oceano" and ui.cfg["pals"]["limpio"] == "oceano"
-    ui.pick_bg("drift")
-    assert H.ANIM == "drift" and ui.cfg["bgs"]["limpio"] == "drift"
+    ui.pick_bg("motes")
+    assert H.ANIM == "motes" and ui.cfg["bgs"]["limpio"] == "motes"
     ui.pick_bg("none")
     assert H.ANIM is None
-    ui.pick_theme("neon")
-    assert H.FAMILY == "neon" and H.PAL == "rosa" and H.ANIM == "gridrun"
+    ui.pick_theme("pixel")
+    assert H.FAMILY == "pixel" and H.PAL == "8bits" and H.ANIM == "stars"
     ui.pick_theme("limpio")
     assert H.PAL == "oceano", "al volver a un tema se recupera la paleta que tenía"
     ui.pick_pal("claro")
-    assert (H.PAL, H.ANIM) == ("claro", "motes"), "cambiar de paleta recupera el fondo propio de la paleta"
-    ui.set_look(theme="aurora")
-    assert (H.FAMILY, H.PAL, H.ANIM, H.FONT) == ("cristal", "aurora", "aurora", "poppins")
+    assert (H.PAL, H.ANIM) == ("claro", None), "cambiar de paleta recupera el fondo propio de la paleta (v3.33: liso)"
+    ui.set_look(theme="aurora")                     # retirado (v3.29): pasa a Limpio · Océano
+    assert (H.FAMILY, H.PAL) == ("limpio", "oceano")
 
 
 def test_ajustes_ofrece_paletas_y_fondos(ui):
     import hub.ui as H
-    ui.set_look(theme="cristal")
+    ui.set_look(theme="pixel")
     ui.go_tab("settings")
     ui.set_page = "look"
     run(ui)
     keys = {w.key for w in ui.widgets}
     assert {f"theme:{t}" for t in H.THEME_ORDER} <= keys
-    assert {f"pal:{p[0]}" for p in T.FAMILIES["cristal"]["pals"]} <= keys
-    assert {f"bg:{b}" for b in T.FAMILIES["cristal"]["bgs"]} <= keys
+    assert {f"pal:{p[0]}" for p in T.FAMILIES["pixel"]["pals"]} <= keys
+    assert {f"bg:{b}" for b in T.FAMILIES["pixel"]["bgs"]} <= keys
     ui.set_page = None
 
 
@@ -132,17 +128,6 @@ def test_todos_los_temas_y_paletas_dibujan_inicio(ui, monkeypatch, n):
     ui.resize(1920, 1080)
 
 
-def test_mosaico_no_superpone_teselas(ui, monkeypatch):
-    ents = _con_juegos(ui, monkeypatch, 12)
-    ui.set_look(theme="cristal", fx="glass")
-    ui.tab = "home"
-    run(ui)
-    rs = [w.rect for w in ui.widgets if w.key.startswith("home:")]
-    assert len(rs) >= len(ents) - 1
-    for i, a in enumerate(rs):
-        for b in rs[i + 1:]:
-            assert not a.colliderect(b), (a, b)
-    assert max(r.w for r in rs) > 2 * min(r.w for r in rs), "una tesela grande"
 
 
 def test_portadas_verticales_en_los_temas_pedidos(ui, monkeypatch):
@@ -157,15 +142,6 @@ def test_portadas_verticales_en_los_temas_pedidos(ui, monkeypatch):
         assert rs and all(r.h > r.w for r in rs), (fam, pal, [(r.w, r.h) for r in rs][:3])
 
 
-def test_neon_agrupa_por_plataforma(ui, monkeypatch):
-    ents = _con_juegos(ui, monkeypatch, 8)
-    ui.set_look(theme="neon", fx="glass")
-    ui.tab = "home"
-    run(ui)
-    ys = [(w.rect.y, w.key) for w in ui.widgets if w.key.startswith("home:")]
-    assert len(ys) == len(ents)
-    plats = [ui._hl_plat(next(e for e in ents if f"home:{e['id']}" == k)) or "OTROS" for _, k in sorted(ys)]
-    assert plats == sorted(plats), "las filas quedan juntas por plataforma"
 
 
 def test_las_disposiciones_usan_el_nombre_del_juego(ui, monkeypatch):

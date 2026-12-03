@@ -114,14 +114,3 @@ def test_ajuste_de_vibracion_aparece_y_alterna(ui, H):
     assert ui.cfg["haptics"] is True
 
 
-def test_heroe_tambien_abre_menu(ui, H, monkeypatch):
-    _tarjeta(ui, monkeypatch, "prototipo")
-    h = next((w for w in ui.widgets if w.key == "hero"), None)
-    assert h is not None
-    _sin_modal(ui)
-    ui.cfg["long_press"] = 0.3
-    _post(ui, pygame.MOUSEBUTTONDOWN, pos=h.rect.center, button=1)
-    run(ui, 1)
-    time.sleep(0.35)
-    run(ui, 2)
-    assert ui.modal and ui.modal["kind"] == "choice" and ui.modal["title"]

@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT", "PIXEL", "EDIT")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -50,13 +50,14 @@ def _fam(label, desc, base, pals, bgs, **over):
 
 
 FAMILIES = {
-    "limpio": _fam("Limpio", "Portadas verticales en cuadrícula, sin adornos", "light", [
-        L("claro", "Claro", "light"), L("oscuro", "Oscuro", "dark"),
+    "limpio": _fam("Limpio", "Editorial: mucho aire, serif y separadores finos", "light", [
+        P("claro", "Claro", (250, 250, 247), (255, 255, 255), (196, 38, 28), (22, 22, 22), dark=False),
+        P("oscuro", "Oscuro", (16, 16, 16), (24, 24, 24), (240, 96, 64), (238, 236, 232), ON_ACC=(16, 16, 16)),
         P("oceano", "Océano", (8, 18, 32), (18, 36, 58), (56, 189, 248), (232, 244, 252)),
         P("menta", "Menta", (240, 247, 244), (255, 255, 255), (0, 138, 100), (20, 36, 30), dark=False),
         P("rosa", "Rosa", (28, 14, 24), (48, 26, 42), (255, 110, 170), (252, 236, 244)),
         P("grafito", "Grafito", (18, 18, 18), (32, 32, 32), (196, 196, 206), (240, 240, 244))],
-        ["motes", "drift", "none"], HOME="posters", HOMEV=None),
+        ["none", "motes"], HOME="posters", HOMEV=None),
     "quiver": _fam("Quiver", "Plano con contorno, lista con iconos", "quiver", [
         L("azul", "Azul", "quiver"),
         P("esmeralda", "Esmeralda", (12, 18, 16), (18, 28, 24), (40, 190, 130), (232, 244, 238)),
@@ -104,7 +105,7 @@ FAMILIES = {
         P("bosque", "Bosque", (6, 14, 8), (18, 36, 22), (130, 220, 90), (238, 252, 232), glow=2),
         P("oro", "Oro", (16, 12, 4), (40, 32, 10), (255, 205, 70), (255, 248, 226), glow=2)],
         ["embers", "motes", "drift", "none"]),
-    "pixel": _fam("Píxel", "Cartuchos y niveles con portadas altas", "pixel", [
+    "pixel": _fam("Píxel", "Consola de 8 bits: ventanas de RPG, cursor ▶ y tramado de píxeles", "pixel", [
         L("8bits", "8 bits", "pixel", HOME="slots", HOMEV="level"),
         L("16bits", "16 bits", "retro16", HOME="slots", HOMEV="cart"),
         P("gameboy", "Verde LCD", (15, 56, 15), (34, 78, 34), (155, 188, 15), (226, 242, 188), OUTLINE=True, HOME="slots", HOMEV="level"),
@@ -116,34 +117,47 @@ FAMILIES = {
         P("hielo", "Hielo", (6, 10, 28), (16, 26, 70), (90, 150, 255), (232, 240, 255), FOCUS=(255, 255, 255)),
         P("sol", "Sol", (24, 8, 10), (56, 20, 26), (255, 150, 40), (255, 238, 224), FOCUS=(255, 70, 120))],
         ["gridrun", "stars", "diag", "none"]),
-    "fosforo": _fam("Fósforo", "Terminal con nombres de juego", "fosforo", [
+    "fosforo": _fam("Fósforo", "Terminal de tubo: letra de consola, cajas rectas y vídeo inverso", "fosforo", [
         L("verde", "Verde", "fosforo"),
         P("ambar", "Ámbar", (10, 6, 0), (44, 28, 4), (255, 176, 40), (255, 214, 140), OUTLINE=True),
         P("azul", "Azul", (2, 8, 16), (8, 36, 64), (90, 200, 255), (190, 230, 255), OUTLINE=True),
         P("mono", "Monocromo", (8, 8, 8), (28, 28, 28), (230, 230, 230), (230, 230, 230), OUTLINE=True)],
-        ["scanbar", "motes", "none"]),
-    "tinta": _fam("Tinta", "Papel, índice con títulos originales", "tinta", [
-        L("crema", "Crema", "tinta"),
-        P("sepia", "Sepia", (232, 216, 186), (244, 232, 206), (140, 76, 28), (46, 32, 20), dark=False, LINE=(70, 52, 36), FOCUS=(46, 32, 20)),
-        P("azulpapel", "Azul papel", (234, 238, 244), (248, 250, 253), (28, 76, 160), (20, 28, 44), dark=False, LINE=(40, 52, 80), FOCUS=(20, 28, 44)),
-        P("nocturno", "Nocturno", (22, 20, 18), (34, 31, 28), (214, 74, 54), (236, 228, 214), LINE=(150, 140, 126), FOCUS=(236, 228, 214))],
-        ["motes", "drift", "none"]),
-    "bloque": _fam("Bloque", "Brutalista: bloques con número gigante", "bloque", [
+        ["scanbar", "none"]),
+    "tinta": _fam("Tinta", "Cuaderno a pluma: papel, letra a mano y trazos que tiemblan", "tinta", [
+        L("crema", "Cuaderno", "tinta"),
+        P("azulpapel", "Rayado", (247, 245, 238), (252, 251, 246), (30, 70, 170), (34, 36, 46), dark=False, LINE=(34, 36, 46), FOCUS=(34, 36, 46),
+          ON_ACC=(255, 255, 255), PAPER="lines", ERR=(196, 52, 52)),
+        P("sepia", "Sepia", (232, 216, 186), (244, 232, 206), (140, 76, 28), (46, 32, 20), dark=False, LINE=(70, 52, 36), FOCUS=(46, 32, 20),
+          ON_ACC=(255, 255, 255), PAPER="plain"),
+        P("nocturno", "Pizarra", (27, 26, 24), (35, 34, 31), (174, 147, 250), (228, 223, 211), LINE=(228, 223, 211), FOCUS=(228, 223, 211),
+          ON_ACC=(27, 26, 24), PAPER="dots", MARKER=(150, 110, 255))],
+        ["none"]),
+    "bloque": _fam("Bloque", "Cartel brutalista: tinta plana, bordes gruesos y sombras duras", "bloque", [
         L("amarillo", "Amarillo", "bloque"),
-        P("rosa", "Rosa", (255, 140, 200), (255, 255, 255), (0, 64, 255), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0)),
-        P("cian", "Cian", (80, 220, 230), (255, 255, 255), (196, 0, 36), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0)),
-        P("lima", "Lima", (170, 240, 60), (255, 255, 255), (200, 0, 100), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0))],
-        ["shapes", "diag", "none"]),
+        P("rosa", "Rosa", (255, 140, 200), (255, 255, 255), (0, 64, 255), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255)),
+        P("cian", "Cian", (80, 220, 230), (255, 255, 255), (196, 0, 36), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255)),
+        P("lima", "Lima", (170, 240, 60), (255, 255, 255), (200, 0, 100), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255))],
+        ["none", "shapes"]),
     "obsidian": _fam("Obsidian", "Oscuro uniforme, portadas verticales, sin transparencias ni animación", "dark", [
         ("obsidian", "Obsidian", dict(BG=(16, 17, 20), PANEL=(31, 33, 39), PANEL2=(43, 46, 54), LINE=(72, 76, 86), TXT=(239, 241, 246), DIM=(164, 170, 181),
                                       ACC=(196, 196, 206), OK=(72, 214, 120), WARN=(255, 184, 64), ERR=(255, 100, 92), SEG=(58, 60, 66), ON_ACC=(16, 17, 20),
                                       FOCUS=(225, 226, 230), ANIM=None, GLASS=False, FONT=None, SND="soft"))],
         ["none"], HOME="posters", HOMEV=None),
 }
-ORDER = tuple(FAMILIES)
+# v3.29: de 15 temas quedan 5, cada uno con identidad propia. Los retirados apuntan al más parecido (su elección guardada no se pierde).
+KEEP = ("limpio", "tinta", "fosforo", "bloque", "pixel")
+RETIRED = {"quiver": ("limpio", "oscuro"), "prototipo": ("limpio", "oscuro"), "obsidian": ("limpio", "grafito"),
+           "cristal": ("limpio", "oceano"), "onda": ("limpio", "oceano"), "interruptor": ("limpio", "claro"), "cubo": ("limpio", "rosa"),
+           "tarjeta": ("pixel", "16bits"), "neon": ("pixel", "16bits"), "brasa": ("fosforo", "ambar"), "aurora": ("limpio", "oceano")}
+for _k in RETIRED:
+    FAMILIES.pop(_k, None)
+ORDER = KEEP
+for _p in FAMILIES["limpio"]["pals"]:                  # v3.33: Limpio editorial (letra, sin fondo animado por defecto, sin orbes)
+    _p[2].update(EDIT=True, FONT="editorial", FONTK=1.04, ANIM=None, GRAD=None, ORBS=None)
 # temas antiguos → (familia, paleta): lo que ya tenían guardado en ajustes sigue viéndose igual
 LEGACY = {"dark": ("limpio", "oscuro"), "light": ("limpio", "claro"), "aurora": ("cristal", "aurora"), "pixel": ("pixel", "8bits"), "retro16": ("pixel", "16bits")}
 LEGACY.update({k: (k, FAMILIES[k]["pals"][0][0]) for k in FAMILIES})
+LEGACY.update(RETIRED)
 
 
 def normalize(name, pal=None):

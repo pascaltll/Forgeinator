@@ -156,16 +156,27 @@ class HomeMixin:
         self.para(e["name"], r.x + self.n(14), r.bottom - self.n(68), 21, r.w - self.n(28), (255, 255, 255), True, 2)
         self.text(str(i.get("launcher_id") or e["id"]), r.x + self.n(4), r.bottom + self.n(8), 15, DIM, maxw=r.w)
 
-    def draw_home(self, body):
-        self.begin("home", body)
-        pad, gap = self.n(48), self.n(24)
-        inst = []
+    def _home_installed(self):
+        """v3.34: los juegos instalados de Inicio. Se buscaban entre los ~3200 del catálogo en cada fotograma; ahora se guardan
+        mientras no cambie lo instalado, las releases conocidas, el catálogo ni los juegos congelados."""
+        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries), tuple(sorted(self.cfg.get("frozen") or {})))
+        c = getattr(self, "_hi_c", None)
+        if c and c[0] == key:
+            return c[1]
+        out = []
         for e in self.entries:
             i = self.inst(e)
             if i["installed"]:
                 rel = self.rel.get(self.rk(e)) or {}
                 upd = bool(i["version"] and rel.get("tag") and rel["tag"] != i["version"]) and not self.frozen(e)
-                inst.append((e, i, upd, rel))
+                out.append((e, i, upd, rel))
+        self._hi_c = (key, tuple(out))
+        return self._hi_c[1]
+
+    def draw_home(self, body):
+        self.begin("home", body)
+        pad, gap = self.n(48), self.n(24)
+        inst = list(self._home_installed())
         y = self.n(30)
         n_upd = sum(1 for t in inst if t[2])
         if HOME == "hero" and inst:

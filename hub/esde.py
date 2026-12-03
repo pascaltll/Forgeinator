@@ -1,5 +1,6 @@
 """Guardar tu juego en TU biblioteca estilo ES-DE: <raíz>/roms/<sistema>/archivo. Los nombres de sistema (psx, ps2, gc, n64…) salen de la lista oficial de ES-DE
 (catalog/esde_systems.json, generada de su es_systems.xml, licencia MIT). Copia o mueve solo archivos TUYOS, nunca pisa uno existente."""
+import functools
 import json
 import os
 import re
@@ -36,6 +37,7 @@ def systems() -> list:
     return _cache
 
 
+@functools.lru_cache(maxsize=2048)          # v3.34: puro (los sistemas se leen una vez)
 def system_for(text) -> str:
     """'PlayStation' / 'Sony PlayStation 2' / 'psx' → nombre de sistema ES-DE ('' si no se reconoce)."""
     n = _N(text)

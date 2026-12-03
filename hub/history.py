@@ -26,11 +26,24 @@ def _file(lid: str) -> Path:
     return _dir() / (str(lid).replace("/", "_") + ".jsonl")
 
 
-def containers(max_age=120.0) -> list:
-    """Contenedores distrobox existentes: ['nombre (imagen)', …]. Se cachea 2 min; vacío si no hay distrobox."""
+def containers(max_age=120.0, wait=False) -> list:
+    """Contenedores distrobox existentes: ['nombre (imagen)', …]. Se cachea 2 min; vacío si no hay distrobox.
+    v3.34: si la caché caducó, se devuelve la anterior y se renueva en un hilo (antes `distrobox list` congelaba la interfaz
+    ~300 ms al pulsar JUGAR). `wait=True` la renueva en el acto (pruebas, informes)."""
     now = time.time()
     if now - _CONT["t"] < max_age:
         return _CONT["v"]
+    if not wait:
+        if not _CONT.get("busy"):
+            _CONT["busy"] = True
+            import threading
+            threading.Thread(target=lambda: (_refresh_containers(), _CONT.update(busy=False)), daemon=True).start()
+        return _CONT["v"]
+    return _refresh_containers()
+
+
+def _refresh_containers() -> list:
+    now = time.time()
     out = []
     if shutil.which("distrobox"):
         try:

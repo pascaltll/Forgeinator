@@ -13,18 +13,18 @@ def req(**ch):
 
 
 def test_validar_peticion_buena():
-    ok, errs, ch = ar.validate(req(theme="neon", palette="lima", background="stars"), ("limpio", "oscuro", None))
-    assert ok and not errs and ch == {"theme": "neon", "palette": "lima", "background": "stars"}
+    ok, errs, ch = ar.validate(req(theme="pixel", palette="gameboy", background="stars"), ("limpio", "oscuro", None))
+    assert ok and not errs and ch == {"theme": "pixel", "palette": "gameboy", "background": "stars"}
 
 
 @pytest.mark.parametrize("r,frag", [
-    ({"schema_version": 2, "request_id": "a", "changes": {"theme": "neon"}}, "schema_version"),
-    ({"schema_version": 1, "changes": {"theme": "neon"}}, "request_id"),
+    ({"schema_version": 2, "request_id": "a", "changes": {"theme": "pixel"}}, "schema_version"),
+    ({"schema_version": 1, "changes": {"theme": "pixel"}}, "request_id"),
     ({"schema_version": 1, "request_id": "a", "changes": {}}, "changes"),
     (req(theme="inventado"), "tema desconocido"),
-    (req(theme="neon", palette="gameboy"), "no es del tema"),
-    (req(theme="neon", background="aurora"), "no existe"),
-    (req(theme="neon", colores={"BG": [0, 0, 0]}), "no soportado"),
+    (req(theme="pixel", palette="oceano"), "no es del tema"),
+    (req(theme="pixel", background="nieve"), "no existe"),
+    (req(theme="pixel", colores={"BG": [0, 0, 0]}), "no soportado"),
     ([1, 2], "objeto"),
 ])
 def test_rechazos(r, frag):
@@ -65,16 +65,16 @@ def _write(d, r):
 
 def test_hub_aplica_y_confirma(hub):
     u, d = hub
-    _write(d, req(theme="neon", palette="lima"))
+    _write(d, req(theme="pixel", palette="gameboy"))
     r = u.poll_appearance_request(force=True)
     assert r == {"id": "r1", "status": "applied", "errors": []}
     j = json.loads((d / "appearance.json").read_text())
-    assert j["family"] == "neon" and j["request"]["status"] == "applied" and j["request"]["id"] == "r1"
+    assert j["family"] == "pixel" and j["request"]["status"] == "applied" and j["request"]["id"] == "r1"
 
 
 def test_hub_rechaza_sin_cambiar_nada(hub, capsys):
     u, d = hub
-    _write(d, req(theme="neon", palette="gameboy"))
+    _write(d, req(theme="pixel", palette="oceano"))
     r = u.poll_appearance_request(force=True)
     assert r["status"] == "rejected" and u.cfg["theme"] == "limpio"
     assert json.loads((d / "appearance.json").read_text())["request"]["status"] == "rejected"
@@ -90,15 +90,15 @@ def test_hub_json_roto_se_rechaza(hub):
 
 def test_peticion_repetida_y_reinicio_no_reaplican(hub):
     u, d = hub
-    _write(d, req(theme="neon", palette="lima"))
+    _write(d, req(theme="pixel", palette="gameboy"))
     assert u.poll_appearance_request(force=True)["status"] == "applied"
     u.cfg["theme"] = "limpio"                                   # el usuario cambia a mano
-    _write(d, req(theme="neon", palette="lima"))                # el fichero se reescribe con el MISMO id
+    _write(d, req(theme="pixel", palette="gameboy"))                # el fichero se reescribe con el MISMO id
     assert u.poll_appearance_request(force=True)["status"] == "duplicate" and u.cfg["theme"] == "limpio"
     u.__dict__.pop("_ar_last"); u.__dict__.pop("_ar_mt")        # «reinicio»: se recupera el id desde appearance.json
     u._publish_look()                                           # v2.96: al arrancar el Hub publica ANTES de mirar peticiones
     assert json.loads((d / "appearance.json").read_text())["request"]["id"] == "r1"
-    _write(d, req(theme="neon", palette="lima"))
+    _write(d, req(theme="pixel", palette="gameboy"))
     assert u.poll_appearance_request(force=True)["status"] == "duplicate" and u.cfg["theme"] == "limpio"
 
 

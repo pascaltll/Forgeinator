@@ -1568,3 +1568,34 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Las pruebas no pueden hablar con el QAM Rail del equipo.
 - Sin confirmar en la Ally.
 
+## v3.29 · Cinco temas con identidad; Tinta pasa a ser un cuaderno a pluma
+- **De 15 temas quedan 5 (`hub/themes_fam.py`):** Limpio, Tinta, Fósforo, Bloque y Píxel. Los demás eran la misma interfaz con otra paleta. Quien tuviera uno retirado pasa al más parecido (Prototipo, Quiver → Limpio Oscuro; Cristal, Onda, Aurora → Limpio Océano; Neón, Tarjeta → Píxel 16 bits; Brasa → Fósforo Ámbar…).
+- **Tinta (`hub/sketch.py`):** papel con grano y rejilla de puntos, renglones con margen (Rayado), liso (Sepia) o pizarra; letra a mano (Patrick Hand en el texto, Kalam en los títulos, OFL, se descargan una vez); contornos de pluma que tiemblan con un segundo trazo; títulos subrayados a pluma; los bloques de color son trama diagonal; sin resplandores. Inspirado en Ink Journal para Obsidian (xyndox, MIT), sin su código.
+- `hub/themes/catalog_data.py` regenerada desde `themes_fam.py` (prueba de que coinciden en `test_v329`). Las pruebas de los temas retirados se quitan o pasan a los que quedan.
+- Sin confirmar en la Ally.
+
+## v3.30 · Fósforo es una terminal de tubo; «Efectos» pasa a «Modo ligero»
+- **Fósforo (`hub/crt.py`):** fondo de tubo (el fósforo brilla en el centro, las esquinas se apagan, líneas de barrido y grano), letra IBM Plex Mono (OFL, se descarga una vez), cajas rectas, lo activo en vídeo inverso, botones entre corchetes, foco con corchetes en las esquinas, cursor que parpadea tras los títulos y la barra superior como un prompt (`forgeinator:~/home$`). Monocromo: los colores de cada consola se apagan.
+- **«Efectos» con tres niveles → «Modo ligero» sí/no (`hub/ui_settings.py`).** «Cristal» ya no tenía temas y «Equilibrado» lo cubre «Movimiento reducido».
+- Sin confirmar en la Ally.
+
+## v3.31 · Bloque es un cartel brutalista
+- **Bloque:** tinta plana con la retícula de maquetación apenas marcada (sin figuras animadas), esquinas rectas, bordes negros gruesos y sombra dura desplazada en tarjetas y botones grandes, títulos en mayúsculas con una barra de color, letra Archivo y Archivo Black (OFL, se descargan una vez), foco como un marco negro más grueso y tarjetas blancas en lugar de los tintes de cada consola.
+- La barra lateral aún decía «Recomp Hub»: ahora «Forgeinator».
+- Sin confirmar en la Ally.
+
+## v3.32 · Píxel es una consola de 8 bits
+- **Píxel (`hub/pixel.py`):** ventanas de diálogo de RPG (contorno oscuro, marco claro, relleno) con esquinas escalonadas, botones de color con relieve y sombra de un bloque, flecha ▶ de bloques como cursor, rótulos con sombra dura y fondo en degradado con tramado ordenado (pocas tintas, como una paleta limitada). Las tarjetas de cada consola usan la paleta del tema.
+- Sin confirmar en la Ally.
+
+## v3.33 · Limpio pasa a ser editorial
+- **Limpio:** mucho aire, DM Serif Display en títulos y botones y Source Serif 4 en el texto (OFL, se descargan una vez); las superficies son un filete fino en lugar de tarjetas; contornos de un píxel; el color de acento solo en lo que se pulsa; la pestaña elegida y el foco, subrayados; sin orbes ni degradados ni fondo animado por defecto. Paletas Claro y Oscuro nuevas (acento rojo y coral, en vez del azul de siempre).
+- Con esto los 5 temas tienen identidad propia. Sin confirmar en la Ally.
+
+## v3.34 · Fluidez: banco de pruebas y tres arreglos
+- **Banco de fluidez (`tools/bench_ui.py`).** Recorre la interfaz solo en los 5 temas (pestañas, cruceta, cada consola de Explorar, fichas, cada categoría de Ajustes, rueda y cruceta mantenida en la biblioteca de 150 juegos, menús, cambio de paleta) y da por escenario mediana, p95, peor y fotogramas de más de 22 ms; `--datos-reales` copia tu catálogo (sin portadas), `--perfil` dice dónde se va el tiempo. Sin pantalla, sin mando, sin procesos ni sesión reales.
+- **Explorar recorría los ~3200 juegos en cada fotograma (`hub/ui_explore.py`)** para contar instalados, actualizaciones y builds de Linux: iba a ~17 fps. Ahora se guarda mientras nada cambie; el logo y el sistema de cada consola se memorizan (`platformart`, `esde`). Mediana 31 → 12 ms; fotogramas lentos 1056 → 5.
+- **Inicio buscaba los instalados en todo el catálogo en cada fotograma (`hub/ui_home.py`):** mediana 12,7 → 7,1 ms.
+- **JUGAR congelaba la interfaz ~300 ms (`hub/history.py`):** el historial lanzaba `distrobox list` en el hilo de la interfaz al caducar su caché; ahora se renueva en segundo plano.
+- En total (5 temas, tu catálogo): fotogramas por encima de 22 ms, 1349 → 146. Medido en la Ally sin pantalla (CPU); sin confirmar a ojo.
+

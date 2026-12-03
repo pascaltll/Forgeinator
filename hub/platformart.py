@@ -1,5 +1,6 @@
 """Logos de plataforma (PRO100BYTE/console-logos, licencia MIT del repositorio; los logos son de sus marcas). Vienen ya incluidos en assets/platform-logos/
 (PNG recortados a 100 px de alto, 1,4 MB en total): no hace falta red ni consume la cuota de GitHub. `logo(texto)` devuelve la Surface escalada o None."""
+import functools
 import re
 from pathlib import Path
 
@@ -45,6 +46,7 @@ def index() -> dict:
     return _idx
 
 
+@functools.lru_cache(maxsize=1024)          # v3.34: Explorar lo pedía para cada consola en cada fotograma
 def path_for(text) -> "Path | None":
     """Archivo del logo para una plataforma escrita como sea («PlayStation 2», «ps2», «Sony PlayStation 2»…) o None."""
     t = str(text or "").strip()

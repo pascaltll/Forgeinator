@@ -129,12 +129,12 @@ def test_calidad_equilibrada_fondo_quieto_sin_destellos_con_blur(ui, monkeypatch
 
 
 def test_toggle_fx_recorre_los_tres_niveles(ui):
-    ui.set_look(theme="limpio", fx="glass")
+    ui.set_look(theme="limpio", fx="glass")       # v3.30: «Modo ligero» sí/no
     seen = []
-    for _ in range(3):
+    for _ in range(2):
         ui.toggle_fx()
         seen.append(ui.cfg["fx"])
-    assert seen == ["balanced", "perf", "glass"]
+    assert seen == ["perf", "glass"]
 
 
 # ── desenfoque Glass: solo tras los diálogos y una sola vez ─
@@ -269,7 +269,7 @@ def test_peso_medio(ui, tmp_path, monkeypatch):
     d.mkdir(parents=True, exist_ok=True)
     shutil.copy(src, d / "Poppins-Medium.ttf")
     assert fonts.medium_path("poppins") and fonts.medium_path("vt323") is None and fonts.medium_path("chakra") is None
-    assert set(fonts.MEDIUM) == {"poppins", "chakra"}
+    assert set(fonts.MEDIUM) == {"poppins", "chakra", "plexmono"}
     (d / "Poppins-Medium.ttf").unlink()
     fnt, case = ui.type_font("caption")
     assert isinstance(fnt, pygame.font.Font)

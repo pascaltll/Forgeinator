@@ -46,7 +46,7 @@ def test_todos_los_temas_tienen_fondo_animado_y_timbre(ui):
     import hub.ui as H
     for th in H.THEME_ORDER:
         ui.set_look(theme=th, fx="glass")
-        assert H.ANIM or th == "obsidian", f"{th} sin fondo animado"      # Obsidian: fondo liso por diseño (v2.93)
+        assert H.ANIM or th in ("tinta", "bloque", "limpio"), f"{th} sin fondo animado"      # papel, cartel y editorial: lisos por diseño
         assert H.SND in sfx.PROFILES and ui.sfx.profile == H.SND
         for tab in ("home", "settings"):
             ui.go_tab(tab)

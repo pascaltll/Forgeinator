@@ -296,9 +296,9 @@ def test_fondos_baratos_se_dibujan_cada_cuadro_y_los_brillos_van_en_cache(H, ui,
     n = {"anim": 0}
     real = ui.draw_anim
     monkeypatch.setattr(ui, "draw_anim", lambda: (n.__setitem__("anim", n["anim"] + 1), real())[1])
-    ui.set_look(theme="cubo", fx="glass")
-    ui.cfg["bgs"] = {"cubo": "spincube"}
-    ui.set_look(theme="cubo", fx="glass")
+    ui.set_look(theme="pixel", fx="glass")          # v3.33: el «cubo» se retiró; las estrellas de Píxel también se animan
+    ui.cfg["bgs"] = {"pixel": "stars"}
+    ui.set_look(theme="pixel", fx="glass")
     assert HH.ANIM not in ("aurora", "drift"), HH.ANIM
     n["anim"] = 0
     for _ in range(6):

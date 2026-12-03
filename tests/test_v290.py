@@ -17,7 +17,7 @@ def _legacy_dicts():
 
 
 def test_catalogo_completo():
-    assert len(PAIRS) == 59 and len(legacy.FAMILIES) == 15 and tuple(legacy.ORDER) == tuple(tf.ORDER)
+    assert len(PAIRS) == sum(len(v["pals"]) for v in tf.FAMILIES.values()) and len(legacy.FAMILIES) == 5 and tuple(legacy.ORDER) == tuple(tf.ORDER)
     assert legacy.LEGACY == tf.LEGACY
 
 
@@ -33,7 +33,7 @@ def test_nombres_antiguos_y_desconocidos():
     for n in ("dark", "light", "aurora", "pixel", "retro16", "no-existe", None):
         assert legacy.normalize(n) == tf.normalize(n)
         assert legacy.build(n) == tf.build(leg, n)
-    assert legacy.normalize("cristal", "no-hay") == tf.normalize("cristal", "no-hay")
+    assert legacy.normalize("tinta", "no-hay") == tf.normalize("tinta", "no-hay")
 
 
 @pytest.mark.parametrize("fam,pal", PAIRS)
@@ -58,14 +58,14 @@ def test_apariencia_conserva_tipografia_sonido_inicio():
 def test_catalogo_para_la_pantalla_de_personalizar():
     cat = legacy.catalog()
     assert [c["id"] for c in cat] == list(tf.ORDER)
-    assert sum(len(c["palettes"]) for c in cat) == 59
+    assert sum(len(c["palettes"]) for c in cat) == len(PAIRS)
     assert all(c["backgrounds"] and c["palettes"][0]["colors"]["ACC"] for c in cat)
 
 
 def test_publicar_appearance_json(tmp_path):
-    d = publish.publish(tmp_path / "appearance.json", "neon", "lima", "stars")
+    d = publish.publish(tmp_path / "appearance.json", "pixel", "gameboy", "stars")
     j = json.loads((tmp_path / "appearance.json").read_text())
-    assert j == json.loads(json.dumps(d)) and j["family"] == "neon" and j["motion"]["background"] == "stars"
+    assert j == json.loads(json.dumps(d)) and j["family"] == "pixel" and j["motion"]["background"] == "stars"
 
 
 def test_hub_publica_al_cambiar_de_tema(tmp_path, monkeypatch):
@@ -74,11 +74,11 @@ def test_hub_publica_al_cambiar_de_tema(tmp_path, monkeypatch):
     from hub import ui, config
     monkeypatch.setattr(config, "DATA", tmp_path)
     class U:  # solo lo que usa _publish_look
-        cfg = {"theme": "cristal"}
-        _pal = lambda s: "aurora"
-        _bg = lambda s: "silk"
+        cfg = {"theme": "limpio"}
+        _pal = lambda s: "oceano"
+        _bg = lambda s: "drift"
         _layout = lambda s: None
         _ar_load_last = ui.UI._ar_load_last
     ui.UI._publish_look(U())
     j = json.loads((tmp_path / "appearance.json").read_text())
-    assert j["family"] == "cristal" and j["palette"] == "aurora"
+    assert j["family"] == "limpio" and j["palette"] == "oceano"

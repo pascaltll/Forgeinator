@@ -61,7 +61,7 @@ def test_los_15_heredados_no_cambian():
     for f, fam in tf.FAMILIES.items():
         for p in fam["pals"]:
             assert legacy.build(f, p[0]) == tf.build(U._LEG, f, p[0])
-    assert len(tf.ORDER) == 15 and not any(studio.is_studio(x) for x in tf.ORDER)
+    assert len(tf.ORDER) == 5 and not any(studio.is_studio(x) for x in tf.ORDER)
 
 
 def test_selector_aplica_persiste_y_cambia_inicio(ui, tmp_path, monkeypatch):
