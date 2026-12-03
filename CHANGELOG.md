@@ -1579,3 +1579,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **«Efectos» con tres niveles → «Modo ligero» sí/no (`hub/ui_settings.py`).** «Cristal» ya no tenía temas y «Equilibrado» lo cubre «Movimiento reducido».
 - Sin confirmar en la Ally.
 
+## v3.31 · Bloque es un cartel brutalista
+- **Bloque:** tinta plana con la retícula de maquetación apenas marcada (sin figuras animadas), esquinas rectas, bordes negros gruesos y sombra dura desplazada en tarjetas y botones grandes, títulos en mayúsculas con una barra de color, letra Archivo y Archivo Black (OFL, se descargan una vez), foco como un marco negro más grueso y tarjetas blancas en lugar de los tintes de cada consola.
+- La barra lateral aún decía «Recomp Hub»: ahora «Forgeinator».
+- Sin confirmar en la Ally.
+

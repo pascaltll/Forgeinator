@@ -46,7 +46,7 @@ def test_todos_los_temas_tienen_fondo_animado_y_timbre(ui):
     import hub.ui as H
     for th in H.THEME_ORDER:
         ui.set_look(theme=th, fx="glass")
-        assert H.ANIM or th == "tinta", f"{th} sin fondo animado"      # v3.29: el papel de Tinta es liso por diseño
+        assert H.ANIM or th in ("tinta", "bloque"), f"{th} sin fondo animado"      # papel y cartel: lisos por diseño
         assert H.SND in sfx.PROFILES and ui.sfx.profile == H.SND
         for tab in ("home", "settings"):
             ui.go_tab(tab)

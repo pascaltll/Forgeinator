@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER", "TERM", "BRUT")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -131,12 +131,12 @@ FAMILIES = {
         P("nocturno", "Pizarra", (27, 26, 24), (35, 34, 31), (174, 147, 250), (228, 223, 211), LINE=(228, 223, 211), FOCUS=(228, 223, 211),
           ON_ACC=(27, 26, 24), PAPER="dots", MARKER=(150, 110, 255))],
         ["none"]),
-    "bloque": _fam("Bloque", "Brutalista: bloques con número gigante", "bloque", [
+    "bloque": _fam("Bloque", "Cartel brutalista: tinta plana, bordes gruesos y sombras duras", "bloque", [
         L("amarillo", "Amarillo", "bloque"),
-        P("rosa", "Rosa", (255, 140, 200), (255, 255, 255), (0, 64, 255), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0)),
-        P("cian", "Cian", (80, 220, 230), (255, 255, 255), (196, 0, 36), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0)),
-        P("lima", "Lima", (170, 240, 60), (255, 255, 255), (200, 0, 100), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0))],
-        ["shapes", "diag", "none"]),
+        P("rosa", "Rosa", (255, 140, 200), (255, 255, 255), (0, 64, 255), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255)),
+        P("cian", "Cian", (80, 220, 230), (255, 255, 255), (196, 0, 36), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255)),
+        P("lima", "Lima", (170, 240, 60), (255, 255, 255), (200, 0, 100), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0), ON_ACC=(255, 255, 255))],
+        ["none", "shapes"]),
     "obsidian": _fam("Obsidian", "Oscuro uniforme, portadas verticales, sin transparencias ni animación", "dark", [
         ("obsidian", "Obsidian", dict(BG=(16, 17, 20), PANEL=(31, 33, 39), PANEL2=(43, 46, 54), LINE=(72, 76, 86), TXT=(239, 241, 246), DIM=(164, 170, 181),
                                       ACC=(196, 196, 206), OK=(72, 214, 120), WARN=(255, 184, 64), ERR=(255, 100, 92), SEG=(58, 60, 66), ON_ACC=(16, 17, 20),

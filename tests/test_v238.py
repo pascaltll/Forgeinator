@@ -51,7 +51,7 @@ def _todas():
 def test_catorce_temas_con_paletas_y_fondos():
     assert T.ORDER == ("limpio", "tinta", "fosforo", "bloque", "pixel")      # v3.29: quedan cinco, cada uno con identidad
     for f, v in T.FAMILIES.items():
-        assert len(v["pals"]) >= 3 and v["bgs"][-1] == "none", f
+        assert len(v["pals"]) >= 3 and "none" in v["bgs"], f
         assert len({p[0] for p in v["pals"]}) == len(v["pals"])
 
 

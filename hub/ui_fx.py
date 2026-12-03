@@ -241,7 +241,7 @@ class FxMixin:
     # ── halo del foco ────────────────────────────────────────
     def glow(self, r, rad=16):
         """Resplandor suave que late alrededor del control enfocado (un anillo difuminado, en caché por tamaño)."""
-        if SKETCH or TERM or self.cfg.get("fx") == "perf" or not self.show_focus:   # v3.29: en el cuaderno el foco es un trazo, sin resplandor
+        if SKETCH or TERM or BRUT or self.cfg.get("fx") == "perf" or not self.show_focus:   # v3.29: en el cuaderno el foco es un trazo, sin resplandor
             return
         m = self.n(26)
         col = FOCUS or ACC
