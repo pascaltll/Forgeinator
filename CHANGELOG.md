@@ -1598,4 +1598,4 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **Inicio buscaba los instalados en todo el catálogo en cada fotograma (`hub/ui_home.py`):** mediana 12,7 → 7,1 ms.
 - **JUGAR congelaba la interfaz ~300 ms (`hub/history.py`):** el historial lanzaba `distrobox list` en el hilo de la interfaz al caducar su caché; ahora se renueva en segundo plano.
 - En total (5 temas, tu catálogo): fotogramas por encima de 22 ms, 1349 → 146. Medido en la Ally sin pantalla (CPU); sin confirmar a ojo.
-
+- Las cachés de Inicio y Explorar también se renuevan si se sustituye la función de instalados (lo hacían las pruebas con juegos instalados: Inicio no los mostraba). Pruebas de temas retirados actualizadas.

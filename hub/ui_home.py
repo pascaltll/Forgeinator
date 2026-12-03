@@ -159,7 +159,7 @@ class HomeMixin:
     def _home_installed(self):
         """v3.34: los juegos instalados de Inicio. Se buscaban entre los ~3200 del catálogo en cada fotograma; ahora se guardan
         mientras no cambie lo instalado, las releases conocidas, el catálogo ni los juegos congelados."""
-        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries), tuple(sorted(self.cfg.get("frozen") or {})))
+        key = (getattr(self, "_inst_c", None), self.__dict__.get("inst"), len(self.rel), id(self.entries), len(self.entries), tuple(sorted(self.cfg.get("frozen") or {})))
         c = getattr(self, "_hi_c", None)
         if c and c[0] == key:
             return c[1]
