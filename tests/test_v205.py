@@ -21,46 +21,12 @@ def _escalones(sf, caja):
     return len({tuple(sf.get_at((x, y)))[:3] for x in range(caja[0], caja[0] + caja[2]) for y in range(caja[1], caja[1] + caja[3])})
 
 
-def test_cristal_existe_y_esta_completo(ui):
-    import hub.ui as H
-    assert "cristal" in H.THEMES and "cristal" in H.THEME_ORDER and "cristal" in H.THEME_LABEL
-    ui.set_look(theme="cristal", fx="glass")
-    assert H.GLASS and H.LAYOUT == "side" and H.SCALE == 1.25
-    ui.set_look(theme="dark")
-    assert not H.GLASS, "al cambiar de tema se apaga el cristal"
 
 
-def test_los_paneles_de_cristal_dejan_ver_el_fondo(ui):
-    import hub.ui as H
-    ui.set_look(theme="cristal", fx="glass")
-    ui.screen.blit(ui.ambient(), (0, 0))
-    antes = tuple(ui.screen.get_at((600, 400)))[:3]
-    ui.rr((500, 350, 300, 100), H.PANEL, 20)
-    dentro = tuple(ui.screen.get_at((650, 400)))[:3]
-    assert dentro != tuple(H.PANEL), "no es un color sólido"
-    assert dentro != antes, "pero se nota el panel"
-    ui.rr((500, 350, 300, 100), H.ACC, 20)
-    assert tuple(ui.screen.get_at((650, 400)))[:3] == tuple(H.ACC), "el acento va opaco"
 
 
-def test_en_modo_rendimiento_el_cristal_es_opaco(ui):
-    import hub.ui as H
-    ui.set_look(theme="cristal", fx="perf")
-    ui.screen.blit(ui.ambient(), (0, 0))
-    ui.rr((500, 350, 300, 100), H.PANEL, 20)
-    assert tuple(ui.screen.get_at((650, 400)))[:3] == tuple(H.PANEL)
 
 
-def test_el_fondo_de_cristal_no_tiene_saltos_bruscos(ui):
-    """Antes los resplandores se pisaban y dejaban un borde duro: entre dos píxeles vecinos del fondo no puede haber un salto grande."""
-    ui.set_look(theme="cristal", fx="glass")
-    a = ui.ambient()
-    peor = 0
-    for y in (10, 200, 400, 700):
-        fila = [tuple(a.get_at((x, y)))[:3] for x in range(0, ui.W, 4)]
-        for p, q in zip(fila, fila[1:]):
-            peor = max(peor, max(abs(i - j) for i, j in zip(p, q)))
-    assert peor <= 4, f"salto de {peor} niveles entre vecinos"
 
 
 def test_el_fondo_oscuro_tampoco_pierde_su_resplandor(ui):

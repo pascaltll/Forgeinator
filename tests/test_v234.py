@@ -30,20 +30,20 @@ def test_cuadricula_con_todos_los_temas(ui):
 def test_tocar_una_miniatura_cambia_el_tema_con_fundido(ui):
     import hub.ui as H
     ui.set_look(theme="dark", fx="glass")
-    ui.pick_theme("neon")
-    assert ui.cfg["theme"] == "neon" and "_xfade" in ui.__dict__
+    ui.pick_theme("pixel")
+    assert ui.cfg["theme"] == "pixel" and "_xfade" in ui.__dict__
     run(ui, 2)
-    ui.pick_theme("neon")                      # el mismo: no hace nada
-    assert ui.cfg["theme"] == "neon"
+    ui.pick_theme("pixel")                      # el mismo: no hace nada
+    assert ui.cfg["theme"] == "pixel"
     ui.pick_theme("inventado")
-    assert ui.cfg["theme"] == "neon"
+    assert ui.cfg["theme"] == "pixel"
 
 
 def test_sin_fundido_en_rendimiento(ui):
     ui.set_look(theme="dark", fx="perf")
     ui.__dict__.pop("_xfade", None)
-    ui.pick_theme("brasa")
-    assert "_xfade" not in ui.__dict__ and ui.cfg["theme"] == "brasa"
+    ui.pick_theme("fosforo")
+    assert "_xfade" not in ui.__dict__ and ui.cfg["theme"] == "fosforo"
     ui.set_look(theme="dark", fx="glass")
 
 

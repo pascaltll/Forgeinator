@@ -1568,3 +1568,9 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Las pruebas no pueden hablar con el QAM Rail del equipo.
 - Sin confirmar en la Ally.
 
+## v3.29 · Cinco temas con identidad; Tinta pasa a ser un cuaderno a pluma
+- **De 15 temas quedan 5 (`hub/themes_fam.py`):** Limpio, Tinta, Fósforo, Bloque y Píxel. Los demás eran la misma interfaz con otra paleta. Quien tuviera uno retirado pasa al más parecido (Prototipo, Quiver → Limpio Oscuro; Cristal, Onda, Aurora → Limpio Océano; Neón, Tarjeta → Píxel 16 bits; Brasa → Fósforo Ámbar…).
+- **Tinta (`hub/sketch.py`):** papel con grano y rejilla de puntos, renglones con margen (Rayado), liso (Sepia) o pizarra; letra a mano (Patrick Hand en el texto, Kalam en los títulos, OFL, se descargan una vez); contornos de pluma que tiemblan con un segundo trazo; títulos subrayados a pluma; los bloques de color son trama diagonal; sin resplandores. Inspirado en Ink Journal para Obsidian (xyndox, MIT), sin su código.
+- `hub/themes/catalog_data.py` regenerada desde `themes_fam.py` (prueba de que coinciden en `test_v329`). Las pruebas de los temas retirados se quitan o pasan a los que quedan.
+- Sin confirmar en la Ally.
+

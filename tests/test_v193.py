@@ -41,50 +41,16 @@ def con_instalados(ui, monkeypatch):
     return ui
 
 
-def test_inicio_prototipo_tiene_interruptor_y_plataformas(con_instalados):
-    ui = con_instalados
-    ks = {str(w.key) for w in ui.widgets}
-    assert {"hm_local", "hm_server", "hero"} <= ks
-    plats = [k for k in ks if k.startswith("hp:")]
-    assert plats, "falta la fila de plataformas"
-    orden, cnt, ins = ui.home_platforms()
-    assert ins[orden[0]] >= max(ins.values()), "primero las plataformas donde tienes juegos"
 
 
-def test_interruptor_cambia_donde_se_buscan_los_archivos(con_instalados):
-    ui = con_instalados
-    ui.cfg["file_mode"] = "local"
-    ui.focus = "hm_server"
-    ui.act("A")
-    assert ui.cfg["file_mode"] == "server"
-    ui.focus = "hm_local"
-    ui.act("A")
-    assert ui.cfg["file_mode"] == "local"
 
 
-def test_tocar_una_plataforma_abre_explorar_filtrado(con_instalados):
-    ui = con_instalados
-    pl = ui.home_platforms()[0][0]
-    ui.focus = "hp:" + pl
-    ui.act("A")
-    assert (ui.tab, ui.explore, ui.filter) == ("games", "list", pl)
 
 
-def test_cruceta_del_inicio_prototipo(con_instalados):
-    ui = con_instalados
-    ui.focus = "hero"
-    ui.act("UP")
-    assert ui.focus in ("hm_local", "hm_server"), "arriba del héroe está el interruptor, no la barra lateral"
-    ui.act("DOWN")
-    assert ui.focus == "hero"
-    ui.act("DOWN")
-    assert str(ui.focus).startswith("hp:")
-    ui.act("DOWN")
-    assert str(ui.focus).startswith("home:"), "de las plataformas a «Mis juegos» sin saltarse la fila"
 
 
 def test_desde_la_barra_lateral_arriba_abajo_sigue_en_la_barra(ui):
-    ui.set_look(theme="prototipo", fx="perf")
+    ui.set_look(theme="bloque", fx="perf")           # v3.29: Bloque es el que queda con barra lateral
     ui.go_tab("home")
     run(ui, 3)
     ui.focus = "tab:home"

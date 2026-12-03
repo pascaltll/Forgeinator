@@ -174,13 +174,6 @@ def test_pantalla_que_falla_vuelve_a_inicio(ui):
 
 
 # ── Obsidian ────────────────────────────────────────────────
-def test_obsidian_es_minimal_con_la_paleta_obsidian():
-    m = migration.migrate_v285({"theme": "obsidian"})
-    assert m["active_preset"] == "minimal" and m["appearance"]["palette"]["id"] == "obsidian" and m["appearance"]["layout"] == "posters"
-    a, b = legacy.build("obsidian"), studio.build("v3:minimal", "obsidian", "posters")
-    for k in ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR"):
-        assert a[k] == b[k], k                                   # no pueden divergir: el día que se fusionen, se ve igual
-    assert a["HOME"] == b["HOME"] == "posters" and a.get("ANIM") is None
 
 
 def test_version_del_paquete_igual_que_version():

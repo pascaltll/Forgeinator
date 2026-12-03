@@ -27,7 +27,7 @@ def ratio(a, b):
     return (x + 0.05) / (y + 0.05)
 
 
-@pytest.mark.parametrize("th", ["neon", "tinta", "fosforo", "bloque"])
+@pytest.mark.parametrize("th", ["pixel", "tinta", "fosforo", "bloque"])
 def test_tema_nuevo_se_dibuja_y_se_lee(ui, th):
     import hub.ui as H
     assert th in H.THEME_ORDER and th in H.THEME_LABEL

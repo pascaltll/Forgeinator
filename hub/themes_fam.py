@@ -4,7 +4,7 @@ Datos puros, sin pygame: `build()` junta estructura + paleta + fondo en el mismo
 
 COLOR_KEYS = ("BG", "PANEL", "PANEL2", "LINE", "TXT", "DIM", "ACC", "OK", "WARN", "ERR", "SEG", "ON_ACC", "FOCUS", "GRAD", "ORBS")
 OPT_KEYS = ("ON_ACC", "FOCUS", "GRAD", "ORBS")          # si la paleta no los define, vuelven a su valor por defecto
-SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV")   # la paleta de origen solo pisa los que traiga
+SOFT_KEYS = ("FONT", "FONTK", "GLASS", "SND", "PATTERN", "ANIM", "RADK", "OUTLINE", "HOME", "HOMEV", "SKETCH", "PAPER", "MARKER")   # la paleta de origen solo pisa los que traiga
 
 ANIM_LABEL = {"none": "Liso", "motes": "Motas", "drift": "Luces", "aurora": "Aurora", "stars": "Estrellas", "embers": "Ascuas", "gridrun": "Rejilla",
               "scanbar": "Barrido", "shapes": "Figuras", "silk": "Seda", "cubes": "Cubos", "spincube": "Cubo giratorio", "diag": "Bandas"}
@@ -122,12 +122,15 @@ FAMILIES = {
         P("azul", "Azul", (2, 8, 16), (8, 36, 64), (90, 200, 255), (190, 230, 255), OUTLINE=True),
         P("mono", "Monocromo", (8, 8, 8), (28, 28, 28), (230, 230, 230), (230, 230, 230), OUTLINE=True)],
         ["scanbar", "motes", "none"]),
-    "tinta": _fam("Tinta", "Papel, índice con títulos originales", "tinta", [
-        L("crema", "Crema", "tinta"),
-        P("sepia", "Sepia", (232, 216, 186), (244, 232, 206), (140, 76, 28), (46, 32, 20), dark=False, LINE=(70, 52, 36), FOCUS=(46, 32, 20)),
-        P("azulpapel", "Azul papel", (234, 238, 244), (248, 250, 253), (28, 76, 160), (20, 28, 44), dark=False, LINE=(40, 52, 80), FOCUS=(20, 28, 44)),
-        P("nocturno", "Nocturno", (22, 20, 18), (34, 31, 28), (214, 74, 54), (236, 228, 214), LINE=(150, 140, 126), FOCUS=(236, 228, 214))],
-        ["motes", "drift", "none"]),
+    "tinta": _fam("Tinta", "Cuaderno a pluma: papel, letra a mano y trazos que tiemblan", "tinta", [
+        L("crema", "Cuaderno", "tinta"),
+        P("azulpapel", "Rayado", (247, 245, 238), (252, 251, 246), (30, 70, 170), (34, 36, 46), dark=False, LINE=(34, 36, 46), FOCUS=(34, 36, 46),
+          ON_ACC=(255, 255, 255), PAPER="lines", ERR=(196, 52, 52)),
+        P("sepia", "Sepia", (232, 216, 186), (244, 232, 206), (140, 76, 28), (46, 32, 20), dark=False, LINE=(70, 52, 36), FOCUS=(46, 32, 20),
+          ON_ACC=(255, 255, 255), PAPER="plain"),
+        P("nocturno", "Pizarra", (27, 26, 24), (35, 34, 31), (174, 147, 250), (228, 223, 211), LINE=(228, 223, 211), FOCUS=(228, 223, 211),
+          ON_ACC=(27, 26, 24), PAPER="dots", MARKER=(150, 110, 255))],
+        ["none"]),
     "bloque": _fam("Bloque", "Brutalista: bloques con número gigante", "bloque", [
         L("amarillo", "Amarillo", "bloque"),
         P("rosa", "Rosa", (255, 140, 200), (255, 255, 255), (0, 64, 255), (0, 0, 0), dark=False, LINE=(0, 0, 0), FOCUS=(0, 0, 0)),
@@ -140,10 +143,18 @@ FAMILIES = {
                                       FOCUS=(225, 226, 230), ANIM=None, GLASS=False, FONT=None, SND="soft"))],
         ["none"], HOME="posters", HOMEV=None),
 }
-ORDER = tuple(FAMILIES)
+# v3.29: de 15 temas quedan 5, cada uno con identidad propia. Los retirados apuntan al más parecido (su elección guardada no se pierde).
+KEEP = ("limpio", "tinta", "fosforo", "bloque", "pixel")
+RETIRED = {"quiver": ("limpio", "oscuro"), "prototipo": ("limpio", "oscuro"), "obsidian": ("limpio", "grafito"),
+           "cristal": ("limpio", "oceano"), "onda": ("limpio", "oceano"), "interruptor": ("limpio", "claro"), "cubo": ("limpio", "rosa"),
+           "tarjeta": ("pixel", "16bits"), "neon": ("pixel", "16bits"), "brasa": ("fosforo", "ambar"), "aurora": ("limpio", "oceano")}
+for _k in RETIRED:
+    FAMILIES.pop(_k, None)
+ORDER = KEEP
 # temas antiguos → (familia, paleta): lo que ya tenían guardado en ajustes sigue viéndose igual
 LEGACY = {"dark": ("limpio", "oscuro"), "light": ("limpio", "claro"), "aurora": ("cristal", "aurora"), "pixel": ("pixel", "8bits"), "retro16": ("pixel", "16bits")}
 LEGACY.update({k: (k, FAMILIES[k]["pals"][0][0]) for k in FAMILIES})
+LEGACY.update(RETIRED)
 
 
 def normalize(name, pal=None):

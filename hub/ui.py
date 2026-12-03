@@ -28,6 +28,7 @@ from . import remote
 from . import service
 from . import report
 from . import plugins
+from . import sketch
 from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
@@ -72,9 +73,10 @@ THEMES["neon"] = dict(ANIM="gridrun", SND="arcade", BG=(10, 6, 24), PANEL=(28, 1
                       ON_ACC=(34, 4, 24), FOCUS=(70, 235, 255), OUTLINE=True, RADK=0.8, LAYOUT="side", SCALE=1.25,
                       GRAD=((30, 8, 64), (6, 4, 18)), ORBS=((0.5, 0.60, 0.42, (255, 56, 168), 70),), PATTERN="grid")
 # «Tinta»: papel y tinta — crema, negro cálido y un solo rojo de imprenta; serif, contornos finos, sin efectos (el más barato de dibujar).
-THEMES["tinta"] = dict(ANIM="motes", SND="wood", BG=(243, 237, 222), PANEL=(252, 248, 238), PANEL2=(231, 223, 204), LINE=(64, 56, 46), TXT=(28, 24, 20), DIM=(98, 90, 78),
-                       ACC=(176, 44, 30), OK=(34, 104, 56), WARN=(150, 92, 0), ERR=(164, 28, 28), SEG=(212, 202, 180),
-                       FOCUS=(28, 24, 20), OUTLINE=True, RADK=0.3, FONT="serif")
+THEMES["tinta"] = dict(ANIM=None, SND="wood", BG=(243, 238, 226), PANEL=(249, 246, 237), PANEL2=(235, 230, 218), LINE=(42, 38, 33), TXT=(42, 38, 33), DIM=(108, 100, 88),
+                       ACC=(106, 63, 214), OK=(36, 110, 62), WARN=(150, 92, 0), ERR=(176, 40, 30), SEG=(226, 219, 203),
+                       ON_ACC=(255, 255, 255), FOCUS=(42, 38, 33), OUTLINE=True, RADK=0.25, FONT="journal", FONTK=1.12,
+                       SKETCH=True, PAPER="dots", MARKER=(255, 214, 48))   # v3.29: cuaderno a pluma (idea de Ink Journal, Obsidian)
 # «Fósforo»: terminal CRT — verde fósforo sobre negro, monoespaciada, líneas de barrido y esquinas casi rectas.
 THEMES["fosforo"] = dict(ANIM="scanbar", SND="blip", BG=(3, 9, 5), PANEL=(16, 50, 27), PANEL2=(24, 70, 38), LINE=(40, 128, 70), TXT=(160, 255, 186), DIM=(104, 200, 132),
                          ACC=(64, 255, 134), OK=(150, 255, 178), WARN=(255, 204, 64), ERR=(255, 110, 90), SEG=(32, 88, 48),
@@ -148,9 +150,11 @@ def _fsig(p):
         return None
 
 
+SKETCH, PAPER, MARKER = False, None, None   # v3.29: dibujo a mano (Tinta), papel y rotulador
 STUDIO_LAYOUT = None   # lo fija cada tema (globals().update); declarado para que exista siempre
 
-_gamescope_running = steamsetup.gamescope_running
+def _gamescope_running():
+    return steamsetup.gamescope_running()
 
 
 TAP_WAIT = 0.25                                        # v3.18: espera de un clic «instantáneo» (posible atajo de Steam)
@@ -194,7 +198,7 @@ def theme_dict(name, pal=None, bg=None, layout=None):
 def apply_theme(name, pal=None, bg=None, layout=None, a11y=None):
     """Cambia la paleta global. Hay que invalidar las cachés de dibujo después (UI.set_look lo hace).
     v3.09: `a11y` (movimiento reducido, alto contraste, texto grande) se aplica encima, igual para todos los temas; apagado no toca nada."""
-    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, **theme_dict(name, pal, bg, layout)}
+    t = {"OUTLINE": False, "GLASS": False, "GRAD": None, "ORBS": None, "FONT": None, "PATTERN": None, "FONTK": 1.0, "ANIM": None, "SND": "soft", "HOME": "grid", "HOMEV": None, "RADK": 1.0, "FOCUS": None, "LAYOUT": "top", "ON_ACC": (255, 255, 255), "SCALE": 1.25, "STUDIO_LAYOUT": None, "MAT": None, "SCREENS": None, "MOTION": None, "TYPE": None, "DENS": None, "SKETCH": False, "PAPER": None, "MARKER": None, **theme_dict(name, pal, bg, layout)}
     t = a11ymod.apply(t, a11y)
     g = globals()
     for k, v in t.items():
@@ -561,6 +565,9 @@ class UI(*_PARTS):
         r = su.get_rect()
         setattr(r, {"tl": "topleft", "tr": "topright", "mid": "midtop", "c": "center", "ml": "midleft", "mr": "midright"}[anchor], (x, y))
         self.screen.blit(su, r)
+        if SKETCH and bold and size >= 34 and color == TXT:
+            sc = sketch.scribble(min(r.w + self.n(10), self.n(520)), ACC, max(2, self.n(2)), seed=len(s))
+            self.screen.blit(sc, (r.x - self.n(2), r.bottom - self.n(11)))
         return r
 
     def para(self, s, x, y, size, maxw, color=None, bold=False, max_lines=99, gap=1.28):
@@ -610,6 +617,8 @@ class UI(*_PARTS):
         self.screen.blit(sf, rc.topleft)
 
     def rr(self, rect, color, r=14, width=0, a=None):
+        if SKETCH and len(color) == 3:
+            return self._sketch_rr(pygame.Rect(rect), color, r, width)
         # v3.04: material del tema (solo identidades del Estudio; los 15 temas heredados no traen MAT y no pasan por aquí)
         if MAT and not width and len(color) == 3 and self.cfg.get("fx") != "perf" and self._mat_hit(color):
             rc = pygame.Rect(rect)
@@ -641,6 +650,22 @@ class UI(*_PARTS):
                 return self._aa_fill(rc, color, rad)
             rad = min(rad, rc.w // 2, rc.h // 2)
         pygame.draw.rect(self.screen, color, rect, width, border_radius=rad)
+
+    def _sketch_rr(self, rc, color, r, width):
+        """v3.29 Tinta: el contorno se dibuja a pluma (tiembla y se pasa en las esquinas); el relleno, plano y casi recto."""
+        if rc.w < 24 or rc.h < 14:                               # barras, puntos y separadores: un trazo normal
+            return pygame.draw.rect(self.screen, color, rc, width, border_radius=min(int(r * self.k), rc.w // 2, rc.h // 2))
+        if width:
+            img, pad = sketch.outline(rc.w, rc.h, color, max(2, width), seed=(rc.w * 7 + rc.h) % 31)
+            self.screen.blit(img, (rc.x - pad, rc.y - pad))
+            return None
+        if color not in (BG, TXT, LINE) and not self._mat_hit(color) and rc.w >= self.n(60) and rc.h >= self.n(40):   # bloque de color grande: trama de pluma sobre papel, no un relleno
+            pygame.draw.rect(self.screen, PANEL, rc)
+            self.screen.blit(sketch.hatch(rc.w, rc.h, color, gap=self.n(8), width=max(1, self.n(2)), alpha=60), rc.topleft)
+            img, pad = sketch.outline(rc.w, rc.h, color, max(2, self.n(3)), seed=(rc.w * 7 + rc.h) % 31)
+            self.screen.blit(img, (rc.x - pad, rc.y - pad))
+            return None
+        return pygame.draw.rect(self.screen, color, rc, border_radius=min(self.n(4), rc.w // 2, rc.h // 2))
 
     def _aa_fill(self, rc, color, rad):
         """Rectángulo redondeado relleno con esquinas suaves, como UNA sola copia ya preparada (una por tamaño, radio y color): cuesta unos
@@ -914,7 +939,13 @@ class UI(*_PARTS):
         elif hot:
             base = tuple(min(255, c + 22) for c in base)
         rad = r.h / self.k / 2 if pill else 16 * RADK
-        if base is not None:
+        if SKETCH and base is not None and kind in ("primary", "danger", "ok", "seg", "chipsel"):
+            self.rr(r, PANEL, rad)
+            ink = TXT if kind == "chipsel" else base if kind != "seg" else ACC
+            img = sketch.hatch(r.w, r.h, ink, gap=self.n(7), width=max(1, self.n(2)), alpha=70 if kind != "seg" else 45)
+            self.screen.blit(img, r.topleft)
+            self.rr(r, ink, rad, max(2, self.n(2)))
+        elif base is not None:
             if OUTLINE and kind in ("normal", "seg", "ghost") and base in (PANEL2, SEG, PANEL):
                 self.rr(r, PANEL, rad)
                 self.rr(r, ACC if kind == "seg" else LINE, rad, max(1, self.n(2)))
@@ -924,6 +955,8 @@ class UI(*_PARTS):
             self.glow(r, rad)
             self.rr(r.inflate(self.n(8), self.n(8)), FOCUS or TXT, rad + 4 if pill else 20 * RADK, max(2, self.n(3)))
         col = BG if (kind == "chipsel" and enabled) else ((on_color(base) if kind in ("primary", "danger", "ok") else TXT) if enabled else DIM)
+        if SKETCH:
+            col = TXT if enabled else DIM
         if kind == "ghost" and enabled:
             col = DIM
         if sub:
@@ -5470,6 +5503,10 @@ class UI(*_PARTS):
         c = getattr(self, "_amb", None)
         if c and c[0] == key:
             return c[1]
+        if SKETCH:
+            surf = sketch.paper(self.W, self.H, BG, TXT, PAPER or "plain", self.k, margin=ERR)
+            self._amb = (key, surf)
+            return surf
         if (ORBS or PATTERN) and self.cfg.get("fx") != "perf":
             return self._ambient_glass(key)
         if self.cfg.get("fx") == "perf" or (FAMILY, PAL) != ("limpio", "oscuro"):
@@ -6280,7 +6317,7 @@ class UI(*_PARTS):
     def tile(self, key, rect, title, sub, cb, color=None, x=None, y=None, big=26, badge="", cover=None, logo=None):
         r, foc = self.reg(key, rect, cb, True, None, x, y)
         base = color or PANEL
-        if foc:
+        if foc and not SKETCH:
             base = tuple(min(255, c + 16) for c in base)
         self.rr(r, base, 26 * RADK, a=(170 if color else None) if GLASS else None)
         if OUTLINE:
@@ -6290,10 +6327,10 @@ class UI(*_PARTS):
         if foc:
             self.glow(r)
             self.rr(r.inflate(self.n(10), self.n(10)), FOCUS or TXT, 30 * RADK, max(3, self.n(4)))
-        tc = on_color(base) if color else TXT
+        tc = on_color(base) if color and not SKETCH else TXT
         ty = self.para(title, r.x + self.n(24), r.y + self.n(22), big, r.w - self.n(48), tc, True, 2)
         if sub:
-            self.text(sub, r.x + self.n(24), ty + self.n(4), 19, (TILE_SUB if tc == (255, 255, 255) else tc) if color else DIM, maxw=r.w - self.n(48))
+            self.text(sub, r.x + self.n(24), ty + self.n(4), 19, (TILE_SUB if tc == (255, 255, 255) else tc) if color and not SKETCH else DIM, maxw=r.w - self.n(48))
         if badge:
             bw = self.font(18, True).size(badge)[0] + self.n(28)
             pr = pygame.Rect(r.x + self.n(24), r.bottom - self.n(58), bw, self.n(36))

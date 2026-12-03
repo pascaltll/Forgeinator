@@ -2,7 +2,7 @@
 import pytest
 
 pygame = pytest.importorskip("pygame")
-NUEVOS = ("onda", "tarjeta", "interruptor", "cubo", "pixel")
+NUEVOS = ("pixel", "fosforo", "bloque")     # v3.29: los demás se retiraron
 
 
 @pytest.fixture(scope="module")

@@ -81,7 +81,7 @@ pygame = pytest.importorskip("pygame")
 
 
 @pytest.mark.ui
-@pytest.mark.parametrize("th", ["aurora", "pixel", "brasa"])
+@pytest.mark.parametrize("th", ["pixel"])
 def test_temas_animados_se_dibujan(th):
     import hub.ui as H
     u = test_temas_animados_se_dibujan.__dict__.setdefault("u", None) or H.UI()

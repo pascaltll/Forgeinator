@@ -24,11 +24,13 @@ En una consola (Ally, Deck) no ejecutes `tests/test_temas_y_fuzz.py` ni la suite
 ## Reglas
 - Nunca borres archivos del usuario: apártalos o respáldalos.
 - No subas datos, claves, cookies ni registros. El repositorio es público.
-- Los 15 temas clásicos no cambian de aspecto salvo que el cambio vaya de eso.
+- Desde la v3.29 hay 5 temas (Limpio, Tinta, Fósforo, Bloque, Píxel); los retirados se redirigen al más parecido (`themes_fam.RETIRED`). Cada uno debe tener identidad propia (forma, textura, letra), no solo otra paleta.
+- `hub/themes/catalog_data.py` es una foto de `themes_fam.py`: si cambias un tema, regénérala (la prueba `test_v329` comprueba que coinciden).
 - No reinicies Steam, Decky ni el equipo sin preguntar. Nunca `systemctl restart plugin_loader` (duplica plugins y agota la memoria).
 - Lo no comprobado en el equipo se dice como «sin confirmar».
 
 ## Cosas aprendidas
+- Tinta (v3.29) dibuja a mano con `hub/sketch.py` cuando el tema trae `SKETCH`: papel (`PAPER`: dots/lines/plain), contornos de pluma, tramas y subrayados. Idea tomada de Ink Journal (Obsidian, MIT), sin su código.
 - Gamescope: `GAMESCOPE_FOCUSED_APP` 769 es la interfaz de Steam. `xprop -spy` puede dar lecturas a medias, y abierto desde el QAM la primera es la de Steam; la referencia es la ventana propia (v3.26).
 - No uses `pygame.display.get_wm_info()`: cerraba Hub con «Segmentation fault» (v3.26 → v3.27).
 - Los juegos se lanzan por Steam pidiéndoselo a QAM Rail (`hub/qamlink.py`, socket `qam-rail.sock`; QAM Rail 0.54.0-dev.162 o posterior).
