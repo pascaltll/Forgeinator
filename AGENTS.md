@@ -35,4 +35,5 @@ En una consola (Ally, Deck) no ejecutes `tests/test_temas_y_fuzz.py` ni la suite
 - Gamescope: `GAMESCOPE_FOCUSED_APP` 769 es la interfaz de Steam. `xprop -spy` puede dar lecturas a medias, y abierto desde el QAM la primera es la de Steam; la referencia es la ventana propia (v3.26).
 - No uses `pygame.display.get_wm_info()`: cerraba Hub con «Segmentation fault» (v3.26 → v3.27).
 - El primer fotograma de cada pestaña se suaviza preparando sus datos con la interfaz quieta (`UI._prewarm_tasks`, v3.35): si una pestaña nueva tiene trabajo caro de primera vez, añádelo ahí.
+- Carátulas Steam ⇄ Forgeinator: `hub/steamart.py` (v3.36). Steam guarda el arte de los accesos en `userdata/*/config/grid/` (`<appid>p`, `<appid>`, `_hero`, `_logo`, `_icon`); lo apartado va a `art/.steam-anterior/`.
 - Los juegos se lanzan por Steam pidiéndoselo a QAM Rail (`hub/qamlink.py`, socket `qam-rail.sock`; QAM Rail 0.54.0-dev.162 o posterior).
