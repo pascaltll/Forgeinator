@@ -217,12 +217,12 @@ def test_render_de_todas_las_pantallas(ui, H, theme, fx):
 
 
 def test_el_fondo_del_tema_es_plano_en_quiver_y_claro(ui, H):
-    for th, fx in (("quiver", "glass"), ("light", "glass"), ("prototipo", "perf")):      # Prototipo tiene resplandor con «cristal» (v2.05); liso con «rendimiento»
+    for th, fx in (("limpio", "glass"), ("light", "glass"), ("limpio", "perf")):      # v3.33: Limpio editorial es liso siempre
         ui.set_look(theme=th, fx=fx)
         ui.modal = None
         ui.go_tab("home")
         run(ui, 4)
-        assert tuple(ui.screen.get_at((ui.W - 3, ui.H // 2)))[:3] == H.THEMES[th]["BG"], th
+        assert tuple(ui.screen.get_at((ui.W - 3, ui.H // 2)))[:3] == H.BG, th
     ui.set_look(theme="dark", fx="glass")
 
 
@@ -234,7 +234,7 @@ def test_cambio_de_tema_en_caliente_en_cada_pantalla(ui, H):
             ui.cfg["pals"] = {}
             ui.set_look(theme=th)
             run(ui, 2)
-            assert H.BG == H.THEMES[th]["BG"], (nombre, th)
+            assert H.BG == H.theme_dict(th)["BG"], (nombre, th)
         ui.modal = None
     ui.go_tab("home")
 
@@ -251,7 +251,7 @@ def test_toggle_tema_recorre_todos_y_vuelve(ui, H):
 def test_tema_desconocido_no_rompe(ui, H):
     ui.set_look(theme="inventado")
     run(ui, 3)
-    assert H.BG == H.THEMES["dark"]["BG"]
+    assert H.BG == H.theme_dict("dark")["BG"]          # un nombre desconocido cae en Limpio · Oscuro, como «dark»
     ui.set_look(theme="dark")
 
 
@@ -329,52 +329,7 @@ def test_el_degradado_de_scroll_sigue_al_tema(ui, H):
     ui.set_look(theme="dark", fx="glass")
 
 
-def test_prototipo_barra_lateral_y_coordenadas_globales(ui, H):
-    """Con la barra lateral, el contenido se dibuja desplazado: los widgets deben quedar en coordenadas de pantalla (toque y mando)."""
-    ui.set_look(theme="prototipo", fx="glass")
-    ui.modal = None
-    ui.go_tab("home")
-    run(ui, 4)
-    ox = ui.n(ui.SIDE_W)
-    tabs = {w.key: w for w in ui.widgets if str(w.key).startswith("tab:")}
-    assert set(tabs) == {"tab:home", "tab:games", "tab:downloads", "tab:settings"}
-    assert all(w.rect.right <= ox for w in tabs.values())
-    otros = [w for w in ui.widgets if w.key not in tabs and w.cb]
-    assert otros and all(w.rect.x >= ox - 2 for w in otros), "hay contenido bajo la barra lateral"
-    w = otros[0]
-    assert ui._widget_at(w.rect.center).key == w.key        # el toque llega al widget correcto
-    assert ui._widget_at(tabs["tab:games"].rect.center).key == "tab:games"
-    tabs["tab:games"].cb()
-    assert ui.tab == "games"
-    ui.go_tab("home")
 
 
-def test_prototipo_navegacion_con_cruceta_entra_y_sale_de_la_barra(ui, H):
-    ui.set_look(theme="prototipo", fx="glass")
-    ui.go_tab("settings")
-    run(ui, 3)
-    ui.focus = next(w.key for w in ui.widgets if w.key == "cat:look")      # v2.0: Ajustes abre con categorías
-    for _ in range(6):
-        ui.act("LEFT")
-        run(ui, 1)
-        if str(ui.focus).startswith("tab:"):
-            break
-    assert str(ui.focus).startswith("tab:"), "desde el contenido, IZQUIERDA debe llegar a la barra lateral"
-    ui.act("RIGHT")
-    run(ui, 1)
-    assert not str(ui.focus).startswith("tab:") or ui.focus is None
 
 
-def test_prototipo_inicio_con_juegos_muestra_heroe_y_tarjetas(ui, H, monkeypatch):
-    real = ui.inst
-    monkeypatch.setattr(ui, "inst", lambda e: dict(real(e), installed=True, version="1.0", launcher_id=e["id"], dir="/tmp/x") if ui.entries.index(e) < 3 else real(e))
-    ui.set_look(theme="prototipo", fx="glass")
-    ui.go_tab("home")
-    ui._inst_c = None
-    run(ui, 4)
-    ks = {w.key for w in ui.widgets}
-    assert "hero" in ks and sum(1 for k in ks if str(k).startswith("home:")) == 3, ("modal abierto: " + str((ui.modal or {}).get("title"))) if ui.modal else sorted(map(str, ks))[:12]
-    jugados = []
-    monkeypatch.setattr(ui, "play", lambda e: jugados.append(e["id"]))
-    next(w for w in ui.widgets if w.key == "hero").cb()
-    assert len(jugados) == 1

@@ -132,7 +132,7 @@ def test_todos_los_temas_y_paletas_dibujan_inicio(ui, monkeypatch, n):
 
 def test_portadas_verticales_en_los_temas_pedidos(ui, monkeypatch):
     _con_juegos(ui, monkeypatch, 6)
-    for fam, pal in (("onda", None), ("tarjeta", None), ("interruptor", None), ("pixel", "8bits"), ("pixel", "16bits")):
+    for fam, pal in (("pixel", "8bits"), ("pixel", "16bits")):      # v3.29: los demás que las pedían se retiraron
         ui.cfg["pals"] = {}
         ui.set_look(theme=fam, pal=pal, fx="glass")
         ui.tab = "home"

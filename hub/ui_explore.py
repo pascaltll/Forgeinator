@@ -50,7 +50,7 @@ class ExploreMixin:
     def _explore_counts(self):
         """v3.34: recuentos por consola, instalados, con actualización y con Linux. Se recorrían los ~3200 juegos en CADA fotograma
         (Explorar iba a ~17 fps); ahora se guardan mientras no cambie el catálogo, lo instalado ni las releases conocidas."""
-        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries))
+        key = (getattr(self, "_inst_c", None), self.__dict__.get("inst"), len(self.rel), id(self.entries), len(self.entries))
         c = getattr(self, "_xc_c", None)
         if c and c[0] == key:
             return c[1]

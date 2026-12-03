@@ -71,17 +71,6 @@ def test_se_navega_entre_juegos_en_cada_disposicion(ui, monkeypatch):
         assert len(vistos) >= 2, (th, vistos)
 
 
-def test_xmb_y_carrusel_se_centran_en_el_enfocado(ui, monkeypatch):
-    ents = _con_juegos(ui, monkeypatch, 6)
-    for th in ("onda", "cubo"):
-        ui.set_look(theme=th, fx="glass")
-        ui.tab = "home"
-        for k in (0, 3):
-            ui.focus = f"home:{ents[k]['id']}"
-            run(ui, 3)
-            r = next(w.rect for w in ui.widgets if w.key == ui.focus)
-            big = max(w.rect.w for w in ui.widgets if w.key.startswith("home:"))
-            assert r.w == big, (th, k)
 
 
 def test_etiquetas_de_plataforma_cortas():
