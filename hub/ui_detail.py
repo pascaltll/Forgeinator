@@ -36,7 +36,7 @@ class DetailMixin:
         osv = self.asset_view(e, inf, assets, wlist)
         dls = [d for d in self.mgr.list() if d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused", "error")]
         lat = self.rel.get(self.rk(e)) or rel
-        has_upd = bool(inf["installed"] and lat and lat.get("tag") and inf["version"] and lat["tag"] != inf["version"] and rel is lat and not self.frozen(e))
+        has_upd = bool(inf["installed"] and lat and lat.get("tag") and inf["version"] and selfupd.hay_actualizacion(inf, lat["tag"]) and rel is lat and not self.frozen(e))
         step = 1 if (needs_file and not file_ok) else (2 if (not inf["installed"] or has_upd) else 3)
         mode = self.cfg.get("file_mode", "local")
         self.cat_refresh_health()
@@ -86,8 +86,12 @@ class DetailMixin:
             if inf["installed"] and lat and lat.get("tag") and inf["version"]:
                 if has_upd:
                     self.chip(cx_, self.cy(sy), "Actualización " + lat["tag"], BG, WARN, 16, dot=WARN)
+                elif (inf.get("selfupd") or {}).get("changed"):
+                    self.chip(cx_, self.cy(sy), "Se actualizó solo", BG, OK, 16, dot=OK)
                 elif lat["tag"] == inf["version"]:
                     self.chip(cx_, self.cy(sy), "Al día", BG, OK, 16, dot=OK)
+            if (inf.get("selfupd") or {}).get("staged"):
+                self.chip(cx_ + self.n(190), self.cy(sy), "Se aplica al reiniciar el juego", BG, WARN, 16, dot=WARN)
             if hbtn:
                 by = y + hh - pad - self.n(72)
                 bxr = x0 + colw - pad

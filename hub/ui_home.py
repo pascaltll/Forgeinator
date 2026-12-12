@@ -168,7 +168,7 @@ class HomeMixin:
             i = self.inst(e)
             if i["installed"]:
                 rel = self.rel.get(self.rk(e)) or {}
-                upd = bool(i["version"] and rel.get("tag") and rel["tag"] != i["version"]) and not self.frozen(e)
+                upd = bool(i["version"] and rel.get("tag") and selfupd.hay_actualizacion(i, rel["tag"])) and not self.frozen(e)
                 out.append((e, i, upd, rel))
         self._hi_c = (key, tuple(out))
         return self._hi_c[1]

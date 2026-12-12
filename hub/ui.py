@@ -29,7 +29,7 @@ from . import service
 from . import report
 from . import plugins
 from . import crt, pixel, sketch
-from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview, steamart
+from . import selfupd, selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview, steamart
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
 PANEL = (28, 28, 30)
@@ -1659,6 +1659,8 @@ class UI(*_PARTS):
         if e["id"] not in c[1]:
             t0 = time.perf_counter()
             c[1][e["id"]] = install.installed_info(e, c[1]["_lg"], self.entries, c[1].get("_ix"))
+            if c[1][e["id"]]["installed"]:
+                c[1][e["id"]]["selfupd"] = selfupd.estado(c[1][e["id"]]["dir"])      # v3.37: ¿el juego se actualiza solo?
             if self.perf.on:
                 self.perf.note("installed_info", 1000 * (time.perf_counter() - t0))
         return c[1][e["id"]]
@@ -3478,7 +3480,10 @@ class UI(*_PARTS):
             u = install.own_updater(Path(inf["dir"]))
         except (OSError, KeyError, TypeError):
             return ""
-        return ("\nEste juego trae su propio actualizador (" + ", ".join(u[:3]) + "): Hub no lo toca.") if u else ""
+        txt = ("\nEste juego trae su propio actualizador (" + ", ".join(u[:3]) + "): Hub no lo toca.") if u else ""
+        if (inf.get("selfupd") or {}).get("changed"):
+            txt += "\nOJO: el juego se actualizó solo desde que Hub lo instaló; instalar por encima puede devolverlo a una versión anterior."
+        return txt
 
     def use_hub_script(self, e):
         try:
@@ -6240,7 +6245,7 @@ class UI(*_PARTS):
         opts = [("JUGAR", lambda: self.play(e))] if installed else [("INSTALAR", lambda: self.do_install(e))]
         lat = self.rel.get(self.rk(e)) if hasattr(self, "rel") else None
         inf = self.inst(e) or {}
-        if installed and lat and lat.get("tag") and inf.get("version") and lat["tag"] != inf["version"] and not self.frozen(e):
+        if installed and lat and lat.get("tag") and inf.get("version") and selfupd.hay_actualizacion(inf, lat["tag"]) and not self.frozen(e):
             opts.append((f"ACTUALIZAR A {lat['tag']}", lambda: self.do_install(e)))
         opts.append(("ABRIR LA FICHA", lambda: self.open_detail(e)))
         if installed:

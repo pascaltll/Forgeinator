@@ -10,7 +10,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import config
+from . import config, selfupd
 
 
 def _safe_members_zip(z, dest):
@@ -586,6 +586,7 @@ def install(entry: dict, archive: Path, asset_name: str = "", version: str = "",
     _sync_meta(dest, exe)
     toml = register(entry, dest, exe or "", asset_name, version, (entry.get("requires") or {}).get("files"))
     fixed = repair_run(entry.get("launcher_id") or entry["id"], dest, exe or "") if str(toml).endswith(".new") else None
+    selfupd.marcar(dest, version)      # v3.37: huella de lo que Hub dejó; si el juego se actualiza solo, cambiará
     return {"dir": str(dest), "exe": exe, "toml": str(toml), "repaired": fixed, "backup": str(backup) if backup else None, "restored": restored, "update": upd,
             "own_updater": own_updater(dest)}
 

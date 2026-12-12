@@ -1611,3 +1611,10 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Las peticiones a QAM Rail llevan `collection: "Forgeinator"`: con QAM Rail dev.178, cada juego entra en esa colección de Steam.
 - Simulado con copias de tus datos: 28 juegos, 65 carátulas que solo tenía Steam, ninguna en conflicto. Sin confirmar en la Ally.
 
+
+## v3.37 · Juegos que se actualizan solos
+- **Caso real: BT4 Tag Team.** Su propio actualizador baja la release a `update/` (118 MB, 11-dic) y la aplica al reiniciar el juego. Hub solo miraba su `.release_version`: no notaba la descarga ni los cambios del propio juego, y comparaba etiquetas con «distinta» (ofrecía «actualizar» incluso a una versión más antigua).
+- **`hub/selfupd.py`.** Al instalar, Hub guarda una huella (ejecutables y ficheros *VERSION*) en `.hub-installed.json`. Si el juego trae actualizador propio y la huella cambia, la ficha dice «Se actualizó solo» y deja de ofrecer ACTUALIZAR a ciegas; si hay una release ya bajada y sin aplicar, avisa «Se aplica al reiniciar el juego». Las instalaciones anteriores se adoptan si nada es posterior al sello de Hub.
+- **ACTUALIZAR solo si la etiqueta es posterior** (compara los números: `v0.1.40.0-R4.6` > `v0.1.39.6-R1.17`); en Inicio, ficha y menú.
+- Instalar por encima un juego que se actualizó solo avisa de que puede volver a una versión anterior.
+- Sin confirmar en la Ally (probado con la carpeta real de BT4: detecta la release bajada y sin aplicar).
