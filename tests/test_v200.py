@@ -14,7 +14,7 @@ def _keys(ui):
 @pytest.mark.parametrize("theme", ["prototipo", "dark"])
 def test_categorias_entrar_y_volver_con_b(ui, theme):
     ui.set_look(theme=theme, fx="perf")
-    ui.adv_open = False
+    ui.adv_open = True                      # v3.39: «Compilar» solo se ve con opciones avanzadas
     ui.go_tab("settings")
     run(ui, 3)
     assert {f"cat:{c}" for c in CATS} <= _keys(ui)
@@ -34,7 +34,7 @@ def test_cada_opcion_esta_en_alguna_categoria(ui):
              "go_search", "add_repo", "addgame", "imp_url", "imp_file", "idx", "gh_login", "gh_tok", "gh_test", "gh_cookies",
              "blog", "cont", "k_sgdb", "k_tgdb", "covers", "catauto", "steamprep", "viasteam", "closeplay", "browser", "hbinst", "hblvl",
              "bzoom", "kbd", "retnav", "stick", "trash_r", "trash_e", "tests_run", "tests_last", "doctor", "launchlogs", "showlog", "perf"}
-    ui.adv_open = False
+    ui.adv_open = True
     vistos = set()
     for c in CATS:
         ui.go_tab("settings")
@@ -43,14 +43,35 @@ def test_cada_opcion_esta_en_alguna_categoria(ui):
         vistos |= _keys(ui)
     assert antes <= vistos, antes - vistos
     ui.settings_back()
+    ui.adv_open = False
+    ui.adv_open = False
 
 
-def test_todos_los_ajustes_en_una_lista(ui):
-    ui.go_tab("settings")
+def test_las_opciones_avanzadas_solo_aparecen_con_el_interruptor(ui):
+    """v3.39: lo de depuración (pruebas, cookies, token, rendimiento, Compilar…) se esconde; las normales no cambian."""
+    avanzadas = {"gh_tok", "gh_test", "gh_cookies", "hbinst", "hblvl", "bzoom", "tests_run", "tests_last", "launchlogs", "showlog", "perf", "cont"}
+
+    def vistas():
+        v = set()
+        ui.go_tab("settings")
+        run(ui, 2)
+        v |= _keys(ui)
+        for c in CATS:
+            if c == "build" and not ui.adv_open:
+                continue                                  # sin el interruptor no hay forma de entrar en «Compilar»
+            ui.go_tab("settings")
+            ui.settings_open(c)
+            run(ui, 2)
+            v |= _keys(ui)
+        ui.settings_back()
+        return v
+    ui.adv_open = False
+    sin = vistas()
+    assert not (avanzadas & sin) and "cat:build" not in sin
+    assert {"gh_login", "chk", "upd_all", "doctor", "report", "trash_r", "adv"} <= sin
     ui.adv_open = True
-    run(ui, 3)
-    ks = _keys(ui)
-    assert {"theme:limpio", "viasteam", "romdir", "go_search", "gh_login", "cont", "doctor"} <= ks
+    con = vistas()
+    assert avanzadas <= con and "cat:build" in con
     ui.adv_open = False
 
 
@@ -61,7 +82,7 @@ def test_la_ficha_ordena_mas_opciones_en_pestanas(H, ui, monkeypatch):
     ui.go_tab("games")
     ui.open_detail(e)
     esperado = {"archivos": ["watch", "usedet", "rdir", "s_gh", "refresh", "pick_rel"], "jugar": [], "steam": ["sport", "scwd", "sart", "sartg"],
-                "compilar": ["bplan", "build", "pbrief"], "diagnostico": ["del"]}
+                "compilar": ["bplan", "build"], "diagnostico": ["del"]}
     for tab, claves in esperado.items():
         ui.more_tab[e["id"]] = tab
         run(ui, 3)

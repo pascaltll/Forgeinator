@@ -483,7 +483,7 @@ def test_ajustes_agrupados(H, ui):
     ui.tab, ui.adv_open = "settings", False
     ui.set_page = "github"; run(ui, 3)
     ks = {w.key for w in ui.widgets}
-    assert {"gh_use", "chk", "chk_start", "fetch_open", "lchk", "gh_login"} <= ks
+    assert {"chk", "upd_all", "chk_start", "fetch_open", "lchk", "gh_login"} <= ks and "gh_use" not in ks      # v3.39: gh_use es avanzada
     ui.set_page = "files"; run(ui, 3)
     ks = {w.key for w in ui.widgets}
     assert "chk_start" not in ks and "fetch_open" not in ks and "lchk" not in ks and "romdir" in ks

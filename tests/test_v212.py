@@ -141,7 +141,7 @@ def test_ficha_muestra_y_elige_builds_de_windows(H, ui, juego, monkeypatch):
     run(ui, 3)
     ks = {w.key for w in ui.widgets}
     assert {"av_linux", "av_windows", "asset:0"} <= ks and "wasset:0" not in ks
-    assert {"g_fetch", "g_lchk"} <= ks                                   # v2.64: interruptores globales dentro de la ficha
+    assert not ({"g_fetch", "g_lchk"} & ks)                              # v3.39: ya no se repiten en la ficha (son globales: están en Ajustes)
     ui.asset_os[e["id"]] = "windows"
     run(ui, 3)
     ks = {w.key for w in ui.widgets}

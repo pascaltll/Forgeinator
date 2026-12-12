@@ -540,7 +540,7 @@ class DetailMixin:
             y = pc.bottom + self.n(16)
 
             # ── panel D · repositorio y avisos ──
-            hd = 18 + 34 + 40 + 86 + 76 + 14
+            hd = 18 + 34 + 40 + 86 + 14
             pd = pygame.Rect(x0, y, colw, self.n(hd))
             self.rr((pd.x, self.cy(pd.y), pd.w, pd.h), PANEL, 22)
             px, yy = pd.x + self.n(24), y + self.n(18)
@@ -552,10 +552,6 @@ class DetailMixin:
             self.button("s_set", (px + bw + gap, yy, bw, self.n(72)), "DEFINIR REPOSITORIO",
                         lambda: self.osk(f"Repositorio de GitHub para «{self.search_name(e)}»", lambda t: self.set_repo(e, t), e["repo"], "owner/repo o URL de GitHub"), size=16)
             yy += self.n(86)
-            self.button("g_fetch", (px, yy, bw, self.n(72)), "CONSULTAR GITHUB AL ABRIR: " + ("SÍ" if self.cfg.get("fetch_on_open", True) else "NO"),
-                        lambda: self.toggle_cfg("fetch_on_open", True, "Consultar GitHub al abrir una ficha"), "normal", 16)
-            self.button("g_lchk", (px + bw + gap, yy, bw, self.n(72)), "LAUNCHER COMPRUEBA AL JUGAR: " + ("SÍ" if self.cfg.get("launcher_checks", True) else "NO"),
-                        self.toggle_launcher_checks, "normal", 16)
             y = pd.bottom + self.n(24)
 
         elif tab == "jugar":
@@ -615,31 +611,32 @@ class DetailMixin:
             self.button("bcmd", (px, yy, inner, self.n(72)), "EDITAR COMANDO", lambda: self.edit_build_cmd(e), size=20)
             y = p.bottom + self.n(24)
 
-            # panel port a Linux (IA)
-            pj = next((b for b in reversed(self.builds) if b.entry["id"] == e["id"] and getattr(b, "label", "") == "PORT A LINUX"), None)
-            pt = self.wrap("Para repos que solo traen código/builds de Windows. Hub clona una copia aparte, detecta qué APIs de Windows usa y "
-                           "prepara un informe (PORTING_BRIEF.md) con el distrobox «" + (cont or "sistema") + "». Pega el prompt en tu chat de Claude "
-                           "(plan Pro) o deja que Claude Code lo intente solo en local. Nunca toca la carpeta del juego instalado.", 19, inner)
-            h = 18 + 34 + len(pt) * 26 + (34 if pj else 0) + 108
-            p = pygame.Rect(x0, y, colw, self.n(h))
-            self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
-            yy = y + self.n(18)
-            self.text("PORTAR A LINUX CON IA", px, self.cy(yy), 18, DIM, True)
-            yy += self.n(34)
-            for ln in pt:
-                self.text(ln, px, self.cy(yy), 19, DIM)
-                yy += self.n(26)
-            if pj:
-                self.text(f"Último port: {pj.stage}" + (f" — {pj.error}" if pj.error else ""), px, self.cy(yy + self.n(6)), 19,
-                          ERR if pj.state == "error" else OK if pj.state == "done" else WARN, True, inner)
+            if self.adv_open:                                  # v3.39: herramienta de quien porta; oculta salvo «Opciones avanzadas»
+                # panel port a Linux (IA)
+                pj = next((b for b in reversed(self.builds) if b.entry["id"] == e["id"] and getattr(b, "label", "") == "PORT A LINUX"), None)
+                pt = self.wrap("Para repos que solo traen código/builds de Windows. Hub clona una copia aparte, detecta qué APIs de Windows usa y "
+                               "prepara un informe (PORTING_BRIEF.md) con el distrobox «" + (cont or "sistema") + "». Pega el prompt en tu chat de Claude "
+                               "(plan Pro) o deja que Claude Code lo intente solo en local. Nunca toca la carpeta del juego instalado.", 19, inner)
+                h = 18 + 34 + len(pt) * 26 + (34 if pj else 0) + 108
+                p = pygame.Rect(x0, y, colw, self.n(h))
+                self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
+                yy = y + self.n(18)
+                self.text("PORTAR A LINUX CON IA", px, self.cy(yy), 18, DIM, True)
                 yy += self.n(34)
-            yy += self.n(10)
-            bw = (inner - 2 * self.n(14)) // 3
-            want_p = bool(bk and bk[0] in ("win", "src"))
-            self.button("pbrief", (px, yy, bw, self.n(72)), "INFORME DE PORT", lambda: self.start_port(e, "brief"), "primary" if want_p else "normal", 20, enabled=bool(e["repo"]))
-            self.button("pcopy", (px + bw + self.n(14), yy, bw, self.n(72)), "COPIAR PROMPT PARA CLAUDE", lambda: self.port_copy(e), size=18)
-            self.button("pagent", (px + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "CLAUDE CODE LOCAL", lambda: self.port_run(e), size=20, enabled=bool(e["repo"]))
-            y = p.bottom + self.n(24)
+                for ln in pt:
+                    self.text(ln, px, self.cy(yy), 19, DIM)
+                    yy += self.n(26)
+                if pj:
+                    self.text(f"Último port: {pj.stage}" + (f" — {pj.error}" if pj.error else ""), px, self.cy(yy + self.n(6)), 19,
+                              ERR if pj.state == "error" else OK if pj.state == "done" else WARN, True, inner)
+                    yy += self.n(34)
+                yy += self.n(10)
+                bw = (inner - 2 * self.n(14)) // 3
+                want_p = bool(bk and bk[0] in ("win", "src"))
+                self.button("pbrief", (px, yy, bw, self.n(72)), "INFORME DE PORT", lambda: self.start_port(e, "brief"), "primary" if want_p else "normal", 20, enabled=bool(e["repo"]))
+                self.button("pcopy", (px + bw + self.n(14), yy, bw, self.n(72)), "COPIAR PROMPT PARA CLAUDE", lambda: self.port_copy(e), size=18)
+                self.button("pagent", (px + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "CLAUDE CODE LOCAL", lambda: self.port_run(e), size=20, enabled=bool(e["repo"]))
+                y = p.bottom + self.n(24)
 
         elif tab == "diagnostico":
             y = self._adv_panel(e, inf, x0, y, colw)
@@ -854,12 +851,12 @@ class DetailMixin:
                         lambda: self.export_diag(e), "primary", 17)
             y += self.n(76)
             st = self.os_state(lid)
-            if st.get("windows"):
+            if st.get("windows") and self.adv_open:
                 on = osver.proton_log(lid)
                 self.button("protonlog", (x0, y, colw, self.n(64)), "REGISTRO DE PROTON: " + ("SÍ  ·  proton-logs/steam-0.log, dentro de la carpeta del juego" if on else "NO"),
                             lambda: self.toggle_proton_log(e), "seg" if on else "normal", 17, mark=on)
                 y += self.n(76)
-            if recipes.have_distrobox() and self.runtime_of(e):
+            if recipes.have_distrobox() and self.runtime_of(e) and self.adv_open:
                 r = self.runtime_of(e)["runtime"]
                 self.button("prep_ctr", (x0, y, colw, self.n(64)), f"PREPARAR CONTENEDOR {str(r.get('image', '')).upper()} PARA ESTE JUEGO (lo crea e instala lo que pide)",
                             lambda: self.prepare_container(e), "normal", 17)

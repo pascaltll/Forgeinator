@@ -34,8 +34,10 @@ def test_inicio_sin_duplicados(ui):
 def test_github_sigue_en_ajustes(ui):
     ui.go_tab("settings")
     ui.set_page = "github"
+    ui.adv_open = True                          # v3.39: abrir GitHub con sesión y abrir un proyecto son avanzadas
     run(ui)
     assert {"gh_web", "gh_open"} <= ids(ui)
+    ui.adv_open = False
     ui.set_page = None
 
 

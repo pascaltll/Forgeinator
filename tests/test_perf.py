@@ -111,8 +111,13 @@ def test_las_excepciones_del_dibujo_se_propagan_aunque_se_perfile(ui, monkeypatc
 def test_ajustes_dibuja_el_interruptor(ui):
     ui.adv_open = True
     ui.go_tab("settings")
+    ui.set_page = "maint"                       # v3.39: «Registrar rendimiento» es avanzada y está en Mantenimiento
     run(ui, 3)
     assert "perf" in {w.key for w in ui.widgets}
+    ui.adv_open = False
+    run(ui, 3)
+    assert "perf" not in {w.key for w in ui.widgets}
+    ui.set_page = None
     ui.go_tab("home")
 
 

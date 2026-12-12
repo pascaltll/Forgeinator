@@ -104,6 +104,7 @@ class SettingsMixin:
             return top, x0, colw
         act_row.block = block
 
+        cats = [c for c in self.SET_CATS if c[0] != "build" or self.adv_open]      # v3.39: «Compilar» solo con opciones avanzadas
         rows = {"look": self._set_look, "play": self._set_play, "files": self._set_files, "catalog": self._set_catalog,
                 "github": self._set_github, "build": self._set_build, "maint": self._set_maint}
         if page in rows:                       # una categoría
@@ -116,15 +117,10 @@ class SettingsMixin:
             return
         if self.upd_ready:
             act_row("upd_top", f"ACTUALIZAR HUB: HAY UNA NUEVA, {self.upd_ready['ver']} · TOCAR PARA INSTALAR", self.update_hub, desc=f"Tienes la {config.VERSION}")
-        if self.adv_open:                      # todos los ajustes seguidos (lo de siempre, agrupado)
-            act_row("adv", "TODOS LOS AJUSTES: lista completa abierta  (tocar para volver a las categorías)", self.toggle_adv)
-            for k, t, _ in self.SET_CATS:
-                section(t)
-                rows[k](act_row, section, num_row)
-        else:
-            for k, t, d in self.SET_CATS:
-                act_row("cat:" + k, t, lambda k=k: self.settings_open(k), desc=d)
-            act_row("adv", "TODOS LOS AJUSTES (lista completa)", self.toggle_adv, desc="Todo en una sola lista, por si no encuentras algo")
+        for k, t, d in cats:
+            act_row("cat:" + k, t, lambda k=k: self.settings_open(k), desc=d)
+        act_row("adv", "OPCIONES AVANZADAS: " + ("SÍ" if self.adv_open else "NO"), self.toggle_adv,
+                desc="Muestra pruebas, registros, cookies, token, navegador de Hub, compilar y herramientas de port. Las normales no cambian")
         y += self.n(10)
         info = [("Versión de Hub", config.VERSION + self._last_update_txt())] + ([("Canal", self.memo("chan_txt", self.channel_txt, 2.0)),
                 ("Ajustes de este canal", str(config.CONF)), ("Registros de este canal", str(config.STATE))] if self.adv_open and config.CHANNEL else []) + ([("Descargas", self.cfg["downloads_dir"]), ("Biblioteca", self.cfg["library_dir"]), ("Carpetas vigiladas", ", ".join(self.cfg["watch_dirs"])),
@@ -163,12 +159,13 @@ class SettingsMixin:
         act_row("a11y_lt", "TEXTO GRANDE: " + yn("large_text"), lambda: self.toggle_a11y("large_text"),
                 desc="Toda la letra un 20 % más grande (en todos los temas)")
         act_row("sfx", "SONIDOS DE LA INTERFAZ: " + ("SÍ" if self.sfx.enabled else "NO"), self.toggle_sfx, desc="Clics al moverte y al elegir")
-        act_row("sfxv", f"VOLUMEN DE LOS SONIDOS: {round(self.sfx.volume * 100)}%", self.cycle_sfx_volume)
+        act_row("sfxv", f"VOLUMEN DE LOS SONIDOS: {round(self.sfx.volume * 100)}%", self.cycle_sfx_volume, desc="Cada toque sube un escalón: 25, 50, 75, 100 %")
         act_row("hap", "VIBRACIÓN AL MANTENER PULSADO UN JUEGO: " + ("SÍ" if self.cfg.get("haptics", True) else "NO"), self.toggle_haptics,
                 desc="Mantén el dedo sobre un juego de Inicio: sale su menú (el mando vibra si puede)")
         act_row("kbd", "TECLADO: " + {"auto": "AUTOMÁTICO (Steam en Big Picture)", "steam": "STEAM", "hub": "DE HUB"}.get(self.cfg.get("keyboard", "auto"), "AUTOMÁTICO"),
                 self.toggle_keyboard, desc="Qué teclado sale cuando hay que escribir")
-        act_row("stick", "STICK IZQUIERDO PARA NAVEGAR: " + ("SÍ" if self.cfg.get("stick_nav", True) else "NO (solo cruceta)"), self.toggle_stick)
+        act_row("stick", "STICK IZQUIERDO PARA NAVEGAR: " + ("SÍ" if self.cfg.get("stick_nav", True) else "NO (solo cruceta)"), self.toggle_stick,
+                desc="Con NO, el stick no mueve la selección: solo la cruceta")
 
     def _theme_grid(self, act_row, cur, pos):
         """Temas a la vista (una miniatura por tema), y debajo las paletas y los fondos del tema elegido; un toque lo aplica."""
@@ -344,8 +341,9 @@ class SettingsMixin:
     def _set_github(self, act_row, section, num_row):
         section("Actualizaciones (cada consulta gasta cuota de GitHub)")
         st = ghstats.S
-        act_row("gh_use", f"CONSULTAS DE ESTA SESIÓN: {st['calls']}", self.gh_check,
-                desc=f"{st['notmod']} sin cambios (gratis) · {st['errors']} con error · tocar para ver tu cuota y los detalles")
+        if self.adv_open:
+            act_row("gh_use", f"CONSULTAS DE ESTA SESIÓN: {st['calls']}", self.gh_check,
+                    desc=f"{st['notmod']} sin cambios (gratis) · {st['errors']} con error · tocar para ver tu cuota y los detalles")
         act_row("chk", "COMPROBAR AHORA LAS ACTUALIZACIONES DE TUS JUEGOS", self.check_all, desc="Una consulta por juego instalado (con caché de 6 h y ETag casi siempre gratis)")
         act_row("upd_all", "ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA", self.update_all, desc="Instala por encima, de una vez, lo que ya sabes que tiene actualización (no toca lo congelado ni tus partidas)")
         act_row("chk_start", "COMPROBAR AL ARRANCAR HUB: " + ("SÍ" if self.cfg.get("check_on_start", False) else "NO"), lambda: self.toggle_cfg("check_on_start", False, "Comprobar al arrancar"),
@@ -357,23 +355,25 @@ class SettingsMixin:
         section("Sesión")
         act_row("gh_login", "SESIÓN DE GITHUB: " + (f"iniciada como {self.gh_login or '…'}" if auth.token() else "INICIAR (código en pantalla)"), self.gh_login_flow,
                 desc="Con sesión, 5000 consultas por hora en vez de 60")
-        act_row("gh_tok", "PEGAR TOKEN DE ACCESO DE GITHUB", self.gh_paste_token)
-        act_row("gh_test", "COMPROBAR SESIÓN Y LÍMITES", self.gh_check, desc="Cuántas consultas te quedan y cuántas ha hecho Hub")
-        act_row("gh_cookies", "COOKIES DE GITHUB: " + ("guardadas" + (f" ({ghcookies.user()})" if ghcookies.user() else "") if ghcookies.saved() else "sin importar"),
-                self.gh_cookies_import, desc="El .json de Cookie-Editor, para entrar ya con sesión en el navegador")
-        act_row("gh_web", "ABRIR GITHUB CON TU SESIÓN", self.gh_web_login, desc="Entra en el navegador con las cookies guardadas (o impórtalas)")
-        act_row("gh_open", "ABRIR UN PROYECTO DE GITHUB", lambda: self.osk("Proyecto de GitHub (owner/repo o URL)", self.open_repo_web, "", "ej.: HarbourMasters/Shipwright"),
-                desc="Pega owner/repo o una URL; se abre en el navegador elegido")
-        if ghcookies.saved():
-            act_row("gh_cookies_del", "BORRAR COOKIES GUARDADAS", self.gh_cookies_forget, "danger")
+        if self.adv_open:
+            act_row("gh_tok", "PEGAR TOKEN DE ACCESO DE GITHUB", self.gh_paste_token)
+            act_row("gh_test", "COMPROBAR SESIÓN Y LÍMITES", self.gh_check, desc="Cuántas consultas te quedan y cuántas ha hecho Hub")
+            act_row("gh_cookies", "COOKIES DE GITHUB: " + ("guardadas" + (f" ({ghcookies.user()})" if ghcookies.user() else "") if ghcookies.saved() else "sin importar"),
+                    self.gh_cookies_import, desc="El .json de Cookie-Editor, para entrar ya con sesión en el navegador")
+            act_row("gh_web", "ABRIR GITHUB CON TU SESIÓN", self.gh_web_login, desc="Entra en el navegador con las cookies guardadas (o impórtalas)")
+            act_row("gh_open", "ABRIR UN PROYECTO DE GITHUB", lambda: self.osk("Proyecto de GitHub (owner/repo o URL)", self.open_repo_web, "", "ej.: HarbourMasters/Shipwright"),
+                    desc="Pega owner/repo o una URL; se abre en el navegador elegido")
+            if ghcookies.saved():
+                act_row("gh_cookies_del", "BORRAR COOKIES GUARDADAS", self.gh_cookies_forget, "danger")
         if self.memo("gh_stored", auth.stored):
             act_row("gh_out", "CERRAR SESIÓN DE GITHUB", self.gh_logout, "danger", desc="Borra las credenciales guardadas en este equipo")
         section("Navegador")
         act_row("browser", "NAVEGADOR: " + self.cfg.get("browser", "auto").upper()[:60], self.browser_menu, desc="Con cuál se abren las páginas de los proyectos")
-        act_row("hbinst", "NAVEGADOR DE HUB: " + ("INSTALADO" if self._hb_ok else "INSTALAR (~150 MB)"), lambda: self.install_hub_browser(ask=True))
-        act_row("hblvl", "COMPATIBILIDAD GRÁFICA DEL NAVEGADOR: " + hubbrowser.LEVELS[min(int(self.cfg.get("browser_level", 0)), 2)][0], self.toggle_hblevel,
-                desc="Bájala si el navegador se queda en negro o se cuelga")
-        act_row("bzoom", f"ZOOM DEL NAVEGADOR: {UI.zoom}", self.toggle_zoom)
+        if self.adv_open:
+            act_row("hbinst", "NAVEGADOR DE HUB: " + ("INSTALADO" if self._hb_ok else "INSTALAR (~150 MB)"), lambda: self.install_hub_browser(ask=True))
+            act_row("hblvl", "COMPATIBILIDAD GRÁFICA DEL NAVEGADOR: " + hubbrowser.LEVELS[min(int(self.cfg.get("browser_level", 0)), 2)][0], self.toggle_hblevel,
+                    desc="Bájala si el navegador se queda en negro o se cuelga")
+            act_row("bzoom", f"ZOOM DEL NAVEGADOR: {UI.zoom}", self.toggle_zoom, desc="Tamaño de las páginas en el navegador de Hub")
 
     def _set_build(self, act_row, section, num_row):
         act_row("cont", f"CONTENEDOR DE COMPILACIÓN: {self.cfg.get('build_container', 'fedora') or '(sistema)'}", self.set_container,
@@ -381,7 +381,7 @@ class SettingsMixin:
         act_row("blog", "COMPILACIONES REGISTRADAS: " + self.memo("blog", buildlog.summary, 5.0), self.show_buildlog)
 
     def _set_maint(self, act_row, section, num_row):
-        if config.CHANNEL:                     # v3.15: estable y dev conviviendo
+        if config.CHANNEL and self.adv_open:   # v3.15: estable y dev conviviendo (v3.39: avanzada)
             act_row("chan", "CANAL: " + self.memo("chan_txt", self.channel_txt, 2.0), self.switch_channel,
                     desc="Solo la copia activa ajusta los atajos de Steam y la apariencia del QAM. Biblioteca común; ajustes separados")
         if config.CHANNEL == "stable":
@@ -394,14 +394,17 @@ class SettingsMixin:
         ops = self.trash_ops()
         act_row("trash_r", "RESTAURAR LO ÚLTIMO BORRADO: " + (ops[-1]["label"] if ops else "nada que restaurar"), self.trash_restore_last)
         act_row("trash_e", f"VACIAR LA PAPELERA: {len(ops)} borrados" if ops else "VACIAR LA PAPELERA: vacía", self.trash_empty_ask, "danger")
-        section("Pruebas y diagnóstico")
-        act_row("tests_run", "EJECUTAR PRUEBAS DE HUB" + ("  · trabajando…" if any(b.state in ("queued", "running") and getattr(b, "label", "") == "PRUEBAS" for b in self.builds) else ""),
-                self.run_tests, desc="Tarda unos minutos; el resultado sale en DESCARGAS")
-        act_row("tests_last", "ÚLTIMO RESULTADO: " + self._tests_last_txt(), self.show_tests_report)
+        section("Diagnóstico")
+        if self.adv_open:
+            act_row("tests_run", "EJECUTAR PRUEBAS DE HUB" + ("  · trabajando…" if any(b.state in ("queued", "running") and getattr(b, "label", "") == "PRUEBAS" for b in self.builds) else ""),
+                    self.run_tests, desc="Tarda unos minutos; el resultado sale en DESCARGAS")
+            act_row("tests_last", "ÚLTIMO RESULTADO: " + self._tests_last_txt(), self.show_tests_report)
         act_row("doctor", "DOCTOR", self.run_doctor, desc="Comprueba pantalla, disco, launcher, red y duplicados")
-        act_row("launchlogs", f"REGISTROS DE ARRANQUE: {self.memo('launchlogs', lambda: len(launchlog.reports()), 5.0)} guardados", self.send_launchlogs,
+        if self.adv_open:
+            act_row("launchlogs", f"REGISTROS DE ARRANQUE: {self.memo('launchlogs', lambda: len(launchlog.reports()), 5.0)} guardados", self.send_launchlogs,
                 desc="Junta los arranques fallidos en un archivo para enviármelo")
         act_row("report", "INFORME DE ERROR O SUGERENCIA: " + self._report_txt(), self.report_menu,
                 desc="Vista previa con tokens, cookies y tu usuario tapados; se guarda como zip o se abre como issue de GitHub")
-        act_row("showlog", "VER REGISTRO DE HUB", self.show_hublog, desc="hub.log: errores, coincidencias y mando")
-        act_row("perf", "REGISTRAR RENDIMIENTO: " + ("SÍ" if self.perf.on else "NO"), self.toggle_perf, desc="Anota en hub.log los fotogramas lentos")
+        if self.adv_open:
+            act_row("showlog", "VER REGISTRO DE HUB", self.show_hublog, desc="hub.log: errores, coincidencias y mando")
+            act_row("perf", "REGISTRAR RENDIMIENTO: " + ("SÍ" if self.perf.on else "NO"), self.toggle_perf, desc="Anota en hub.log los fotogramas lentos")

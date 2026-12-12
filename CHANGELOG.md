@@ -1622,3 +1622,9 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## v3.38 · Actualizar todo
 - **Inicio → «Actualizar todo (N)»** (antes «Actualizaciones», que solo buscaba) y **Ajustes → «ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA»**: lista los juegos con versión posterior, pide confirmar y los manda a DESCARGAS para instalarse por encima, uno tras otro, sin preguntar «limpia o por encima» en cada uno. Se saltan los congelados, los que ya se descargan y los que se actualizaron solos. Sin nada pendiente, busca versiones nuevas como antes.
 - Sin confirmar en la Ally.
+
+## v3.39 · Ajustes más simples (fase 1 del análisis, `docs/ANALISIS-OPCIONES.md`)
+- **«Opciones avanzadas: SÍ/NO»** sustituye a «Todos los ajustes (lista completa)». Las categorías son siempre las mismas; con el interruptor en SÍ aparecen además, dentro de cada una, las herramientas de depuración: consultas de la sesión, token, cookies y comprobar límites de GitHub, navegador de Hub (instalar, compatibilidad, zoom), cambiar de canal, pruebas de Hub y su resultado, registros de arranque, registro de Hub, rendimiento, la categoría **Compilar**, y en la ficha el panel «Portar a Linux con IA», el registro de Proton y «Preparar contenedor».
+- **La ficha ya no repite dos ajustes globales** («Consultar GitHub al abrir» y «El launcher comprueba al jugar»): parecían de ese juego y eran de todos; siguen en Ajustes → GitHub y actualizaciones.
+- Descripciones que faltaban: volumen de sonidos, stick izquierdo, zoom del navegador.
+- Pruebas ajustadas a esta regla (`test_v200`: las avanzadas solo salen con el interruptor). Sin confirmar a ojo en la Ally.
