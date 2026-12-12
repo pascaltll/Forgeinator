@@ -347,6 +347,7 @@ class SettingsMixin:
         act_row("gh_use", f"CONSULTAS DE ESTA SESIÓN: {st['calls']}", self.gh_check,
                 desc=f"{st['notmod']} sin cambios (gratis) · {st['errors']} con error · tocar para ver tu cuota y los detalles")
         act_row("chk", "COMPROBAR AHORA LAS ACTUALIZACIONES DE TUS JUEGOS", self.check_all, desc="Una consulta por juego instalado (con caché de 6 h y ETag casi siempre gratis)")
+        act_row("upd_all", "ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA", self.update_all, desc="Instala por encima, de una vez, lo que ya sabes que tiene actualización (no toca lo congelado ni tus partidas)")
         act_row("chk_start", "COMPROBAR AL ARRANCAR HUB: " + ("SÍ" if self.cfg.get("check_on_start", False) else "NO"), lambda: self.toggle_cfg("check_on_start", False, "Comprobar al arrancar"),
                 desc="Busca versiones nuevas de lo instalado unos segundos después de abrir Hub (usa consultas de GitHub)")
         act_row("fetch_open", "CONSULTAR GITHUB AL ABRIR UNA FICHA: " + ("SÍ" if self.cfg.get("fetch_on_open", True) else "NO"), lambda: self.toggle_cfg("fetch_on_open", True, "Consultar al abrir una ficha"),

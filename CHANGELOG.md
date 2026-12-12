@@ -1618,3 +1618,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **ACTUALIZAR solo si la etiqueta es posterior** (compara los números: `v0.1.40.0-R4.6` > `v0.1.39.6-R1.17`); en Inicio, ficha y menú.
 - Instalar por encima un juego que se actualizó solo avisa de que puede volver a una versión anterior.
 - Sin confirmar en la Ally (probado con la carpeta real de BT4: detecta la release bajada y sin aplicar).
+
+## v3.38 · Actualizar todo
+- **Inicio → «Actualizar todo (N)»** (antes «Actualizaciones», que solo buscaba) y **Ajustes → «ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA»**: lista los juegos con versión posterior, pide confirmar y los manda a DESCARGAS para instalarse por encima, uno tras otro, sin preguntar «limpia o por encima» en cada uno. Se saltan los congelados, los que ya se descargan y los que se actualizaron solos. Sin nada pendiente, busca versiones nuevas como antes.
+- Sin confirmar en la Ally.

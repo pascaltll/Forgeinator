@@ -212,7 +212,8 @@ class HomeMixin:
         tw = (self.W - 2 * pad - 3 * gap) // 4
         self.tile("go_steam", (pad + 3 * (tw + gap), y, tw, self.n(130)), "Añadir a Steam", "Iconos y arte de tus juegos", lambda: self.go_tab("steam"), None, big=24)
         self.tile("go_lib", (pad, y, tw, self.n(130)), "Mi biblioteca", "Tus ROMs y sus ports", lambda: self.go_tab("library"), None, big=26)
-        self.tile("go_upd", (pad + tw + gap, y, tw, self.n(130)), "Actualizaciones" + (f" ({upd_n})" if upd_n else ""), "Buscar versiones nuevas", self.check_all, None, big=26)
+        self.tile("go_upd", (pad + tw + gap, y, tw, self.n(130)), ("Actualizar todo" + f" ({upd_n})") if upd_n else "Actualizaciones", "Instalar las nuevas a la vez" if upd_n else "Buscar versiones nuevas",
+                  self.update_all, None, big=26)
         self.tile("go_dl", (pad + 2 * (tw + gap), y, tw, self.n(130)), "Descargas" + (f" ({n_act})" if n_act else ""), "Progreso y archivos recibidos", lambda: self.go_tab("downloads"), None, big=26)
         y += self.n(130) + gap
         self.end()

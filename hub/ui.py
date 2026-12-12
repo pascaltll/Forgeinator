@@ -1708,6 +1708,38 @@ class UI(*_PARTS):
             self.toast(stop or f"Comprobación terminada: {n} repos instalados · {ghstats.S['notmod']} sin cambios")
         threading.Thread(target=job, daemon=True).start()
 
+    def pendientes(self) -> list:
+        """v3.38: juegos instalados con una versión posterior ya conocida, sin los congelados ni los que se actualizaron solos ni los que ya se descargan."""
+        out = []
+        for e, i, upd, rel in self._home_installed():
+            if not upd or self.frozen(e) or not ((rel or {}).get("assets") or (rel or {}).get("win_assets")):
+                continue
+            if any(d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused") for d in self.mgr.list()):
+                continue
+            out.append((e, i, rel))
+        return out
+
+    def update_all(self):
+        """v3.38: ACTUALIZAR TODO. Instala por encima (sin tocar partidas ni ajustes; lo reemplazado queda en .hub-replaced/) todo lo que tenga
+        una versión nueva, salvo lo congelado. Las descargas van a la cola de DESCARGAS y se instalan solas."""
+        todo = self.pendientes()
+        if not todo:
+            self.toast("Todo está al día (o congelado). Busco versiones nuevas…")
+            self.check_all()
+            return
+        lista = "\n".join(f"• {e['name']}: {i['version']} → {rel['tag']}" for e, i, rel in todo[:12]) + (f"\n…y {len(todo) - 12} más" if len(todo) > 12 else "")
+
+        def go():
+            n = 0
+            for e, _i, _rel in todo:
+                try:
+                    self.do_install(e, False)
+                    n += 1
+                except Exception as ex:  # noqa: BLE001
+                    print(f"[actualizar todo] {e['id']}: {ex}", file=sys.stderr, flush=True)
+            self.toast(f"Actualizando {n} juego(s): mira DESCARGAS")
+        self.confirm(f"Actualizar {len(todo)} juego(s)", lista + "\n\nSe instala por encima: tus partidas y ajustes no se tocan. Los congelados se saltan.", go)
+
     def open_detail(self, e):
         """v2.64: primero lo guardado en disco (0 llamadas). Se consulta GitHub solo si no hay nada guardado, o si hay datos y «consultar al abrir» está en SÍ
         (con la caché de 6 h y el ETag eso casi nunca gasta cuota)."""
