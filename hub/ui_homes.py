@@ -6,6 +6,23 @@ import math
 import re
 
 
+def short_title(name) -> str:
+    """«Crash Team Racing (PS1) — Native beta 7.1» → «Crash Team Racing»."""
+    return re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", str(name)).split(" — ")[0].strip() or str(name)
+
+
+def variant_of(e, base) -> str:
+    """Lo que distingue esta instalación: lo que va tras «—» o «:», el resto del nombre del proyecto o, si no, la consola."""
+    n = str(e.get("name") or "")
+    for sep in (" — ", ": "):
+        if sep in n:
+            return n.split(sep, 1)[1].strip()
+    rest = short_title(n)
+    if rest.lower().startswith(base.lower()):
+        rest = rest[len(base):].strip(" -:")
+    return rest if rest and rest.lower() != base.lower() else str(e.get("platform") or "")
+
+
 class HomeLayoutsMixin:
     # ── utilidades comunes ───────────────────────────────────
     def _hl_grad(self, e, size):
@@ -77,6 +94,14 @@ class HomeLayoutsMixin:
         """Nombre del juego (diccionario) y no el del proyecto: «The Legend of Zelda: Ocarina of Time» en vez de «Ship of Harkinian»."""
         return gamedict.game_name(e) or e["name"]
 
+    def _hl_labels(self, inst) -> dict:
+        """{id: (nombre, versión)}. La versión solo cuando hay dos o más instalados del mismo juego (v3.50)."""
+        pairs = [(e, short_title(self._hl_title(e))) for e, *_ in inst]
+        seen = {}
+        for _e, base in pairs:
+            seen[base.lower()] = seen.get(base.lower(), 0) + 1
+        return {e["id"]: (base, variant_of(e, base)) if seen[base.lower()] > 1 else (self._hl_title(e), "") for e, base in pairs}
+
     @staticmethod
     def _hl_plat(e):
         t = (esde.system_for(e.get("platform") or "") or (e.get("platform") or "")).upper()
@@ -127,6 +152,7 @@ class HomeLayoutsMixin:
         cw = (self.W - 2 * pad - (cols - 1) * gap) // cols
         ch, lh = int(cw * 1.45), self.n(70)
         rad = int(12 * RADK * self.k)
+        labels = self._hl_labels(inst)
         for k, (e, i, upd, rel) in enumerate(inst):
             r, foc = self._hl_reg(e, upd, (pad + (k % cols) * (cw + gap), y + (k // cols) * (ch + lh + gap), cw, ch))
             if self.offscreen(r):
@@ -136,7 +162,12 @@ class HomeLayoutsMixin:
                 self.rr(r, LINE, 12 * RADK, max(1, self.n(2)))
             self._hl_mark(r, upd, 11)
             self._hl_focus(r, foc, 14)
-            self.para(self._hl_title(e), r.x + self.n(2), r.bottom + self.n(8), 19, r.w, TXT, True, 2)
+            name, ver = labels[e["id"]]
+            if ver:
+                self.para(name, r.x + self.n(2), r.bottom + self.n(8), 19, r.w, TXT, True, 1)
+                self.text(ver, r.x + self.n(2), r.bottom + self.n(44), 16, DIM, maxw=r.w)
+            else:
+                self.para(name, r.x + self.n(2), r.bottom + self.n(8), 19, r.w, TXT, True, 2)
         rows = -(-len(inst) // cols)
         if shelf:
             for rw in range(rows):

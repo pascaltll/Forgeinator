@@ -15,6 +15,14 @@ def plain_error(err) -> str:
     return (str(err or "Error").splitlines() or ["Error"])[0][:80]
 
 
+def download_hints(actions, finished) -> list:
+    """Pie de Descargas (v3.50). `actions`: [(etiqueta, fn)] de la tarjeta elegida; la de cancelar/quitar va con X, la otra con A."""
+    out = [("X" if lab in ("QUITAR", "CANCELAR") else "A", lab.capitalize()) for lab, _fn in actions]
+    if finished:
+        out.append(("Y", "Limpiar terminadas"))
+    return out + [("LB/RB", "Pestañas")]
+
+
 class DownloadsMixin:
     @staticmethod
     def dl_ring_colors(bg):

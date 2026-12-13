@@ -20,7 +20,7 @@ class ExploreMixin:
         plats = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
         cols = 3 if self.W < self.n(2000) else 4
         cw = (self.W - 2 * pad - (cols - 1) * gap) // cols
-        ch = self.n(178)      # v3.50: el logo va debajo del texto, no encima
+        ch = self.n(150)
 
         def go(f):
             self.filter, self.query, self.explore, self.focus, self.reveal = f, "", "list", None, True
@@ -34,7 +34,7 @@ class ExploreMixin:
             self.button(f"chip:{f}", (cx, y, w, self.n(72)), lab, lambda f=f: go(f), "normal", 19, pill=True, enabled=n > 0)
             cx += w + self.n(12)
         y += self.n(96) if cx > pad else 0
-        items = [(p, f"{n} juego{'s' if n != 1 else ''}" + (f" · {ins[p]} instalado{'s' if ins[p] != 1 else ''}" if ins[p] else ""), p) for p, n in plats]
+        items = [(p, f"{n} juego{'s' if n != 1 else ''}", p) for p, n in plats]      # v3.50: los instalados ya tienen su botón arriba
         items.insert(0, ("Todos los juegos", f"{len(self.entries) - n_solo} en el catálogo", "Todos"))
         if n_solo:
             items.append(("Solo código", f"{n_solo} sin release: hay que compilarlos", "Solo código"))

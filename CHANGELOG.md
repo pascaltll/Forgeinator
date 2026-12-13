@@ -1675,3 +1675,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## 3.50
 - Explorar: los logos de consola ya no tapan el texto.
 - Descargas: los fallos van aparte y en palabras normales; sin descargas en marcha no se muestran contadores a cero.
+- Descargas: el pie solo ofrece lo que se puede hacer con la tarjeta elegida.
+- Explorar: cada consola muestra solo su total.
+- Inicio: cuando hay varias versiones de un juego, debajo se indica cuál es cada una.

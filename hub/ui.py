@@ -26,7 +26,8 @@ from . import directplay
 from . import telon
 from . import estado
 from . import fondo
-from .ui_downloads import plain_error
+from .ui_downloads import download_hints, plain_error
+from .ui_homes import short_title, variant_of
 from . import channel as chan
 from . import qamlink
 from . import remote
@@ -6107,7 +6108,8 @@ class UI(*_PARTS):
             hints = [("A", "Elegir"), ("B", "Atrás"), ("X", "Abrir en el navegador"), ("Y", "Escribir nombre")]
         elif self.tab == "downloads":
             self.draw_downloads(body)
-            hints = [("A", "Pausar / reanudar"), ("X", "Cancelar / quitar"), ("Y", "Limpiar terminadas"), ("LB/RB", "Pestañas")]
+            hints = download_hints(self.__dict__.get("_lp_actions", {}).get(self.focus) or [],
+                                   any(d.state in ("done", "cancelled") for d in self.mgr.list() + self.cjobs.list()))
         else:
             self.draw_settings(body)
             hints = [("A", "Elegir"), ("◀ ▶", "Ajustar"), ("LB/RB", "Pestañas")]
