@@ -1683,3 +1683,4 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Hercules Recompiled: se anota que solo admite los discos PAL (SCES-00891 a 00895).
 - Si el disco enlazado es de otra versión que la que pide el port, avisa antes de lanzar.
 - Juegos de Linux: cuando piden el disco, se les contesta con el que enlazaste; el explorador solo sale si no lo aceptan.
+- Un disco CloneCD (.ccd) o .cue sin su archivo de datos se avisa antes de lanzar; cambiar de formato ya no deja enlaces con el nombre equivocado.

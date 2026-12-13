@@ -1787,9 +1787,14 @@ class UI(*_PARTS):
         req = e.get("requires") or {}
         try:
             link = library.link_get(e["id"])
+            part = library.missing_part(link) if link else ""
             found = library.wrong_disc(link, req) if link else ""
         except OSError:
             return False
+        if part:
+            print(f"[jugar] «{e['id']}»: a {Path(link).name} le falta {part}", file=sys.stderr, flush=True)
+            self.toast(f"El disco está incompleto: falta «{part}» junto a «{Path(link).name}»")
+            return True
         if not found or e["id"] in self.__dict__.get("_disc_ok", set()):
             return False
 

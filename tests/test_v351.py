@@ -38,3 +38,17 @@ def test_el_selector_contesta_solo_con_el_disco(tmp_path):
     assert z.choose(["--file-selection", "--save"], str(cue)) == ""
     assert z.choose(["--file-selection", "--file-filter=Mods | *.zip"], str(cue)) == ""
     assert z.choose(["--version"], str(cue)) == ""
+
+
+def test_disco_incompleto(tmp_path):
+    ccd = tmp_path / "IMAGE.ccd"
+    ccd.write_text("[CloneCD]")
+    assert library.missing_part(ccd) == "IMAGE.img"
+    (tmp_path / "IMAGE.img").write_text("x")
+    assert library.missing_part(ccd) == ""
+    cue = tmp_path / "a.cue"
+    cue.write_text('FILE "a.bin" BINARY\n')
+    assert library.missing_part(cue) == "a.bin"
+    (tmp_path / "game").mkdir()
+    (tmp_path / "game" / "a.bin").symlink_to(tmp_path / "viejo.bin")
+    assert library.relink(tmp_path / "game", tmp_path / "viejo.bin", ccd) == 0

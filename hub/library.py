@@ -63,6 +63,23 @@ def scan_serial(path, serials, window=4 << 20):
     return None
 
 
+def missing_part(path) -> str:
+    """v3.51: el archivo de datos que le falta a un índice de disco («IMAGE.ccd» sin «IMAGE.img», .cue sin su .bin); "" si está entero."""
+    p = Path(path)
+    try:
+        real = p.resolve()
+        if p.suffix.lower() == ".ccd":
+            want = [real.with_suffix(".img").name]
+        elif p.suffix.lower() == ".cue":
+            want = re.findall(r'FILE\s+"([^"]+)"', real.read_text(errors="ignore"))
+        else:
+            return ""
+        have = {x.name.lower() for x in real.parent.iterdir()}
+    except OSError:
+        return ""
+    return next((w for w in want if Path(w).name.lower() not in have), "")
+
+
 def wrong_disc(path, req: dict, window=4 << 20) -> str:
     """El serial del disco de PlayStation si SEGURO no es ninguno de los que pide el port; "" si sirve o no se puede saber."""
     wanted = (req or {}).get("serials") or []
@@ -72,6 +89,10 @@ def wrong_disc(path, req: dict, window=4 << 20) -> str:
     if p.suffix.lower() == ".cue":
         m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
         p = p.parent / m.group(1) if m else p
+        if not p.is_file():
+            return ""
+    if p.suffix.lower() == ".ccd":
+        p = p.resolve().with_suffix(".img")
         if not p.is_file():
             return ""
     with open(p, "rb") as fh:
@@ -317,6 +338,8 @@ def relink(install_dir, old, new) -> int:
     Devuelve cuántos reenlazó."""
     if not install_dir or not old or not new or Path(old) == Path(new):
         return 0
+    if Path(old).suffix.lower() != Path(new).suffix.lower():
+        return 0                     # v3.51: un enlace «….bin» no puede pasar a apuntar a un «….ccd»
     d = Path(install_dir)
     roots = {d}
     if d.name in ("linux", "windows"):

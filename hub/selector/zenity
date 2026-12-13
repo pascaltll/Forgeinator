@@ -20,7 +20,11 @@ def choose(args, disc):
             v = a.split("=", 1)[1] if "=" in a else (args[i + 1] if i + 1 < len(args) else "")
             pats += v.split("|", 1)[-1].split()
     pats = [p for p in pats if p not in ("*", "*.*")] 
-    options = [os.path.splitext(disc)[0] + ".cue", disc] if disc.lower().endswith(".bin") else [disc]
+    base, ext = os.path.splitext(disc)
+    options = [base + ".cue", disc] if ext.lower() == ".bin" else [disc]
+    if ext.lower() == ".ccd":                    # CloneCD: los datos van en el .img de al lado
+        real = os.path.splitext(os.path.realpath(disc))[0]
+        options = [real + ".cue", real + ".img", disc]
     for c in options:
         if os.path.isfile(c) and (not pats or any(fnmatch.fnmatch(os.path.basename(c).lower(), p.lower()) for p in pats)):
             return c
