@@ -24,6 +24,15 @@ def test_verifica_lo_enlazado_sin_degradar(tmp_path, monkeypatch):
     assert n == 1 and estado.file_state("a", str(rom))[0] == "verificado" and estado.file_state("b", str(rom))[0] == "aceptado"
 
 
+def test_nombre_del_juego_y_no_del_proyecto(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    e = {"id": "hercules-recompiled", "name": "Hercules Recompiled"}
+    assert fondo.titles(e, "Hercules")[0] == "Disney's Hercules: Action Game"
+    fondo.remember(e["id"], "Otro nombre")
+    assert fondo.titles(e, "Hercules")[0] == "Otro nombre"
+    assert fondo.pick([{"name": "FIFA Street", "id": 1, "date": 1108000000}, {"name": "FIFA Street", "id": 2, "date": 1331600000}], "FIFA Street", 2012)["id"] == 2
+
+
 def test_arte_solo_del_juego_exacto(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA", tmp_path)
     assert fondo.pick([{"name": "God of War III"}], "God of War") is None

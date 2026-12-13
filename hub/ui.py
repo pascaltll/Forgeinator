@@ -2758,8 +2758,8 @@ class UI(*_PARTS):
                         continue
                     pause()
                     d = Path(i["dir"]) / "art"
-                    title = gamedict.game_name(e) or self.search_name(e)
-                    if fondo.fill_art(e["id"], title, d, fondo.missing_art(d, grids, sc["appid"])):
+                    year = (gamedict.info(e) or {}).get("art_year", 0)
+                    if fondo.fill_art(e["id"], fondo.titles(e, self.search_name(e)), d, fondo.missing_art(d, grids, sc["appid"]), year=year):
                         got.append(i["launcher_id"])
                 q.append(lambda: self._repaso_done(checked, got))
             except Exception as ex:  # noqa: BLE001 — el repaso nunca tumba la interfaz
@@ -3194,6 +3194,8 @@ class UI(*_PARTS):
     def art_game(self, g):
         a = self.art
         a["gid"], a["gname"], a["step"] = g["id"], g["name"], "kind"
+        if a.get("src") == "sgdb":
+            fondo.remember(a["e"]["id"], g["name"])
         self.focus, self.reveal = None, True
         self.art_kind(a["kind"])
 

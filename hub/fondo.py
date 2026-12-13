@@ -55,11 +55,31 @@ def clean_title(title: str) -> str:
     return t or str(title)
 
 
-def pick(results, title):
+def titles(e, fallback) -> list:
+    """Nombres con los que buscar el arte, del más fiable al menos: el que se eligió a mano, el del diccionario y, al final, el del proyecto."""
+    it = gamedict.info(e) or {}
+    out = [estado.get(e["id"]).get("art_name"), it.get("art"), it.get("game"), e.get("group"), fallback]
+    seen, res = set(), []
+    for t in out:
+        t = clean_title(t) if t else ""
+        if t and _norm(t) not in seen:
+            seen.add(_norm(t))
+            res.append(t)
+    return res
+
+
+def remember(eid, name):
+    """Lo elegido en la búsqueda manual vale para los siguientes repasos."""
+    estado._update(eid, lambda r: (r.__setitem__("art_name", str(name)), r.pop("art_tried", None)))
+
+
+def pick(results, title, year=0):
     """El resultado que es exactamente ese juego, o None (mejor sin carátula que con la de otro). Con varios del mismo nombre, el más
     antiguo: un port es de un juego viejo (Most Wanted de 2005, no el de 2012)."""
     want = _norm(title)
     same = [r for r in results if want and _norm(r.get("name", "")) == want]
+    if year:
+        same = [r for r in same if time.gmtime(r.get("date") or 0).tm_year == year] or same
     return min(same, key=lambda r: r.get("date") or float("inf")) if same else None
 
 
@@ -86,16 +106,23 @@ def missing_art(art_dir: Path, grids, appid) -> list:
     return [k for k in ART_KINDS if not steamart._hub_file(art_dir, k) and not steamart.steam_file(grids, appid, k)]
 
 
-def fill_art(eid, title, art_dir: Path, kinds, api=sgdb) -> list:
-    """Baja de SteamGridDB lo que falta. Devuelve las clases que quedaron puestas."""
+def fill_art(eid, title, art_dir: Path, kinds, api=sgdb, year=0) -> list:
+    """`title`: un nombre o varios (se prueban en orden)."""
+    # Baja de SteamGridDB lo que falta y devuelve las clases que quedaron puestas.
+    names = [title] if isinstance(title, str) else list(title)
     rec = estado.get(eid).get("art_tried") or 0
-    if not kinds or time.time() - rec < ART_RETRY or not api.key():
+    asked = "|".join(names)
+    if not kinds or (time.time() - rec < ART_RETRY and estado.get(eid).get("art_asked") == asked) or not api.key():
         return []
-    done, title = [], clean_title(title)
+    done, game = [], None
     try:
-        game = pick(api.search(title), title)
+        for t in names:
+            t = clean_title(t)
+            game = pick(api.search(t), t, year)
+            if game:
+                break
         if not game:
-            _log(f"{eid}: sin resultado exacto para «{title}»; no pongo arte")
+            _log(f"{eid}: sin resultado exacto para {names}; no pongo arte")
         for k in kinds if game else []:
             imgs = api.images(k, game["id"], limit=1)
             if not imgs:
@@ -115,7 +142,7 @@ def fill_art(eid, title, art_dir: Path, kinds, api=sgdb) -> list:
     except Exception as ex:  # noqa: BLE001 — sin red o sin clave válida: se reintenta otro día
         _log(f"{eid}: arte: {type(ex).__name__}: {ex}")
         return done
-    estado._update(eid, lambda r: r.__setitem__("art_tried", int(time.time())))
+    estado._update(eid, lambda r: r.update(art_tried=int(time.time()), art_asked=asked))
     if done:
         _log(f"{eid}: arte descargado: {', '.join(done)}")
     return done
