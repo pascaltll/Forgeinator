@@ -1646,3 +1646,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.43
 - Si lo descargado viene en formato GOD (Xbox 360) se avisa al terminar, sin extraer gigas: no es una imagen de disco.
+
+## 3.44
+- Si el comprimido no trae un juego, se borra lo que se acaba de extraer, se conserva el comprimido y se dice dónde está.

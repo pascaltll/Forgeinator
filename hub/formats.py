@@ -136,14 +136,20 @@ def resolve(path, req, cb=None) -> dict:
     if bad:                                   # v3.43: se avisa antes de gastar gigas extrayendo
         return {"path": None, "how": "", "need": "", "note": bad}
     out = work_dir() / re.sub(r"[^\w.-]+", "_", p.stem)
+    fresh = not out.is_dir() or not any(out.iterdir())   # v3.44: solo se quita lo que se extraiga ahora
     out.mkdir(parents=True, exist_ok=True)
+
+    def nothing(why):                        # v3.44: sin juego dentro no se dejan gigas sueltos; el comprimido se conserva
+        if fresh:
+            shutil.rmtree(out, ignore_errors=True)
+        return {"path": None, "how": "", "need": "", "note": f"{why} El archivo descargado sigue en {p}"}
     try:
         if p.suffix.lower() == ".zip":
             with zipfile.ZipFile(p) as z:
                 names = [i.filename for i in z.infolist() if not i.is_dir()]
                 sel = _pick(names, want)
                 if not sel:
-                    return {"path": None, "how": "", "need": "", "note": "El zip no contiene ningún iso/bin/cue/rom reconocible."}
+                    return nothing("El zip no contiene ningún iso/bin/cue/rom reconocible.")
                 _need_space(p, 4)
                 for n in sel:
                     dest = out / Path(n).name
@@ -160,10 +166,12 @@ def resolve(path, req, cb=None) -> dict:
             argv = [t, "x", "-y", f"-o{out}", str(p)] if "bsdtar" not in t else [t, "-xf", str(p), "-C", str(out)]
             rc, txt = _run(argv)
             if rc:
-                return {"path": None, "how": "", "need": "", "note": "No pude extraer: " + txt.strip()[-200:]}
+                return nothing("No pude extraer: " + txt.strip()[-200:] + ".")
             found = [x for x in out.rglob("*") if x.is_file()]
             sel = _pick([str(x) for x in found], want)
-            return {"path": Path(sel[0]) if sel else None, "how": "extraído del archivo", "note": "" if sel else "El archivo no contiene un iso/bin/cue reconocible.", "need": ""}
+            if not sel:
+                return nothing("El archivo no contiene un iso/bin/cue reconocible.")
+            return {"path": Path(sel[0]), "how": "extraído del archivo", "note": "", "need": ""}
         if p.suffix.lower() == ".chd":
             t = tool("chdman")
             if not t:
