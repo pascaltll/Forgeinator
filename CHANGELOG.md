@@ -1686,3 +1686,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Un disco CloneCD (.ccd) o .cue sin su archivo de datos se avisa antes de lanzar; cambiar de formato ya no deja enlaces con el nombre equivocado.
 - «Buscar en mi equipo» muestra tus copias del juego y dice de cada una si sirve (serial equivocado, incompleta…).
 - Discos CloneCD: el .ccd, el .img, el .sub y el .cue se extraen y se guardan juntos.
+
+## 3.52
+- Archivo del juego en una sola pantalla: qué pide, cuál tienes (y si sirve) y «Cambiar copia».
+- Si la copia enlazada no sirve, la ficha lo dice y ofrece cambiarla.

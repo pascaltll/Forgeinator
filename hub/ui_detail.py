@@ -24,7 +24,7 @@ class DetailMixin:
         det = self.detected.get(e["id"])
         needs_file = bool(roms.req_lines(req)) or (e["platform"] or "").strip().lower() not in ("", "pc")
         file_ok = bool(mr.get("ok")) if (mr and "ok" in mr) else bool(lk) and self._exists(lk)
-        sers = (req.get("serials") or []) if isinstance(req, dict) else []
+        sers = (req.get("serials") or []) if isinstance(req, dict) and not req.get("any_serial") else []
         if len(sers) >= 2:                      # v2.66: port con VARIOS discos (God of War PSP): el paso 1 está listo cuando están todos enlazados
             dlk = library.disc_links(e["id"])
             dok = {sx: bool(dlk.get(sx) and Path(dlk[sx]).exists()) for sx in sers}
@@ -54,7 +54,8 @@ class DetailMixin:
             cards_ = bool(oi_ and oi_["cfg"]["profile"] == "gow" and osver.windows_runner(lid) == "own")
             # que ya haya abierto bien vale más que no tener el archivo enlazado (BT4 ya configurado decía «Falta tu archivo»)
             proven = bool(inf["installed"]) and self._ran_ok(history, lid)
-            want_file = needs_file and not file_ok and not proven
+            why_bad = copias.problem(lk, req) if needs_file else ""     # v3.52: enlazada pero no sirve
+            want_file = needs_file and (bool(why_bad) or (not file_ok and not proven))
             nest_ = self.layout_bad(inf) if inf["installed"] else ""
             miss = self.libs_for(lid) if inf["installed"] else []
             lrep = launchlog.latest(lid) if inf["installed"] else None
@@ -95,7 +96,9 @@ class DetailMixin:
                 msg, col_ = f"Comprobando tu archivo… {self.progress.get(e['id'], 0) * 100:.0f}%", WARN
                 main = ("choose", "Elegir mi copia", choose_file, False)
             elif want_file:
-                if mr and mr.get("ok") is False:
+                if why_bad:
+                    msg = f"Tu copia no sirve: {why_bad}"
+                elif mr and mr.get("ok") is False:
                     msg = "Ese archivo no sirve: " + Path(mr.get("path") or "?").name + (f" ({mr['how']})" if mr.get("how") else "")
                 elif det:
                     msg = "Encontrado en descargas: " + Path(det).name
@@ -105,8 +108,10 @@ class DetailMixin:
                     lines = roms.req_lines(req)
                     msg = self.roms_msg.get(e["id"]) or (lines[0].split("Nota: ", 1)[-1] if lines else "Falta el archivo de tu copia del juego")
                 col_ = WARN
-                main = ("choose", "Elegir mi copia", choose_file, True)
-                if det:
+                main = ("choose", "Cambiar copia", lambda: self.rom_search(e), True) if why_bad else ("choose", "Elegir mi copia", choose_file, True)
+                if why_bad:
+                    second = ("play", "Abrir de todos modos", lambda: self.play(e), True) if inf["installed"] else None
+                elif det:
                     main = ("usedet", "Usar el encontrado", lambda: self.check_file(e, det), True)
                     second = ("choose", "Elegir otro", choose_file, True)
                 elif inf["installed"]:
@@ -207,94 +212,64 @@ class DetailMixin:
         if tab == "versiones" and inf["installed"]:
             y = self.versions_card(e, inf, rel, x0, y, colw)       # v3.45: las versiones se gestionan aquí, no en la ficha
         if tab == "archivos":
+            # v3.52: una sola pantalla: qué pide, cuál tienes y un botón para cambiarla
             req = e.get("requires") or {}
-            lines = roms.req_lines(req) or ["Datos: Este catálogo no trae el dato exacto. Mira el README del proyecto para saber qué archivo pide."]
             kind = self.media_kind(e)
             lk = library.link_get(e["id"])
             mr = self.match_res.get(e["id"])
-            det = self.detected.get(e["id"])
             busy = bool(mr and mr.get("busy"))
-            ok = bool((mr or {}).get("ok", bool(lk))) if ((mr or lk) and not busy) else False
+            why = "" if busy else copias.problem(lk, req)
+            fst, ftxt = estado.file_state(e["id"], lk, self._ran_ok_of(e))
             pad = self.n(24)
             cw = max(self.n(200), min(self.n(300), int(colw * 0.27)))
-            chh = int(cw * 1.34)   # (se alarga abajo hasta la altura de la columna derecha)
             rx = x0 + pad + cw + self.n(30)
             rw = colw - (rx - x0) - pad
-            kw = self.n(190)
-            rows = []
-            for ln in lines:
-                k_, _, v_ = ln.partition(": ")
-                rows.append((k_, v_, self.wrap(v_, 19, max(self.n(100), rw - kw))))
-            rows_h = sum(max(1, len(r[2])) * 26 + 10 for r in rows)
+            need = self.wrap(copias.need_line(req), 20, rw)
             msg = self.roms_msg.get(e["id"])
-            # v3.12: en píxeles de pantalla (antes sin escalar: a 1920×1080 los botones de abajo pisaban «VERSIONES»)
-            right_h = self.n(30 + 52 + rows_h + 18 + 136 + 18 + (32 if msg else 0) + 86 + 86 + 30)
-            h = max(chh, right_h) + 2 * pad
-            chh = h - 2 * pad
+            nodata = not any(req.get(k) for k in ("serials", "sha1", "crc32", "md5", "formats", "note"))
+            right_h = self.n(30 + 34 + 24 + 136 + 18 + 76 + (86 if nodata and e["repo"] else 0) + (34 if msg else 0)) + len(need) * self.n(28)
+            h = max(int(cw * 1.34), right_h) + 2 * pad
             p = pygame.Rect(x0, y, colw, h)
             self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
-            # columna izquierda: carátula + insignia del tipo de medio (disco / cartucho)
-            cr = pygame.Rect(x0 + pad, self.cy(y + pad), cw, chh)
+            cr = pygame.Rect(x0 + pad, self.cy(y + pad), cw, h - 2 * pad)
             self.thumb(e, cr)
-            bc = (cr.right - self.n(20), cr.bottom - self.n(20))
-            pygame.draw.circle(self.screen, PANEL, bc, self.n(40))
-            self.draw_media_icon(bc[0], bc[1], self.n(24), kind, ok)
-            # columna derecha
             yy = y + pad
-            self.text("ARCHIVO DEL JUEGO", rx, self.cy(yy), 17, DIM, True)
+            self.text("QUÉ PIDE ESTE JUEGO", rx, self.cy(yy), 17, DIM, True)
             yy += self.n(30)
-            self.text("Lo que pide este juego", rx, self.cy(yy), 26, TXT, True, rw)
-            yy += self.n(52)
-            for k_, v_, wl in rows:
-                self.text(k_, rx, self.cy(yy) + self.n(2), 17, DIM, True, kw - self.n(12))
-                for i_, ln in enumerate(wl or [""]):
-                    self.text(ln, rx + kw, self.cy(yy) + i_ * self.n(26), 19, TXT)
-                yy += max(1, len(wl)) * self.n(26) + self.n(10)
-            yy += self.n(18)
-            # tarjeta de estado: icono grande con ✓ cuando está reconocido
+            for ln in need:
+                self.text(ln, rx, self.cy(yy), 20, TXT, False, rw)
+                yy += self.n(28)
+            yy += self.n(34)
+            self.text("TU COPIA", rx, self.cy(yy - self.n(6)), 17, DIM, True)
+            yy += self.n(24)
+            if busy:
+                col, head, sub_ = WARN, f"Comprobando… {self.progress.get(e['id'], 0) * 100:.0f}%", Path(mr.get("path") or "").name
+            elif why:
+                col, head, sub_ = WARN, "✗ No sirve: " + why, Path(lk).name
+            elif lk and self._exists(lk):
+                col, sub_ = OK, Path(lk).name
+                head = {"verificado": "✓ Verificada", "aceptado": "Aceptada sin verificar"}.get(fst, "✓ Reconocida")
+            elif fst == "funciona":
+                col, head, sub_ = OK, "✓ El juego ya funciona", "No hace falta enlazar nada"
+            else:
+                col, head, sub_ = WARN, "Todavía no hay ninguna", "Pulsa «Cambiar copia» y busco entre tus archivos"
             sc = pygame.Rect(rx, self.cy(yy), rw, self.n(136))
             self.rr(sc, BG, 18)
-            fst, ftxt = estado.file_state(e["id"], lk, self._ran_ok_of(e))
-            if not mr and fst in ("funciona", "falta", "cambiado"):
-                ok = fst == "funciona"
-            bad = bool(mr and not busy and not ok) or (not mr and fst == "cambiado")
-            self.rr(sc, OK if ok else (WARN if (bad or busy) else LINE), 18, max(2, self.n(3 if ok else 2)))
-            self.draw_media_icon(sc.x + self.n(76), sc.centery, self.n(44), kind, ok)
-            tx, tw = sc.x + self.n(150), rw - self.n(170)
-            if busy:
-                self.text(f"Calculando hash… {self.progress.get(e['id'], 0) * 100:.0f}%", tx, sc.y + self.n(46), 22, WARN, True, tw, anchor="ml")
-                self.text("Comprobando que es la edición correcta", tx, sc.y + self.n(88), 17, DIM, False, tw, anchor="ml")
-            elif ok:
-                nm_ = Path((mr or {}).get("path") or lk).name if ((mr or {}).get("path") or lk) else ""
-                head_ = {"verificado": "Archivo verificado", "aceptado": "Aceptado sin verificar", "funciona": "El juego ya funciona"}.get(fst, "Archivo reconocido")
-                self.text(head_, tx, sc.y + self.n(38), 22, OK, True, tw, anchor="ml")
-                self.text(nm_ or "No hace falta enlazar nada", tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
-                how = ((f"({mr['how']})" if mr and mr.get("how") else "") + (f"  ID {mr['disc']['id']}" if mr and mr.get("disc") else "")).strip()
-                if how:
-                    self.text(how, tx, sc.y + self.n(106), 16, DIM, False, tw, anchor="ml")
-            elif bad:
-                self.text("No coincide con lo que pide el juego", tx, sc.y + self.n(38), 21, WARN, True, tw, anchor="ml")
-                self.text(Path(mr.get("path") or lk or "").name, tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
-            else:
-                self.text("Archivo rechazado" if fst == "rechazado" else "Falta tu archivo", tx, sc.y + self.n(38), 22, WARN if fst == "rechazado" else TXT, True, tw, anchor="ml")
-                self.text(ftxt.replace("Rechazado: ", "") if fst in ("rechazado", "cambiado") or (fst == "falta" and lk) else "Elígelo o deja la vigilancia activa y lo reconozco por hash/serial.", tx, sc.y + self.n(76), 17, DIM, False, tw, anchor="ml")
-            if det and not ok:
-                self.text("Detectado en descargas: " + Path(det).name, tx, sc.y + self.n(112), 17, WARN, False, tw, anchor="ml")
+            self.rr(sc, col, 18, max(2, self.n(3)))
+            self.draw_media_icon(sc.x + self.n(68), sc.centery, self.n(40), kind, col == OK)
+            tx, tw = sc.x + self.n(132), rw - self.n(150)
+            self.text(head, tx, sc.y + self.n(48), 22, col, True, tw, anchor="ml")
+            self.text(sub_, tx, sc.y + self.n(90), 18, TXT, False, tw, anchor="ml")
             yy += self.n(136 + 18)
-            watching = bool(self.watch and self.watch["eid"] == e["id"])
-            bw = (rw - 2 * self.n(14)) // 3
-            self.button("watch", (rx, yy, bw, self.n(72)), "PARAR" if watching else "VIGILAR",
-                        lambda: self.toggle_watch(e), "ok" if watching else "normal", 18)
-            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR", lambda: self.check_file(e, det), size=18, enabled=bool(det))
-            self.button("rrd", (rx + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "LEER README", lambda: self.readme_hints(e), "normal", 16, enabled=bool(e["repo"]))
+            self.button("chg_file", (rx, yy, rw, self.n(76)), "Cambiar copia" if lk else "Buscar mi copia",
+                        lambda: self.rom_search(e), "primary", 20)
             yy += self.n(86)
-            half = (rw - self.n(14)) // 2
-            self.button("chg_file", (rx, yy, half, self.n(72)), "CAMBIAR…" if ok else "ELEGIR…", lambda: self.pick_file(e), "primary" if not ok else "normal", 18)
-            self.button("rdir", (rx + half + self.n(14), yy, half, self.n(72)), "CARPETA DE ROMS", self.set_rom_dirs, size=18)
-            yy += self.n(86)
+            if nodata and e["repo"]:
+                self.button("rrd", (rx, yy, rw, self.n(72)), "Leer el README del proyecto", lambda: self.readme_hints(e), "normal", 18)
+                yy += self.n(86)
             self.cat_refresh_health()
             if msg:
-                self.text(msg, rx, self.cy(yy - self.n(4)), 17, WARN, maxw=rw)
+                self.text(msg, rx, self.cy(yy), 17, WARN, maxw=rw)
             y = self._discs_panel(e, x0, p.bottom + self.n(16), colw) + self.n(24)
             if inf["installed"]:
                 loc = ((self.os_state(inf["launcher_id"]).get("meta") or {}).get("windows") or {})
@@ -965,7 +940,7 @@ class DetailMixin:
     def _discs_panel(self, e, x0, y, colw):
         """v2.42: puertos que piden VARIOS discos (serials): uno por ID, con su botón. Devuelve el y de debajo del panel (o el mismo y si no aplica)."""
         sers = (e.get("requires") or {}).get("serials") or []
-        if len(sers) < 2:
+        if len(sers) < 2 or e["requires"].get("any_serial"):
             return y
         dl = library.disc_links(e["id"])
         h = 20 + 34 + len(sers) * 84 + 30

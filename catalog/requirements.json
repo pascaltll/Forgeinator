@@ -2,6 +2,7 @@
   "_nota": "Lo que pide cada port del disco del juego (por repositorio). Se aplica solo si el catálogo no trae ya ese dato.",
   "obaidr1/hercules-recompiled": {
     "serials": ["SCES-00891", "SCES-00892", "SCES-00893", "SCES-00894", "SCES-00895"],
+    "any_serial": true,
     "region": "PAL",
     "note": "Solo los discos europeos (PAL): SCES-00891 a SCES-00895. La versión americana (USA) no funciona."
   },

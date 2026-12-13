@@ -27,9 +27,9 @@ def test_nombres_antiguos_se_traducen(ui, H):
 
 def test_archivo_y_version_por_separado(ui, H, monkeypatch):
     e, ks = _abrir(ui, H, monkeypatch, "archivos")
-    assert {"tab_archivos", "tab_versiones", "rdir", "del"} <= ks and "refresh" not in ks      # v3.47
+    assert {"tab_archivos", "tab_versiones", "chg_file", "del"} <= ks and "refresh" not in ks      # v3.47
     e, ks = _abrir(ui, H, monkeypatch, "versiones")
-    assert "refresh" in ks and "rdir" not in ks
+    assert "refresh" in ks and "chg_file" not in ks
 
 
 def test_diagnostico_tiene_borrar(ui, H, monkeypatch):

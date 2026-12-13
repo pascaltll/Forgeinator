@@ -95,3 +95,39 @@ def label(row) -> str:
     v, why, path = row
     head = {"si": "✓ Sirve", "duda": "? " + why.capitalize(), "no": "✗ " + (why[:1].upper() + why[1:])}[v]
     return f"{head}  ·  {Path(path).name}"
+
+
+def need_line(req: dict) -> str:
+    """Lo que pide el port, en una línea y sin jerga."""
+    req = req or {}
+    region = f" ({req['region']})" if req.get("region") else ""
+    ser = req.get("serials") or []
+    if ser:
+        return f"Disco{region}: " + (", ".join(ser) if len(ser) <= 3 else f"{ser[0]} a {ser[-1]}")
+    if any(req.get(k) for k in ("sha1", "crc32", "md5")):
+        return f"Una copia exacta{region}; se comprueba sola"
+    if req.get("formats"):
+        return f"Un archivo {' o '.join(req['formats'])}{region}"
+    return "Sin datos: este port no dice qué versión quiere"
+
+
+_problems: dict = {}
+
+
+def problem(path, req: dict) -> str:
+    """Por qué la copia enlazada NO sirve («» si sirve o no se sabe). Con memoria: se consulta en cada fotograma."""
+    try:
+        st = os.stat(path)
+    except (OSError, TypeError):
+        return ""
+    key = (str(path), st.st_size, st.st_mtime_ns, tuple((req or {}).get("serials") or ()))
+    hit = _problems.get(key)
+    if not hit or time.time() - hit[0] > 5:          # el .img que faltaba puede llegar en cualquier momento
+        part = library.missing_part(path)
+        try:
+            other = "" if part else library.wrong_disc(path, req)
+        except OSError:
+            other = ""
+        why = f"Falta «{part}»" if part else f"Es {other}, otra versión" if other else ""
+        hit = _problems[key] = (time.time(), why)
+    return hit[1]

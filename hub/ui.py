@@ -2622,7 +2622,7 @@ class UI(*_PARTS):
     def _note_disc_link(self, e, path):
         """Si el port pide varios discos (serials) y este es uno de ellos por su ID, lo guarda para ese juego. Devuelve el ID o None."""
         sers = (e.get("requires") or {}).get("serials") or []
-        if len(sers) < 2:
+        if len(sers) < 2 or e["requires"].get("any_serial"):
             return None
         try:
             r = discid.read_id(path)
@@ -5288,8 +5288,10 @@ class UI(*_PARTS):
         """v3.51: tus copias de este juego, cada una con su veredicto. Si solo hay una que sirve, se usa sin preguntar."""
         req = e.get("requires") or {}
         good = [r for r in rows if r[0] == "si"]
+        cur = library.link_get(e["id"])
+        usable = bool(cur) and Path(cur).exists() and not copias.problem(cur, req)
         self.roms_msg.pop(e["id"], None)
-        if len(good) == 1:
+        if len(good) == 1 and not usable:          # con una copia que ya sirve, cambiarla la decides tú
             p = Path(good[0][2])
             return self._accept(e, p, good[0][1]) if formats.kind(p) == "plain" else self.check_file(e, p)
         need = req.get("note") or ("Necesita " + ", ".join(req["serials"]) if req.get("serials") else "")
@@ -5300,7 +5302,10 @@ class UI(*_PARTS):
                 self.toast(f"Esa no sirve: {r[1]}")
                 return self.show_copies(e, rows)
             self.check_file(e, Path(r[2]))
-        opts = [(copias.label(r), lambda r=r: use(r)) for r in rows] + [("Elegir el archivo a mano…", lambda: self.pick_file(e))]
+        if not good and not (self.watch and self.watch["eid"] == e["id"]):
+            self.toggle_watch(e)                    # si llega una buena a Descargas, se reconoce sola
+        opts = [(copias.label(r) + ("  (en uso)" if cur and Path(r[2]) == Path(cur) else ""), lambda r=r: use(r)) for r in rows]
+        opts.append(("Elegir el archivo a mano…", lambda: self.pick_file(e)))
         self.modal = {"kind": "choice", "title": "¿Cuál es tu copia?", "msg": f"{need}\n{found}".strip(), "prev": None, "options": opts}
         self.focus = None
 

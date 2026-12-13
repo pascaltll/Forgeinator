@@ -81,7 +81,7 @@ def test_la_ficha_ordena_mas_opciones_en_pestanas(H, ui, monkeypatch):
     ui.more_open.add(e["id"])
     ui.go_tab("games")
     ui.open_detail(e)
-    esperado = {"archivos": ["watch", "usedet", "rdir"], "versiones": ["s_gh", "refresh", "pick_rel"], "jugar": [], "steam": ["sport", "scwd", "sart", "sartg"],
+    esperado = {"archivos": ["chg_file"], "versiones": ["s_gh", "refresh", "pick_rel"], "jugar": [], "steam": ["sport", "scwd", "sart", "sartg"],
                 "compilar": ["bplan", "build"], "diagnostico": []}
     for tab, claves in esperado.items():
         ui.more_tab[e["id"]] = tab
