@@ -19,7 +19,8 @@ def holds_disc(path) -> bool:
     """¿El .zip lleva un disco dentro? El del propio port (programa y bibliotecas) no es una copia del juego."""
     try:
         with zipfile.ZipFile(path) as z:
-            return any(Path(n).suffix.lower() in DISC for n in z.namelist())
+            # por tamaño: el port trae su BIOS «.bin» de 512 KB, que no es un disco
+            return any(Path(i.filename).suffix.lower() in DISC and i.file_size >= 16 << 20 for i in z.infolist())
     except (OSError, zipfile.BadZipFile):
         return True                  # a medias o raro: que se vea, sin darlo por bueno
 

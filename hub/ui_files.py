@@ -128,6 +128,11 @@ class FilesMixin:
 
     def check_file(self, e, path):
         req = e.get("requires") or {}
+        part = library.missing_part(path)
+        if part:                                  # v3.51: incompleto no se puede usar, ni «de todos modos»
+            self.match_res[e["id"]] = {"ok": False, "path": str(path), "how": f"falta {part}"}
+            self.toast(f"El disco está incompleto: falta «{part}»")
+            return
         self.match_res[e["id"]] = {"busy": True, "path": str(path)}
 
         def job():
