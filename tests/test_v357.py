@@ -23,7 +23,7 @@ def test_compila_aparte_y_solo_cambia_si_sale_bien(tmp_path, monkeypatch):
     _git(src, "commit", "-qam", "dos")
     monkeypatch.setattr(config, "LAUNCHER", tmp_path / "l")
     (tmp_path / "l/games").mkdir(parents=True)
-    toml = (f'install_dir = "{repo}"\n[update]\ntype = "git-build"\nartifact = "bin"\nversion_file = "{tmp_path}/marca"\n'
+    toml = (f'install_dir = "{repo}"\n[update]\ntype = "none"\nartifact = "bin"\nversion_file = "{tmp_path}/marca"\n'
             'build = "{CMD}"\n')
     t = tmp_path / "l/games/s.toml"
     srcbuild._toml.clear()

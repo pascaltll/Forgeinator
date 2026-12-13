@@ -30,7 +30,7 @@ def recipe(lid):
     try:
         d = tomllib.loads((config.LAUNCHER / "games" / f"{lid}.toml").read_text(encoding="utf-8"))
         u = d.get("update") or {}
-        if u.get("type") == "git-build" and u.get("build") and u.get("artifact"):
+        if u.get("build") and u.get("artifact"):          # aunque el tipo sea «none»: no se actualiza sola, pero sí a mano
             root = Path(os.path.expanduser(str(d["install_dir"])))
             repo = (root / str(u.get("source_repo") or ".")).resolve()
             if (repo / ".git").exists():
