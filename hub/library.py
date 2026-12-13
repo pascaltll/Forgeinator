@@ -126,7 +126,11 @@ def match(path, req: dict, cb=None) -> dict:
         r.update(ok=True, how="md5")
         return r
     if req.get("serials"):
-        s = scan_serial(p, req["serials"])
+        data = p
+        if ext == ".cue":                       # el serial está en la pista de datos, no en el índice
+            m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
+            data = p.parent / m.group(1) if m and (p.parent / m.group(1)).is_file() else p
+        s = scan_serial(data, req["serials"])
         if s:
             r.update(ok=True, how=f"serial {s}")
             return r

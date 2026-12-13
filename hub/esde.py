@@ -76,7 +76,7 @@ def is_inside(path, roots) -> bool:
 
 
 def companions(path) -> list:
-    """Archivos que viajan juntos: .cue + sus .bin, .bin + su .cue, .gdi + pistas."""
+    """Archivos que viajan juntos: .cue + sus .bin, .bin + su .cue, .gdi + pistas y los de CloneCD (.ccd + .img + .sub)."""
     p, out = Path(path), []
     try:
         if p.suffix.lower() in (".cue", ".gdi"):
@@ -88,6 +88,12 @@ def companions(path) -> list:
             c = p.with_suffix(".cue")
             if c.is_file():
                 out.append(c)
+        # v3.51: CloneCD. Guardar solo el índice (.ccd) dejaba el disco sin datos
+        if p.with_suffix(".ccd").is_file() and p.suffix.lower() in (".ccd", ".img", ".cue"):
+            for ext in (".ccd", ".img", ".sub", ".cue"):
+                c = p.with_suffix(ext)
+                if c != p and c.is_file() and c not in out:
+                    out.append(c)
     except OSError:
         pass
     return out

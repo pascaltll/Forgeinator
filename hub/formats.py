@@ -120,6 +120,9 @@ def _pick(names, want):
     if cues:
         stems = {Path(c).stem for c in cues}
         ok = [n for n in names if Path(n).stem in stems or n in cues] or ok
+    clone = {Path(n).with_suffix("") for n in names if n.lower().endswith(".ccd")}
+    if clone:                                     # CloneCD: .ccd, .img, .sub y .cue van juntos
+        ok += [n for n in names if Path(n).with_suffix("") in clone and Path(n).suffix.lower() in (".ccd", ".img", ".sub", ".cue") and n not in ok]
     return ok
 
 
@@ -157,6 +160,8 @@ def resolve(path, req, cb=None) -> dict:
                         with z.open(n) as src, open(dest, "wb") as dst:
                             shutil.copyfileobj(src, dst, 1 << 20)
             main = next((out / Path(n).name for n in sel if Path(n).suffix.lower() in want), out / Path(sel[0]).name)
+            if main.suffix.lower() == ".ccd":     # nunca el índice solo como archivo principal
+                main = next((main.with_suffix(x) for x in (".cue", ".img") if main.with_suffix(x).is_file()), main)
             return {"path": main, "how": "extraído del zip", "note": "", "need": ""}
         if p.suffix.lower() in (".7z", ".rar"):
             t = sevenz()

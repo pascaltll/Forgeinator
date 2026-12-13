@@ -70,3 +70,22 @@ def test_lista_de_copias_con_veredicto(tmp_path, monkeypatch):
     assert rows[0] == ("si", "SCES-00893", "copia.bin")
     assert ("no", "SLUS-00529", "Hercules (USA).cue") in rows and ("no", "falta IMAGE.img", "IMAGE.ccd") in rows
     assert len(rows) == 3
+
+
+def test_clonecd_viaja_completo(tmp_path, monkeypatch):
+    import zipfile
+    from hub import config, esde, formats
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(formats, "work_dir", lambda: tmp_path / "ex")
+    z = tmp_path / "disco.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("D/IMAGE.ccd", "[CloneCD]")
+        f.writestr("D/IMAGE.img", "BOOT=cdrom:\\SCES_008.93;1")
+        f.writestr("D/IMAGE.sub", "s")
+        f.writestr("D/IMAGE.cue", 'FILE "IMAGE.img" BINARY\n')
+    main = formats.resolve(z, {})["path"]
+    assert main.name == "IMAGE.cue" and library.match(main, {"serials": ["SCES-00893"]})["ok"]
+    dest = esde.store(main, "psx", tmp_path / "roms", "move")
+    assert sorted(x.name for x in dest.parent.iterdir()) == ["IMAGE.ccd", "IMAGE.cue", "IMAGE.img", "IMAGE.sub"]
+    assert library.missing_part(dest.with_suffix(".ccd")) == ""
+    assert formats._pick(["a.ccd", "a.img", "a.sub"], set()) == ["a.img", "a.ccd", "a.sub"]
