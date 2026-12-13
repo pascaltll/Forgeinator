@@ -123,6 +123,9 @@ class HomeLayoutsMixin:
                 said = self._hl_subtitle(e)
                 if said:
                     out[e["id"]] = (out[e["id"]][0], said)
+        for k, (name, said) in out.items():                                                     # v3.56: dicho como el idioma
+            low = said.lower()
+            out[k] = (name, "Latino" if "latin" in low else "Inglés" if low == "usa original" else said)
         self._hl_lab = (key, out)
         return out
 
