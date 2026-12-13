@@ -96,11 +96,18 @@ class HomeLayoutsMixin:
 
     def _hl_labels(self, inst) -> dict:
         """{id: (nombre, versión)}. La versión solo cuando hay dos o más instalados del mismo juego (v3.50)."""
-        pairs = [(e, short_title(self._hl_title(e))) for e, *_ in inst]
+        key = (tuple(t[0]["id"] for t in inst), id(self.entries))
+        c = self.__dict__.get("_hl_lab")
+        if c and c[0] == key:                 # calcularlos en cada fotograma dejaba Inicio parado
+            return c[1]
+        titles = {t[0]["id"]: self._hl_title(t[0]) for t in inst}
+        pairs = [(e, short_title(titles[e["id"]])) for e, *_ in inst]
         seen = {}
         for _e, base in pairs:
             seen[base.lower()] = seen.get(base.lower(), 0) + 1
-        return {e["id"]: (base, variant_of(e, base)) if seen[base.lower()] > 1 else (self._hl_title(e), "") for e, base in pairs}
+        out = {e["id"]: (base, variant_of(e, base)) if seen[base.lower()] > 1 else (titles[e["id"]], "") for e, base in pairs}
+        self._hl_lab = (key, out)
+        return out
 
     @staticmethod
     def _hl_plat(e):
