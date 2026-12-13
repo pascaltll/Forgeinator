@@ -55,6 +55,18 @@ def verdict(path, req: dict):
         return "duda", "no se pudo leer"
 
 
+def _once(paths) -> list:
+    """v3.54: un archivo con dos nombres (enlace duro en la biblioteca y en el proyecto) sale una vez."""
+    out: dict = {}
+    for p in paths:
+        try:
+            st = os.stat(p)
+            out.setdefault((st.st_dev, st.st_ino), p)
+        except OSError:
+            out.setdefault(p, p)
+    return list(out.values())
+
+
 def collect(entry, index, extra_dirs=(), limit=8) -> list:
     """[(veredicto, motivo, ruta)], las que sirven primero. Entra lo que se llama como el juego, lo que dice ser uno de sus
     discos y lo incompleto que acabas de copiar."""
@@ -67,6 +79,7 @@ def collect(entry, index, extra_dirs=(), limit=8) -> list:
         if d.is_dir():
             paths += [str(f) for f in d.iterdir() if f.is_file() and f.suffix.lower() in DISC | formats.ARCHIVES]
     paths = list(dict.fromkeys(p for p in paths if Path(p).suffix.lower() in DISC | formats.ARCHIVES))
+    paths = _once(paths)
     indexed = {os.path.splitext(p)[0].lower() for p in paths if Path(p).suffix.lower() in (".cue", ".ccd")}
     out = []
     for p in paths:

@@ -168,8 +168,47 @@ def stable(path, wait=1.0):
         return False
 
 
+def link(src, dst):
+    """v3.54: enlace DURO (mismo disco): el juego ve un archivo normal y la biblioteca conserva el suyo, sin ocupar más.
+    En otro disco no se puede, y queda el enlace simbólico de siempre."""
+    src, dst = Path(src).resolve(), Path(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        dst.symlink_to(src)
+
+
+def is_link(t) -> bool:
+    """¿Se puede quitar sin perder datos? Simbólico, o duro con otro nombre en otra parte. Un archivo único, nunca."""
+    t = Path(t)
+    try:
+        return t.is_symlink() or (t.is_file() and t.stat().st_nlink > 1)
+    except OSError:
+        return False
+
+
+def _points_to(t, target) -> bool:
+    try:
+        return os.path.samefile(t, target)
+    except OSError:
+        return False
+
+
+def _put(t, src):
+    """Deja en `t` el enlace a `src`. Un archivo real y único no se toca."""
+    src = Path(src).resolve()
+    if _points_to(t, src) and not t.is_symlink():
+        return t
+    if is_link(t):
+        t.unlink()
+    elif t.exists():
+        return t
+    link(src, t)
+    return t
+
+
 def adopt(path, platform, mode="link") -> Path:
-    """Coloca el archivo en la biblioteca: 'link' (enlace simbólico, no mueve nada), 'copy' o 'move'."""
+    """Coloca el archivo en la biblioteca: 'link' (enlace, no mueve nada), 'copy' o 'move'."""
     dest_dir = config.path("library_dir") / (re.sub(r"[^\w.-]+", "_", platform) or "otros")
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / Path(path).name
@@ -180,7 +219,7 @@ def adopt(path, platform, mode="link") -> Path:
     elif mode == "move":
         shutil.move(str(path), dest)
     else:
-        dest.symlink_to(Path(path).resolve())
+        link(path, dest)
     return dest
 
 
@@ -269,7 +308,7 @@ def place(entry, src, install_dir):
     if t.exists() or t.is_symlink():
         return t
     t.parent.mkdir(parents=True, exist_ok=True)
-    t.symlink_to(Path(src).resolve())
+    link(src, t)
     if str(rel).endswith("/"):
         _companions(Path(src), t.parent)
     return t
@@ -286,14 +325,7 @@ def place_default(entry, src, install_dir):
     if not d.is_dir():
         return None
     t = d / Path(src).name
-    target = Path(src).resolve()
-    if t.is_symlink():
-        if Path(os.readlink(t)) == target:
-            return t
-        t.unlink()
-    elif t.exists():
-        return t
-    t.symlink_to(target)
+    _put(t, src)
     _companions(Path(src), d)
     return t
 
@@ -305,7 +337,7 @@ def _companions(src: Path, d: Path):
         for c in esde.companions(src):
             ct = d / c.name
             if not (ct.exists() or ct.is_symlink()):
-                ct.symlink_to(c.resolve())
+                link(c, ct)
     except OSError:
         pass
 
@@ -325,19 +357,11 @@ def place_rom(entry, src):
     if not d:
         return None
     d.mkdir(parents=True, exist_ok=True)
-    t = d / Path(src).name
-    if t.is_symlink():
-        if Path(os.readlink(t)) == Path(src).resolve():
-            return t
-        t.unlink()
-    elif t.exists():
-        return t
-    t.symlink_to(Path(src).resolve())
-    return t
+    return _put(d / Path(src).name, src)
 
 
 def relink(install_dir, old, new) -> int:
-    """Cambiar de archivo (v2.76): los enlaces simbólicos que apuntaban al archivo ANTERIOR (en la carpeta del juego, en linux/ y en windows/)
+    """Cambiar de archivo (v2.76): los enlaces (duros o simbólicos) al archivo ANTERIOR (en la carpeta del juego, en linux/ y en windows/)
     pasan a apuntar al nuevo, CONSERVANDO su nombre (el juego puede tenerlo configurado). Solo toca enlaces; nunca un archivo real.
     Devuelve cuántos reenlazó."""
     if not install_dir or not old or not new or Path(old) == Path(new):
@@ -361,14 +385,15 @@ def relink(install_dir, old, new) -> int:
             except OSError:
                 continue
             for x in kids:
-                if not x.is_symlink():
-                    continue
                 try:
-                    cur = Path(os.readlink(x))
-                    if cur != Path(old) and (cur if cur.is_absolute() else x.parent / cur).resolve() != old_r:
-                        continue
+                    if x.is_symlink():
+                        cur = Path(os.readlink(x))
+                        if cur != Path(old) and (cur if cur.is_absolute() else x.parent / cur).resolve() != old_r:
+                            continue
+                    elif not (x.resolve() != old_r and is_link(x) and _points_to(x, old_r)):
+                        continue                  # el archivo anterior en sí, o uno que no es su enlace
                     x.unlink()
-                    x.symlink_to(new_r)
+                    link(new_r, x)
                     n += 1
                 except OSError:
                     continue

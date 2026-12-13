@@ -55,7 +55,8 @@ class DetailMixin:
             # que ya haya abierto bien vale más que no tener el archivo enlazado (BT4 ya configurado decía «Falta tu archivo»)
             proven = bool(inf["installed"]) and self._ran_ok(history, lid)
             why_bad = copias.problem(lk, req) if needs_file else ""     # v3.52: enlazada pero no sirve
-            proven = proven or bool(sacred.folder_for(e))               # v3.53: su copia es una carpeta, anotada en el lanzador
+            ready_ = ready.folder_for(e, inf["dir"] if inf["installed"] else "")   # v3.53/54: los datos ya están en una carpeta
+            proven = proven or bool(ready_)
             want_file = needs_file and (bool(why_bad) or (not file_ok and not proven))
             nest_ = self.layout_bad(inf) if inf["installed"] else ""
             miss = self.libs_for(lid) if inf["installed"] else []
@@ -243,7 +244,7 @@ class DetailMixin:
             yy += self.n(34)
             self.text("TU COPIA", rx, self.cy(yy - self.n(6)), 17, DIM, True)
             yy += self.n(24)
-            folder = sacred.folder_for(e)
+            folder = ready.folder_for(e, inf["dir"] if inf["installed"] else "")
             if folder and not busy:
                 col, head, sub_ = OK, "✓ Reconocida (carpeta del juego)", folder.replace(str(Path.home()), "~")
             elif busy:
@@ -269,7 +270,7 @@ class DetailMixin:
                 self.button("chg_file", (rx, yy, rw, self.n(76)), "Cambiar copia" if lk else "Buscar mi copia",
                             lambda: self.rom_search(e), "primary", 20)
             else:
-                self.text("Para cambiarla, usa el lanzador del juego.", rx, self.cy(yy), 18, DIM, False, rw)
+                self.text("El juego usa sus propios datos.", rx, self.cy(yy), 18, DIM, False, rw)
             yy += self.n(86)
             if nodata and e["repo"]:
                 self.button("rrd", (rx, yy, rw, self.n(72)), "Leer el README del proyecto", lambda: self.readme_hints(e), "normal", 18)

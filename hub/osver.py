@@ -16,7 +16,7 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-from . import config, gamecfg, install
+from . import config, gamecfg, install, roms
 
 META = ".hub-versions.json"
 JOURNAL = ".hub-move.json"
@@ -579,7 +579,11 @@ def _apply(lid, root: Path, which: str, m: dict):
         # enlaces a tu ROM que Hub dejó en linux/ (place_default): la versión de Windows también los necesita
         for x in ((root / "linux").iterdir() if (root / "linux").is_dir() else []):
             dst = root / "windows" / x.name
-            if x.is_symlink() and not (dst.exists() or dst.is_symlink()):
+            if dst.exists() or dst.is_symlink():
+                continue
+            if not x.is_symlink() and x.suffix.lower() in roms.ROM_EXTS and x.is_file() and x.stat().st_nlink > 1:
+                os.link(x, dst)                    # v3.54: enlace duro a tu ROM
+            elif x.is_symlink():
                 try:
                     tgt = Path(os.readlink(x))
                     if tgt.is_absolute() and root not in tgt.parents:

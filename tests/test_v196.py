@@ -108,7 +108,7 @@ def test_la_carpeta_de_trabajo_vuelve_a_la_del_juego(H, ui, tmp_path, monkeypatc
     import tomllib
     t = tomllib.loads((config.LAUNCHER / "games" / "sh.toml").read_text())
     assert t["run"]["cwd"] == "." and not gamecfg.state("sh")["libcwd"]
-    assert (d / "Silent Hill (USA).cue").is_symlink() and (d / "Silent Hill (USA).bin").is_symlink(), "el .cue viaja con su .bin"
+    assert library.is_link((d / "Silent Hill (USA).cue")) and library.is_link((d / "Silent Hill (USA).bin")), "el .cue viaja con su .bin"
     assert ui.cfg["auto_libcwd"] is False and ui.cfg["cwd_fix_v196"]
     ui._cwd_migrate()          # una sola vez
 

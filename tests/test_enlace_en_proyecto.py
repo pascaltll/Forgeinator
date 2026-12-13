@@ -16,7 +16,7 @@ def test_crea_enlace_en_la_raiz_del_proyecto(tmp_path):
     rom, proj = _rom(tmp_path), tmp_path / "proj"
     proj.mkdir()
     t = library.place_default({"repo": "a/b"}, rom, proj)
-    assert t == proj / "juego.iso" and t.is_symlink() and t.resolve() == rom.resolve()
+    assert t == proj / "juego.iso" and library.is_link(t) and t.samefile(rom)
 
 
 def test_idempotente_y_reemplaza_enlace_viejo(tmp_path):
@@ -24,7 +24,7 @@ def test_idempotente_y_reemplaza_enlace_viejo(tmp_path):
     proj.mkdir()
     (proj / "juego.iso").symlink_to(tmp_path / "otro")
     t = library.place_default({}, rom, proj)
-    assert t.resolve() == rom.resolve()
+    assert t.samefile(rom)
     assert library.place_default({}, rom, proj) == t
 
 
@@ -33,7 +33,7 @@ def test_no_pisa_un_archivo_real(tmp_path):
     proj.mkdir()
     (proj / "juego.iso").write_bytes(b"real")
     t = library.place_default({}, rom, proj)
-    assert not t.is_symlink() and t.read_bytes() == b"real"
+    assert not library.is_link(t) and t.read_bytes() == b"real"
 
 
 def test_respeta_place_y_rom_dest(tmp_path):

@@ -1693,3 +1693,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.53
 - CTR Nitro-Fueled: si el lanzador de SacredFire no tiene carpeta del juego, se le anota la que encuentre en ~/Games (completa, 1.21). Forgeinator reconoce esa carpeta como tu copia.
+
+## 3.54
+- Juegos con sus datos dentro de la carpeta (Ninja Gaiden en modo portátil, ports de Xbox y 360): la ficha muestra «Jugar» y no pide el archivo.
+- Tu copia se enlaza con enlace duro cuando está en el mismo disco (antes, simbólico). Cambiar de copia y la versión de Windows lo tienen en cuenta. Sin confirmar en el equipo.

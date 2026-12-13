@@ -56,7 +56,7 @@ def test_extrae_a_la_biblioteca_borra_el_zip_y_enlaza_en_el_port(_ui_unica, tmp_
     assert not z.exists(), "el paquete se elimina"
     assert not plain.exists() and not plain.parent.exists(), "sin restos en la caché"
     lk = dest_dir / "Banjo.z64"
-    assert lk.is_symlink() and lk.resolve() == final.resolve()
+    assert library.is_link(lk) and lk.samefile(final)
 
 
 def test_si_falla_la_copia_no_se_borra_el_zip(_ui_unica, tmp_path, monkeypatch):
