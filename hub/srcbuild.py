@@ -80,6 +80,21 @@ def status(lid, force=False):
     return got
 
 
+def warm():
+    """Al abrir Forgeinator: mira ya los juegos que se compilan aquí, para poder avisar al pulsar Jugar."""
+    try:
+        for f in (config.LAUNCHER / "games").glob("*.toml"):
+            if not f.name.startswith("_"):
+                status(f.stem)
+    except OSError:
+        pass
+
+
+def news(lid) -> int:
+    st = status(lid)                      # sin esperar: si aún no se sabe, 0 y se juega sin preguntar
+    return st["news"] if st else 0
+
+
 class Job(build.BuildJob):
     label = "ACTUALIZACIÓN"
 

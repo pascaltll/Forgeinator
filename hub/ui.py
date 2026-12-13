@@ -1812,6 +1812,24 @@ class UI(*_PARTS):
                      f"El tuyo es {found}. {req.get('note') or 'El port pide ' + ', '.join(req['serials']) + '.'}\n¿Lanzar de todos modos?", igual)
         return True
 
+    def _ask_source(self, e, lid) -> bool:
+        """v3.58: un juego que se compila aquí y tiene cambios nuevos: preguntar antes de abrirlo (una vez por sesión)."""
+        asked = self.__dict__.setdefault("_src_asked", set())
+        if lid in asked or any(b.entry["id"] == e["id"] and b.state in ("queued", "running") for b in self.builds):
+            return False
+        n = srcbuild.news(lid)
+        if not n:
+            return False
+
+        def now():
+            asked.add(lid)
+            self.play(e)
+        self.modal = {"kind": "choice", "title": f"Hay {n} cambio{'s' if n > 1 else ''} nuevo{'s' if n > 1 else ''}", "prev": self.focus,
+                      "msg": "Puedes jugar ya con lo que tienes, o actualizar y compilar (tarda; tu juego no cambia hasta que salga bien).",
+                      "options": [("JUGAR AHORA", now), ("ACTUALIZAR Y COMPILAR", lambda: (asked.add(lid), self.src_update(e)))]}
+        self.focus = None
+        return True
+
     def play(self, e):
         exe = config.LAUNCHER / "bin" / "play"
         if not exe.exists():
@@ -1820,6 +1838,8 @@ class UI(*_PARTS):
         if self.exit_at or self.play_pr or getattr(self, "steam_wait", None):
             return
         lid = self.inst(e)["launcher_id"]
+        if self._ask_source(e, lid):
+            return
         fixed = autofix.before_play(lid)          # v3.46: lo que se puede arreglar solo, antes de abrirlo
         if fixed:
             self._inst_c = None
@@ -2774,6 +2794,7 @@ class UI(*_PARTS):
         if now - self.__dict__.setdefault("_rp_t", now) < 20:
             return
         self._rp_done = True
+        threading.Thread(target=srcbuild.warm, daemon=True).start()
         entries = list(self.entries)
         inst = [(e, i) for e, i, *_ in self._home_installed() if i.get("launcher_id") and i.get("dir")]
         ids = {e["id"]: self.steam_shortcut(i["launcher_id"], e["name"]) for e, i in inst}

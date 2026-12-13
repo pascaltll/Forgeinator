@@ -1709,3 +1709,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## 3.57
 - Juegos que se compilan aquí (Liberty City Stories): Versión muestra cuándo se compiló, cuántos cambios hay y «Actualizar y compilar», en una copia aparte; no se ofrecen versiones publicadas.
 - Datos de PSP dentro del proyecto: la ficha ya no pide el archivo. Sin confirmar en el equipo.
+
+## 3.58
+- Al pulsar Jugar en un juego que se compila aquí y tiene cambios nuevos: «Jugar ahora» o «Actualizar y compilar». Sin confirmar en el equipo.
