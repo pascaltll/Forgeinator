@@ -48,6 +48,11 @@ def main(argv):
             pass
     except Exception as ex:  # noqa: BLE001
         return _fallback(lid, extra, f"{type(ex).__name__}: {ex}")
+    try:                                                       # v3.46: el contenedor del juego, listo antes de abrirlo
+        import despierta                                       # vive junto a este archivo
+        despierta.prepare(launch.cmd, getattr(launch, "cwd", None))
+    except Exception as ex:  # noqa: BLE001
+        print(f"[arranque directo] {lid}: no pude preparar el contenedor: {ex}", file=sys.stderr, flush=True)
     print(f"[arranque directo] {lid}: {launch.cmd}", file=sys.stderr, flush=True)
     launch.exec()                                  # no vuelve
     return 0

@@ -1652,3 +1652,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.45
 - La ficha de un juego es una sola pantalla: nombre, una frase y un botón (elegir tu copia → instalar → jugar; actualizar o arreglar si hace falta). Lo demás está en «Ajustes del juego».
+
+## 3.46
+- Forgeinator arregla solo, al abrirse y antes de jugar: juego de Windows sin script de arranque, juego que quedó en una subcarpeta tras actualizar y contenedor que no arranca tras reiniciar (también al lanzar desde Steam con arranque directo). Se guarda copia de la configuración; nada se borra.

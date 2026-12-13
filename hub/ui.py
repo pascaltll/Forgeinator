@@ -21,6 +21,7 @@ import urllib.parse
 
 from . import themes as hubthemes
 from . import a11y as a11ymod
+from . import autofix
 from . import directplay
 from . import channel as chan
 from . import qamlink
@@ -293,6 +294,7 @@ class UI(*_PARTS):
         self._fonts, self._tc = {}, {}
         self._glyph_ok, self.glyph_subs, self._sane_c, self._fit_c = {}, {}, {}, {}
         threading.Thread(target=lambda: launchlog.scan_orphans(), daemon=True).start()
+        threading.Thread(target=lambda: autofix.scan(), daemon=True).start()          # v3.46: reparaciones automáticas
         self._font_path = pygame.font.match_font("notosans,dejavusans,liberationsans,arial") or None
         self._font_bold = pygame.font.match_font("notosans,dejavusans,liberationsans,arial", bold=True) or self._font_path
         # estado
@@ -1778,6 +1780,11 @@ class UI(*_PARTS):
         if self.exit_at or self.play_pr or getattr(self, "steam_wait", None):
             return
         lid = self.inst(e)["launcher_id"]
+        fixed = autofix.before_play(lid)          # v3.46: lo que se puede arreglar solo, antes de abrirlo
+        if fixed:
+            self._inst_c = None
+            self._lay_c = {}
+            self.toast("Arreglado: " + fixed[0])
         blk = self.own_block(e, lid)
         if blk:
             print(f"[jugar] «{lid}»: {blk}", file=sys.stderr, flush=True)
