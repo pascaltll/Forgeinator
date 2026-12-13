@@ -167,9 +167,11 @@ def test_ficha_ofrece_las_dos_versiones_y_steam_sigue_al_toml(H, ui, juego, tmp_
     ui.set_look(theme="dark", fx="perf")
     ui.go_tab("games")
     ui.open_detail(e)
+    ui.more_open.add(e["id"])                             # v3.45: las versiones viven en Ajustes del juego
+    ui.more_tab[e["id"]] = "archivos"
     run(ui, 3)
     ks = {w.key for w in ui.widgets}
-    assert {"os_linux", "os_windows"} <= ks              # v3.02: tarjeta VERSIONES en la vista principal de la ficha
+    assert {"os_linux", "os_windows"} <= ks
     ui.choose_os(e, "windows")
     assert ui.modal and ui.modal["title"].startswith("Versión de Windows") and "linux  ← lo que tienes ahora" in ui.modal["msg"]
     ui.modal["cb"]()

@@ -1649,3 +1649,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.44
 - Si el comprimido no trae un juego, se borra lo que se acaba de extraer, se conserva el comprimido y se dice dónde está.
+
+## 3.45
+- La ficha de un juego es una sola pantalla: nombre, una frase y un botón (elegir tu copia → instalar → jugar; actualizar o arreglar si hace falta). Lo demás está en «Ajustes del juego».

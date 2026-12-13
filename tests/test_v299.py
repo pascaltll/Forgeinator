@@ -18,6 +18,8 @@ def _ficha(ui, monkeypatch, st):
     ui.more_open.discard(e["id"])
     ui.go_tab("games")
     ui.open_detail(e)
+    ui.more_open.add(e["id"])                             # v3.45: las versiones viven en Ajustes del juego
+    ui.more_tab[e["id"]] = "archivos"
     run(ui, 3)
     return e
 
@@ -26,8 +28,7 @@ def test_selector_en_la_vista_principal_y_cambia(ui, monkeypatch):
     st = {"root": None, "split": True, "active": "windows", "linux": True, "windows": True, "meta": {}}
     _ficha(ui, monkeypatch, st)
     ks = {w.key: w for w in ui.widgets}
-    assert "os_linux" in ks and "os_windows" in ks and "more" in ks
-    assert ks["os_linux"].rect.bottom <= ks["more"].rect.top
+    assert "os_linux" in ks and "os_windows" in ks
     hechos = []
     monkeypatch.setattr(osver, "set_active", lambda lid, wh: hechos.append(wh))
     ks["os_linux"].cb()
