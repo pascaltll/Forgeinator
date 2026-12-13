@@ -54,8 +54,10 @@ class DetailMixin:
             cards_ = bool(oi_ and oi_["cfg"]["profile"] == "gow" and osver.windows_runner(lid) == "own")
             # que ya haya abierto bien vale más que no tener el archivo enlazado (BT4 ya configurado decía «Falta tu archivo»)
             proven = bool(inf["installed"]) and self._ran_ok(history, lid)
-            why_bad = copias.problem(lk, req) if needs_file else ""     # v3.52: enlazada pero no sirve
             ready_ = ready.folder_for(e, inf["dir"] if inf["installed"] else "")   # v3.53/54: los datos ya están en una carpeta
+            why_bad = ""                              # v3.52: enlazada pero no sirve (v3.55: o el juego la rechazó)
+            if needs_file and not ready_:
+                why_bad = copias.problem(lk, req) or rejected.why(e["id"], lid, lk, inf["dir"] if inf["installed"] else "")
             proven = proven or bool(ready_)
             want_file = needs_file and (bool(why_bad) or (not file_ok and not proven))
             nest_ = self.layout_bad(inf) if inf["installed"] else ""
@@ -220,7 +222,8 @@ class DetailMixin:
             lk = library.link_get(e["id"])
             mr = self.match_res.get(e["id"])
             busy = bool(mr and mr.get("busy"))
-            why = "" if busy else copias.problem(lk, req)
+            folder = ready.folder_for(e, inf["dir"] if inf["installed"] else "")
+            why = "" if busy or folder else copias.problem(lk, req) or rejected.why(e["id"], inf["launcher_id"], lk, inf["dir"] if inf["installed"] else "")
             fst, ftxt = estado.file_state(e["id"], lk, self._ran_ok_of(e))
             pad = self.n(24)
             cw = max(self.n(200), min(self.n(300), int(colw * 0.27)))
@@ -244,7 +247,6 @@ class DetailMixin:
             yy += self.n(34)
             self.text("TU COPIA", rx, self.cy(yy - self.n(6)), 17, DIM, True)
             yy += self.n(24)
-            folder = ready.folder_for(e, inf["dir"] if inf["installed"] else "")
             if folder and not busy:
                 col, head, sub_ = OK, "✓ Reconocida (carpeta del juego)", folder.replace(str(Path.home()), "~")
             elif busy:
@@ -715,7 +717,7 @@ class DetailMixin:
             return hit[2]
         out = []
         if needs_file and not want_file:
-            st = estado.file_state(e["id"], lk, proven)[0]
+            st = "" if ready.folder_for(e, inf["dir"] if inf["installed"] else "") else estado.file_state(e["id"], lk, proven)[0]
             out.append({"verificado": ("Archivo verificado", OK), "aceptado": ("Archivo aceptado", DIM),
                         "cambiado": ("El archivo cambió", WARN)}.get(st, ("Datos listos", OK)))
         if estado.built(e["id"]):

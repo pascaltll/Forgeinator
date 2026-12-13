@@ -73,6 +73,8 @@ def note_file(eid, path, ok: bool, how: str = ""):
             rec["file"] = {"state": "verificado" if strong else "aceptado", "how": how, "path": str(path), "sig": _sig(path), "t": int(time.time())}
         else:
             rej[str(path)] = {"how": how, "t": int(time.time())}
+            if (rec.get("file") or {}).get("path") == str(path):      # v3.55: ya no consta como aceptada
+                rec.pop("file", None)
         rec["rejected"] = dict(list(rej.items())[-MAX_REJECTED:])
     _update(eid, fn)
 

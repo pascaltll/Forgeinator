@@ -1697,3 +1697,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## 3.54
 - Juegos con sus datos dentro de la carpeta (Ninja Gaiden en modo portátil, ports de Xbox y 360): la ficha muestra «Jugar» y no pide el archivo.
 - Tu copia se enlaza con enlace duro cuando está en el mismo disco (antes, simbólico). Cambiar de copia y la versión de Windows lo tienen en cuenta. Sin confirmar en el equipo.
+
+## 3.55
+- Si el propio juego dice en su registro que tu copia no le sirve, queda marcada como rechazada, con el motivo, en la ficha y en «Buscar en mi equipo».
+- Con los datos ya dentro del proyecto, la ficha dice «Datos listos» en vez de «Archivo aceptado». Sin confirmar en el equipo.

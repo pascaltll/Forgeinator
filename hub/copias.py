@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 from . import fondo, formats, library, roms
+from . import rejected
 
 DISC = {".iso", ".bin", ".img", ".cue", ".ccd", ".chd", ".mdf"}
 ORDER = {"si": 0, "duda": 1, "no": 2}
@@ -100,7 +101,8 @@ def collect(entry, index, extra_dirs=(), limit=8) -> list:
             v = verdict(p, req) if len(paths) <= 150 or fresh else None
             if not v or not (v[0] == "si" or (fresh and v[1].startswith("falta"))):
                 continue
-        out.append((*(v or verdict(p, req)), p))
+        said = rejected.why(entry.get("id", ""), copy=p)
+        out.append((*(("no", said) if said else (v or verdict(p, req))), p))
     return sorted(out, key=lambda r: (ORDER[r[0]], Path(r[2]).name.lower()))[:limit]
 
 
