@@ -1665,3 +1665,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Al abrir un juego, la pantalla de carga de Forgeinator sigue hasta que el juego toma la pantalla: ya no la corta el logo de Steam (visto en la Ally con Crash Team Racing).
 - Estado de tu archivo guardado (`estado.json`): verificado, aceptado sin verificar, rechazado, cambiado o ausente. La ficha resume archivo, compilación, versión y arte.
 - Un archivo que ya no está en su sitio deja de darse por bueno.
+
+## 3.49
+- Juegos que tardan en aparecer (Dragon Ball Z BT3): ya no se piden dos veces a Steam (salía un aviso y se cortaba la pantalla de carga).
+- Repaso en segundo plano: verifica los archivos ya enlazados y descarga de SteamGridDB el arte que falta, sin sustituir el que hay.

@@ -25,6 +25,7 @@ from . import autofix
 from . import directplay
 from . import telon
 from . import estado
+from . import fondo
 from . import channel as chan
 from . import qamlink
 from . import remote
@@ -1163,16 +1164,18 @@ class UI(*_PARTS):
             if self.cfg.get("check_on_start", False):
                 print("[inicio] comprobando versiones nuevas de lo instalado (Ajustes › Comprobar al arrancar)", file=sys.stderr, flush=True)
                 self.check_all()
+        self._repaso_tick(now)
         sw = getattr(self, "steam_wait", None)
         if sw and not self.exit_at:
             age = now - sw["t"]
             if now - sw["chk"] >= 0.25:
                 sw["chk"] = now
-                up = bool(sw["nd"]) and launchwatch.alive(sw["lid"], sw["nd"])
+                sw["acc"] = sw.get("acc") or steamlib.launched(sw["appid"])
+                up = sw["acc"] or (bool(sw["nd"]) and launchwatch.alive(sw["lid"], sw["nd"]))
                 if up:
                     print(f"[jugar] {sw['lid']}: el juego apareció a los {age:.1f}s con Hub abierto (Steam sí lo abre con Hub en marcha); Hub se cierra", file=sys.stderr, flush=True)
                     self.steam_wait, self.exit_at = None, now + self.STEAM_COVER
-                    self.steam_cover = {"lid": sw["lid"], "nd": sw["nd"], "chk": now, "bad": 0, "t0": now, "w0": sw["t"]}
+                    self.steam_cover = {"lid": sw["lid"], "nd": sw["nd"], "appid": sw["appid"], "chk": now, "bad": 0, "t0": now, "w0": sw["t"]}
                 elif age >= self.STEAM_WAIT_MAX:
                     print(f"[jugar] {sw['lid']}: no apareció en {age:.0f}s con Hub abierto; Hub se cierra y vuelvo a pedírselo a Steam", file=sys.stderr, flush=True)
                     telon.drop(getattr(self, "telon_tk", {}))
@@ -1181,7 +1184,7 @@ class UI(*_PARTS):
         sc = getattr(self, "steam_cover", None)
         if sc and self.exit_at:
             gn = self.gs_now
-            if gn is not None and not sc.get("seen") and now - sc.get("t0", now) < (45.0 if getattr(self, "play_win", False) else self.STEAM_COVER_MAX):      # Proton tarda más
+            if gn is not None and not sc.get("seen") and now - sc.get("t0", now) < self.STEAM_COVER_MAX:
                 # v2.49: Hub sigue tapando hasta que otra ventana (la del launcher/juego) tenga el foco; solo entonces se cierra con un margen
                 if gn[1] != self.STEAM_UI_APP and self.gs_base is not None and gn != self.gs_base:
                     sc["seen"] = now
@@ -1190,7 +1193,8 @@ class UI(*_PARTS):
                     self.exit_at = max(self.exit_at, now + 0.6)
             if now - sc["chk"] >= 0.25:
                 sc["chk"] = now
-                sc["bad"] = 0 if launchwatch.alive(sc["lid"], sc["nd"]) else sc["bad"] + 1
+                alive_ = launchwatch.alive(sc["lid"], sc["nd"]) or (sc.get("appid") is not None and steamlib.launched(sc["appid"]))
+                sc["bad"] = 0 if alive_ else sc["bad"] + 1
                 if sc["bad"] >= 3:       # v2.41: el proceso desapareció mientras Hub tapaba: no es que el juego abriera, se cerró
                     print(f"[jugar] {sc['lid']}: el juego se cerró nada más abrir; Hub NO se cierra (mira hub-run.sh / su registro)", file=sys.stderr, flush=True)
                     self.exit_at, self.steam_cover = None, None
@@ -2727,6 +2731,56 @@ class UI(*_PARTS):
             r["failed"] = skipped + r["failed"]
             ui_q.append(lambda: self._add_all_done(r))
         threading.Thread(target=job, daemon=True).start()
+
+    def _repaso_tick(self, now):
+        """v3.49: una vez por sesión, a los 20 s: verifica archivos enlazados y baja el arte que falta (hub/fondo.py)."""
+        if self.__dict__.get("_rp_done") or os.environ.get("HUB_NOUPDATE"):
+            return
+        if now - self.__dict__.setdefault("_rp_t", now) < 20:
+            return
+        self._rp_done = True
+        entries = list(self.entries)
+        inst = [(e, i) for e, i, *_ in self._home_installed() if i.get("launcher_id") and i.get("dir")]
+        ids = {e["id"]: self.steam_shortcut(i["launcher_id"], e["name"]) for e, i in inst}
+        q = self.__dict__.setdefault("_uiq", [])
+
+        def pause():                       # nada de leer gigas mientras se abre un juego
+            while getattr(self, "steam_wait", None) or getattr(self, "exit_at", 0):
+                time.sleep(1.0)
+
+        def job():
+            try:
+                checked = fondo.verify_links(entries, pause)
+                grids, got = steamart.grid_dirs(), []
+                for e, i in inst:
+                    sc = ids.get(e["id"])
+                    if not sc:
+                        continue
+                    pause()
+                    d = Path(i["dir"]) / "art"
+                    title = gamedict.game_name(e) or self.search_name(e)
+                    if fondo.fill_art(e["id"], title, d, fondo.missing_art(d, grids, sc["appid"])):
+                        got.append(i["launcher_id"])
+                q.append(lambda: self._repaso_done(checked, got))
+            except Exception as ex:  # noqa: BLE001 — el repaso nunca tumba la interfaz
+                print(f"[repaso] {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
+        threading.Thread(target=job, daemon=True).start()
+
+    def _repaso_done(self, checked, got):
+        for lid in got:
+            inf = next((i for e, i, *_ in self._home_installed() if i.get("launcher_id") == lid), None)
+            if inf:
+                files = {k: str(f) for k, f in self._art_scan(Path(inf["dir"]) / "art").items() if k in ("icon", "portrait", "banner", "hero", "logo")}
+                try:
+                    gamecfg.set_art(lid, files)
+                except (OSError, ValueError, KeyError) as ex:
+                    print(f"[repaso] {lid}: {ex}", file=sys.stderr, flush=True)
+        self.__dict__.pop("_artf", None)
+        self.__dict__.pop("_st_c", None)
+        self._cov, self._as_t = {}, 0.0            # la sincronización de carátulas las envía a Steam en la siguiente pasada
+        print(f"[repaso] terminado: {checked} archivo(s) verificado(s), arte nuevo en {len(got)} juego(s)", file=sys.stderr, flush=True)
+        if checked or got:
+            self.toast(f"Repaso: {checked} archivo(s) verificado(s) · arte nuevo en {len(got)} juego(s)")
 
     ART_SYNC_EVERY = 60.0        # v3.36: s entre pasadas de la sincronización de carátulas con Steam
     ART_PUSH_AGAIN = 1800.0      # s antes de reintentar el envío de un juego que no llegó
@@ -6140,7 +6194,7 @@ class UI(*_PARTS):
     def memo_clear(self):
         self.__dict__.get("_memo_c", {}).clear()
     STEAM_WAIT_MAX = 5.0
-    STEAM_COVER_MAX = 12.0    # v2.49: tope de espera a que otra ventana tome el foco
+    STEAM_COVER_MAX = 45.0    # tope de espera a que el juego tome la pantalla (BT3 o Proton tardan; el telón se va antes si ya salió)
     STEAM_COVER_GRACE = 1.5   # margen tras ver la ventana del launcher/juego
     STEAM_COVER = 4.0      # tras detectar el juego, Hub tapa la pantalla unos segundos más: así no se ve la interfaz de Steam hasta que sale la ventana del juego
 
