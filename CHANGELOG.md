@@ -1678,3 +1678,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Descargas: el pie solo ofrece lo que se puede hacer con la tarjeta elegida.
 - Explorar: cada consola muestra solo su total.
 - Inicio: cuando hay varias versiones de un juego, debajo se indica cuál es cada una.
+
+## 3.51
+- Hercules Recompiled: se anota que solo admite los discos PAL (SCES-00891 a 00895).
+- Si el disco enlazado es de otra versión que la que pide el port, avisa antes de lanzar.

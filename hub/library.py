@@ -63,6 +63,26 @@ def scan_serial(path, serials, window=4 << 20):
     return None
 
 
+def wrong_disc(path, req: dict, window=4 << 20) -> str:
+    """El serial del disco de PlayStation si SEGURO no es ninguno de los que pide el port; "" si sirve o no se puede saber."""
+    wanted = (req or {}).get("serials") or []
+    p = Path(path)
+    if not wanted or not p.is_file():
+        return ""
+    if p.suffix.lower() == ".cue":
+        m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
+        p = p.parent / m.group(1) if m else p
+        if not p.is_file():
+            return ""
+    with open(p, "rb") as fh:
+        m = re.search(rb"BOOT2?\s*=\s*cdrom0?:\\*([A-Z]{4})[_-]?(\d{3})\.?(\d{2})", fh.read(window))   # SYSTEM.CNF
+    if not m:
+        return ""
+    found = f"{m.group(1).decode()}-{m.group(2).decode()}{m.group(3).decode()}"
+    norm = lambda s: re.sub(r"[-_ .]", "", s.upper())                   # noqa: E731
+    return "" if norm(found) in {norm(w) for w in wanted} else found
+
+
 def match(path, req: dict, cb=None) -> dict:
     """¿Este archivo es el que pide el port? req={serials[], sha1[], crc32[], formats[], min_size, max_size}.
     Devuelve {ok, how, sha1, crc32}. 'ok' solo si hay coincidencia fuerte (hash o serial); si solo hay formato/tamaño → 'weak'."""

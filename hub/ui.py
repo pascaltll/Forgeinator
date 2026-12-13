@@ -1782,6 +1782,26 @@ class UI(*_PARTS):
         if e.get("repo"):
             self.open_url(f"https://github.com/{e['repo']}")
 
+    def _wrong_disc(self, e) -> bool:
+        """v3.51: avisa ANTES de lanzar si el disco enlazado es de otra versión que la que pide el port (se puede lanzar igual)."""
+        req = e.get("requires") or {}
+        try:
+            link = library.link_get(e["id"])
+            found = library.wrong_disc(link, req) if link else ""
+        except OSError:
+            return False
+        if not found or e["id"] in self.__dict__.get("_disc_ok", set()):
+            return False
+
+        def igual():
+            self.__dict__.setdefault("_disc_ok", set()).add(e["id"])
+            self.modal = None
+            self.play(e)
+        print(f"[jugar] «{e['id']}»: el disco es {found} y el port pide {', '.join(req['serials'])}", file=sys.stderr, flush=True)
+        self.confirm("Este disco no le sirve al juego",
+                     f"El tuyo es {found}. {req.get('note') or 'El port pide ' + ', '.join(req['serials']) + '.'}\n¿Lanzar de todos modos?", igual)
+        return True
+
     def play(self, e):
         exe = config.LAUNCHER / "bin" / "play"
         if not exe.exists():
@@ -1810,6 +1830,8 @@ class UI(*_PARTS):
         except (OSError, ValueError, KeyError):
             pass
         if self._exe_missing(e, lid):
+            return
+        if self._wrong_disc(e):
             return
         chk = launchlog.libs_check(lid)
         miss = chk["miss"]
