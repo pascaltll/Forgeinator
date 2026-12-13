@@ -1640,3 +1640,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Al terminar de comprobar, el aviso dice cuántos juegos tienen versión nueva (o «Todo al día») y cuántos congelados se saltan; antes «Actualizar todo» sin nada pendiente parecía no hacer nada.
 - El texto de «Proton por defecto» ya no cita un apartado que no existe, y el título de cada categoría de Ajustes deja aire sobre la primera fila.
 - Probado en la Ally (3.40, por toques y capturas): categorías, «Al jugar», «Juegos y actualizaciones», comprobar (26 juegos) y la ficha de BT4 (instalado R4.6, al día).
+
+## 3.42
+- Buscar en tu servidor: se ve con qué nombre se busca y se puede cambiar. El nombre ya no lleva «Recomp», «Decomp» ni «Native PC».

@@ -4240,7 +4240,9 @@ class UI(*_PARTS):
     @staticmethod
     def search_name(e):
         n = e.get("group") or e["name"]
-        return re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", n).split(" — ")[0].strip() or n
+        n2 = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", n).split(" — ")[0].strip() or n
+        # v3.42: «Recomp», «Decomp», «Native PC»… describen el port, no el juego: no se mandan al buscar
+        return re.sub(r"(?i)(?:[\s:\-]+(?:recompiled|recomp|decompiled|decompilation|decomp|native|pc|port))+$", "", n2).strip() or n2
 
     def open_url(self, url):
         """Abre el navegador elegido en AJUSTES (auto = el de Steam dentro de Big Picture, si no el del sistema). Con un navegador propio, al cerrarlo vuelve a Hub."""
@@ -5259,8 +5261,13 @@ class UI(*_PARTS):
                 self.cat_hb = False
         threading.Thread(target=job, daemon=True).start()
 
-    def cat_open(self, e):
-        self.toast("Buscando en tu servidor…")
+    def cat_ask(self, e, q):
+        """v3.42: escribir a mano el nombre que se manda a tu servidor."""
+        self.osk("Nombre para buscar en tu servidor", lambda t: t.strip() and self.cat_open(e, t.strip()), q)
+
+    def cat_open(self, e, query=None):
+        q = query or self.search_name(e)
+        self.toast(f"Buscando «{q}» en tu servidor…")
 
         def job():
             try:
@@ -5269,7 +5276,8 @@ class UI(*_PARTS):
                     print(f"[catalogo] health devolvió {type(hl).__name__} (se esperaba lista): {hl!r}"[:200], file=sys.stderr, flush=True)
                     hl = []
                 self.cat_health = {h.get("source", "?"): h.get("status", "OK") for h in hl if isinstance(h, dict)}
-                res = catalogservice.search(self.search_name(e), system=e.get("platform") or None, requires=e.get("requires") or None)
+                print(f"[catalogo] buscando {q!r} sistema={e.get('platform') or '-'}", file=sys.stderr, flush=True)
+                res = catalogservice.search(q, system=e.get("platform") or None, requires=e.get("requires") or None)
             except catalogservice.CatalogError as ex:
                 print(f"[catalogo] {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
                 self.toast(self.cat_err(ex))
@@ -5281,7 +5289,10 @@ class UI(*_PARTS):
                 self.toast(f"Respuesta inesperada del servicio: {type(ex).__name__}: {ex}")
                 return
             if not res:
-                self.toast("Tu servidor no encontró nada con ese nombre")
+                self.toast(f"Tu servidor no encontró nada con «{q}»")
+                self.modal = {"kind": "choice", "title": "Sin resultados en tu servidor", "msg": f"Se buscó: «{q}»", "prev": None,
+                              "options": [("Buscar con otro nombre…", lambda: self.cat_ask(e, q))]}
+                self.focus = None
                 return
             opts = []
             for r in res:
@@ -5291,7 +5302,8 @@ class UI(*_PARTS):
                     opts.append(("(caída) " + lab, lambda src=src: self.toast(f"La fuente «{src}» está caída ahora mismo")))
                 else:
                     opts.append((lab + ("  (aviso)" if st == "WARN" else ""), lambda r=r: self.cat_variants(e, r)))
-            self.modal = {"kind": "choice", "title": "Resultados en tu servidor", "msg": f"Para: {e['name']}", "prev": None, "options": opts}
+            opts.append(("Buscar con otro nombre…", lambda: self.cat_ask(e, q)))
+            self.modal = {"kind": "choice", "title": "Resultados en tu servidor", "msg": f"Se buscó: «{q}»", "prev": None, "options": opts}
             self.focus = None
         threading.Thread(target=job, daemon=True).start()
 
