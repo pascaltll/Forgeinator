@@ -2,6 +2,7 @@
 import os
 import re
 import time
+import zipfile
 from pathlib import Path
 
 from . import fondo, formats, library, roms
@@ -12,6 +13,15 @@ ORDER = {"si": 0, "duda": 1, "no": 2}
 
 def _words(s) -> set:
     return set(re.sub(r"[^a-z0-9]+", " ", str(s).lower()).split())
+
+
+def holds_disc(path) -> bool:
+    """¿El .zip lleva un disco dentro? El del propio port (programa y bibliotecas) no es una copia del juego."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            return any(Path(n).suffix.lower() in DISC for n in z.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return True                  # a medias o raro: que se vea, sin darlo por bueno
 
 
 def verdict(path, req: dict):
@@ -61,6 +71,8 @@ def collect(entry, index, extra_dirs=(), limit=8) -> list:
     for p in paths:
         base, ext = os.path.splitext(p)
         if ext.lower() in (".bin", ".img") and base.lower() in indexed:       # ya sale por su .cue / .ccd
+            continue
+        if ext.lower() == ".zip" and not holds_disc(p):
             continue
         named = any(w and w <= _words(Path(p).stem) for w in names)
         v = None
