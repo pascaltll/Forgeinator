@@ -112,7 +112,7 @@ class SettingsMixin:
             title = next(t for k, t, _ in self.SET_CATS if k == page)
             act_row("set_back", "‹ Ajustes", self.settings_back, desc="Volver a las categorías (también con B)")
             self.text(title, x0 + self.n(8), self.cy(y) + self.n(6), 30, TXT, True)
-            y += self.n(56)
+            y += self.n(72)
             rows[page](act_row, section, num_row)
             self.end()
             return
@@ -300,7 +300,7 @@ class SettingsMixin:
                     desc="Hub muestra «Abriendo…» hasta que el juego aparece; si no aparece en 5 s, se cierra como antes")
         act_row("power", "MODO DE ENERGÍA: " + self.power_label(), self.cycle_power_mode, desc="Ahorro: menos fps y sin animaciones (automático con TDP ≤ 9 W o batería baja)")
         act_row("proton_def", "PROTON POR DEFECTO (JUEGOS DE WINDOWS): " + (Path(self.cfg.get("proton_default")).name if self.cfg.get("proton_default") else "AUTOMÁTICO (" + Path(self.memo("proton", osver.proton_path, 10.0)).name + ")"),
-                self.cycle_proton_default, desc="Para los juegos nuevos; cada juego puede elegir el suyo en su ficha → LANZAR. Cada toque pasa al siguiente instalado")
+                self.cycle_proton_default, desc="Para los juegos nuevos; cada juego puede elegir el suyo en su ficha. Cada toque pasa al siguiente instalado")
         act_row("steamprep", "AÑADIR TODO A STEAM", lambda: self.go_tab("steam"), desc="Accesos, iconos y arte de todos tus juegos en Steam")
 
     def _set_files(self, act_row, section, num_row):

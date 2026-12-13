@@ -1705,8 +1705,21 @@ class UI(*_PARTS):
                     pass
                 time.sleep(0.25)
             print(f"[gh] comprobación: {n} repos instalados · {ghstats.summary()}", file=sys.stderr, flush=True)
-            self.toast(stop or f"Comprobación terminada: {n} repos instalados · {ghstats.S['notmod']} sin cambios")
+            self._inst_c = None                       # v3.41: contar con lo recién consultado
+            self.toast(stop or self._resumen_check(n))
         threading.Thread(target=job, daemon=True).start()
+
+    def _resumen_check(self, n: int) -> str:
+        """v3.41: al terminar de comprobar, decir lo que importa: cuántos juegos tienen versión nueva (y cuántos congelados se saltan)."""
+        try:
+            k = len(self.pendientes())
+        except Exception:  # noqa: BLE001
+            return f"Comprobación terminada: {n} juegos"
+        fz = len(self.cfg.get("frozen") or {})
+        cola = f" · {fz} congelado{'s' if fz != 1 else ''} sin tocar" if fz else ""
+        if k:
+            return f"{k} con versión nueva: pulsa «Actualizar todo»{cola}"
+        return f"Todo al día ({n} comprobados){cola}"
 
     def pendientes(self) -> list:
         """v3.38: juegos instalados con una versión posterior ya conocida, sin los congelados ni los que se actualizaron solos ni los que ya se descargan."""
@@ -1724,7 +1737,6 @@ class UI(*_PARTS):
         una versión nueva, salvo lo congelado. Las descargas van a la cola de DESCARGAS y se instalan solas."""
         todo = self.pendientes()
         if not todo:
-            self.toast("Todo está al día (o congelado). Busco versiones nuevas…")
             self.check_all()
             return
         lista = "\n".join(f"• {e['name']}: {i['version']} → {rel['tag']}" for e, i, rel in todo[:12]) + (f"\n…y {len(todo) - 12} más" if len(todo) > 12 else "")

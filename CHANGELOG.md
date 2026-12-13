@@ -1635,3 +1635,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **Juegos y actualizaciones** (antes «Mis juegos y archivos»): junta comprobar, Actualizar todo, comprobar al arrancar y actualizar Hub, que estaban en GitHub y Mantenimiento.
 - **GitHub y navegador** queda con la sesión, cuándo se consulta y el navegador.
 - Sin confirmar a ojo en la Ally.
+
+## v3.41 · Lo visto al probar en la Ally
+- Al terminar de comprobar, el aviso dice cuántos juegos tienen versión nueva (o «Todo al día») y cuántos congelados se saltan; antes «Actualizar todo» sin nada pendiente parecía no hacer nada.
+- El texto de «Proton por defecto» ya no cita un apartado que no existe, y el título de cada categoría de Ajustes deja aire sobre la primera fila.
+- Probado en la Ally (3.40, por toques y capturas): categorías, «Al jugar», «Juegos y actualizaciones», comprobar (26 juegos) y la ficha de BT4 (instalado R4.6, al día).
