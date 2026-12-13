@@ -1655,3 +1655,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.46
 - Forgeinator arregla solo, al abrirse y antes de jugar: juego de Windows sin script de arranque, juego que quedó en una subcarpeta tras actualizar y contenedor que no arranca tras reiniciar (también al lanzar desde Steam con arranque directo). Se guarda copia de la configuración; nada se borra.
+
+## 3.47
+- Ajustes del juego: «Archivo» y «Versión» por separado, «Borrar juego…» aparte y en rojo, textos cortos.
+- Menú al mantener pulsado: jugar, actualizar, ficha, congelar y borrar.
+- Las ayudas de abajo de la ficha dicen lo que hacen: X solo instala o actualiza (antes reinstalaba un juego ya instalado).

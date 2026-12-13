@@ -13,22 +13,23 @@ def _abrir(ui, H, monkeypatch, tab):
 
 
 def test_cinco_pestanas_con_nombres_nuevos(ui, H):
-    assert [k for k, _ in ui.TABS] == ["jugar", "archivos", "compilar", "steam", "diagnostico"]
+    assert [k for k, _ in ui.TABS] == ["jugar", "archivos", "versiones", "compilar", "steam", "diagnostico"]
 
 
 def test_nombres_antiguos_se_traducen(ui, H):
     e = next(x for x in ui.entries if x.get("repo"))
-    for viejo, nuevo in (("juego", "jugar"), ("archivo", "archivos"), ("versiones", "archivos"), ("avanzado", "diagnostico"), ("lanzar", "steam")):
+    for viejo, nuevo in (("juego", "jugar"), ("archivo", "archivos"), ("version", "versiones"), ("avanzado", "diagnostico"), ("lanzar", "steam")):
         ui.more_tab[e["id"]] = viejo
         assert ui.more_tab_for(e, 0) == nuevo
     ui.more_tab.pop(e["id"], None)
-    assert ui.more_tab_for(e, 0) == "jugar" and ui.more_tab_for(e, 1) == "archivos" and ui.more_tab_for(e, 2) == "archivos"
+    assert ui.more_tab_for(e, 0) == "jugar" and ui.more_tab_for(e, 1) == "archivos" and ui.more_tab_for(e, 2) == "versiones"
 
 
-def test_archivos_y_versiones_en_la_misma_pestana(ui, H, monkeypatch):
+def test_archivo_y_version_por_separado(ui, H, monkeypatch):
     e, ks = _abrir(ui, H, monkeypatch, "archivos")
-    assert "tab_archivos" in ks and "tab_versiones" not in ks and "tab_archivo" not in ks
-    assert len(ks) > 12, "debe traer lo de archivo y lo de versiones"
+    assert {"tab_archivos", "tab_versiones", "rdir", "del"} <= ks and "refresh" not in ks      # v3.47
+    e, ks = _abrir(ui, H, monkeypatch, "versiones")
+    assert "refresh" in ks and "rdir" not in ks
 
 
 def test_diagnostico_tiene_borrar(ui, H, monkeypatch):

@@ -81,13 +81,13 @@ def test_la_ficha_ordena_mas_opciones_en_pestanas(H, ui, monkeypatch):
     ui.more_open.add(e["id"])
     ui.go_tab("games")
     ui.open_detail(e)
-    esperado = {"archivos": ["watch", "usedet", "rdir", "s_gh", "refresh", "pick_rel"], "jugar": [], "steam": ["sport", "scwd", "sart", "sartg"],
-                "compilar": ["bplan", "build"], "diagnostico": ["del"]}
+    esperado = {"archivos": ["watch", "usedet", "rdir"], "versiones": ["s_gh", "refresh", "pick_rel"], "jugar": [], "steam": ["sport", "scwd", "sart", "sartg"],
+                "compilar": ["bplan", "build"], "diagnostico": []}
     for tab, claves in esperado.items():
         ui.more_tab[e["id"]] = tab
         run(ui, 3)
         ks = {str(w.key) for w in ui.widgets}
-        assert {"tab_jugar", "tab_archivos", "tab_compilar", "tab_steam", "tab_diagnostico"} <= ks
+        assert {"tab_jugar", "tab_archivos", "tab_versiones", "tab_compilar", "tab_steam", "tab_diagnostico", "del"} <= ks      # v3.47: Borrar, siempre aparte
         assert set(claves) <= ks, (tab, claves, sorted(ks))
         otros = set().union(*[set(v) for k, v in esperado.items() if k != tab])
         assert not (otros & ks), (tab, "mezcla opciones de otra pestaña", otros & ks)

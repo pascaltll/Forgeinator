@@ -168,7 +168,7 @@ def test_ficha_ofrece_las_dos_versiones_y_steam_sigue_al_toml(H, ui, juego, tmp_
     ui.go_tab("games")
     ui.open_detail(e)
     ui.more_open.add(e["id"])                             # v3.45: las versiones viven en Ajustes del juego
-    ui.more_tab[e["id"]] = "archivos"
+    ui.more_tab[e["id"]] = "versiones"
     run(ui, 3)
     ks = {w.key for w in ui.widgets}
     assert {"os_linux", "os_windows"} <= ks

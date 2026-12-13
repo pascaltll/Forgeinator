@@ -5711,8 +5711,8 @@ class UI(*_PARTS):
 
     def screen_x(self):
         if self.detail:
-            e = self.entry(self.detail)
-            e and self.do_install(e)
+            x_ = getattr(self, "detail_x", None)          # v3.47: lo mismo que el botón grande, nunca reinstalar sin querer
+            x_ and x_[1]()
         elif self.tab in ("games", "home"):
             self.check_all()
         elif self.tab == "search" and not self.rview:
@@ -6019,7 +6019,8 @@ class UI(*_PARTS):
             hints = [("A", "Elegir"), ("B", "Atrás")]
         elif self.detail and self.entry(self.detail):
             self.draw_detail(body)
-            hints = [("A", "Elegir"), ("X", "Instalar"), ("Y", "Página del proyecto"), ("B", "Atrás")]
+            x_, repo_ = getattr(self, "detail_x", None), self.entry(self.detail).get("repo")
+            hints = [h for h in (("A", "Elegir"), x_ and ("X", x_[0]), repo_ and ("Y", "Página del proyecto"), ("B", "Atrás")) if h]
         elif self.tab == "art":
             self.draw_art(body)
             hints = ([("A", "Usar esta"), ("◀ ▶", "Ver otra opción"), ("B", "Volver a la lista")] if (self.art or {}).get("pv") is not None
@@ -6322,10 +6323,10 @@ class UI(*_PARTS):
         if installed and lat and lat.get("tag") and inf.get("version") and selfupd.hay_actualizacion(inf, lat["tag"]) and not self.frozen(e):
             opts.append((f"ACTUALIZAR A {lat['tag']}", lambda: self.do_install(e)))
         opts.append(("ABRIR LA FICHA", lambda: self.open_detail(e)))
-        if installed:
-            opts += [("HISTORIAL", lambda: self.show_history(e)), ("EXPORTAR DIAGNÓSTICO", lambda: self.export_diag(e))]
-        if e.get("repo"):
-            opts.append(("PÁGINA DEL PROYECTO", lambda: self.open_page(e)))
+        if installed:                                             # v3.47: historial, diagnóstico y página están en la ficha
+            if e.get("repo"):
+                opts.append(("DESCONGELAR" if self.frozen(e) else "CONGELAR VERSIÓN", lambda: self.toggle_freeze(e)))
+            opts.append(("BORRAR…", lambda: self.open_delete(e)))
         return opts
 
     def long_press_menu(self, title, opts, pos=None):

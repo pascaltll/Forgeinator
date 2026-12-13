@@ -19,7 +19,7 @@ def _ficha(ui, monkeypatch, st):
     ui.go_tab("games")
     ui.open_detail(e)
     ui.more_open.add(e["id"])                             # v3.45: las versiones viven en Ajustes del juego
-    ui.more_tab[e["id"]] = "archivos"
+    ui.more_tab[e["id"]] = "versiones"
     run(ui, 3)
     return e
 

@@ -158,6 +158,7 @@ class DetailMixin:
                 self.rr(bar, BG, 5)
                 self.rr((bar.x, bar.y, int(bar.w * dls[0].progress), bar.h), ERR if dls[0].state == "error" else ACC, 5)
             key, lab, cb, on = main
+            self.detail_x = (lab, cb) if key == "install" and on else None      # v3.47: X solo instala o actualiza
             self.button(key, (rx, by, bw_, self.n(96)), lab, cb, "ok" if key == "play" else "primary", 28, enabled=on)
             if second:
                 key2, lab2, cb2, on2 = second
@@ -173,6 +174,7 @@ class DetailMixin:
             self.end()
             return
 
+        self.detail_x = None
         # ═══ AJUSTES DEL JUEGO (v2.74): menú a la izquierda, un solo apartado a la derecha ═══
         bk = self.build_kind(e)
         cont = self.cfg.get("build_container", "fedora")
@@ -186,12 +188,14 @@ class DetailMixin:
         mw, gapc = self.n(290), self.n(24)
         for i_, (k_, lab_) in enumerate(secs):
             self.button("tab_" + k_, (x0, y + i_ * self.n(82), mw, self.n(72)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
-                        "seg" if k_ == tab else "normal", 16)
-        menu_bottom = y + len(secs) * self.n(82)
+                        "seg" if k_ == tab else "normal", 18)
+        menu_bottom = y + len(secs) * self.n(82) + self.n(24)
+        self.button("del", (x0, menu_bottom, mw, self.n(72)), "Borrar juego…", lambda: self.open_delete(e), "danger", 18)     # v3.47: aparte y en rojo
+        menu_bottom += self.n(82)
         x0, colw = x0 + mw + gapc, colw - mw - gapc          # el contenido ocupa la columna derecha
         inner = colw - self.n(48)
         px = x0 + self.n(24)
-        if tab == "archivos" and inf["installed"]:
+        if tab == "versiones" and inf["installed"]:
             y = self.versions_card(e, inf, rel, x0, y, colw)       # v3.45: las versiones se gestionan aquí, no en la ficha
         if tab == "archivos":
             req = e.get("requires") or {}
@@ -289,10 +293,7 @@ class DetailMixin:
                     self.button("winlocal", (x0, y, colw, self.n(72)), "CAMBIAR EL .EXE (ELEGIR OTRO)" if loc.get("local") else "ELEGIR UN .EXE DE WINDOWS QUE YA TENGO",
                                 lambda: self.pick_windows_exe(e), "normal", 18)
                     y += self.n(90)
-        vopen = False
-        if tab == "archivos":
-            vopen, y = self.fold_row(e, "ver", "VERSIONES", x0, y, colw, default=bool(not inf["installed"] or has_upd))
-        if tab == "archivos" and vopen:
+        if tab == "versiones":
             # v2.71: tarjetas «instalada → disponible», builds con icono de sistema, acciones agrupadas y repositorio al final
             shown = wlist if osv == "windows" else assets
             both = bool(assets and wlist)
@@ -439,7 +440,7 @@ class DetailMixin:
             self.button("page", (px, yy, hw2, self.n(72)), "PÁGINA DEL PROYECTO", lambda: self.open_page(e), size=18)
             self.button("refresh", (px + hw2 + self.n(14), yy, hw2, self.n(72)), "REFRESCAR LAS VERSIONES", lambda: self.fetch(e, True), size=18)
             yy += self.n(86)
-            self.button("quiver", (px, yy, inner, self.n(72)), "BUSCAR EN QUIVER (build de Linux con SHA-256 verificado)", lambda: self.quiver_open(e), size=18)
+            self.button("quiver", (px, yy, inner, self.n(72)), "BUSCAR EN QUIVER", lambda: self.quiver_open(e), size=18)
             if inf["installed"]:
                 yy += self.n(86)
                 self.button("freeze", (px, yy, inner, self.n(72)),
@@ -549,13 +550,6 @@ class DetailMixin:
 
         elif tab == "diagnostico":
             y = self._adv_panel(e, inf, x0, y, colw)
-            dz = pygame.Rect(x0, y, colw, self.n(132))
-            self.rr((dz.x, self.cy(dz.y), dz.w, dz.h), PANEL, 22)
-            self.rr((dz.x, self.cy(dz.y), dz.w, dz.h), (126, 44, 48), 22, max(2, self.n(2)))
-            self.text("Borrar este juego", px, self.cy(y + self.n(18)), 22, TXT, True)
-            self.text("Va a la papelera de Hub y se puede restaurar desde Ajustes. Antes eliges qué se borra.", px, self.cy(y + self.n(52)), 18, DIM, maxw=inner - self.n(330))
-            self.button("del", (px + inner - self.n(300), y + self.n(30), self.n(300), self.n(72)), "BORRAR…", lambda: self.open_delete(e), "danger", 20)
-            y = dz.bottom
         self.cur.nh = max(self.cur.nh, y + self.n(40), menu_bottom + self.n(40))
         self.end()
 
@@ -700,8 +694,8 @@ class DetailMixin:
                     lambda: self.fold_state.__setitem__(k, not op), "seg" if op else "normal", 17)
         return op, y + self.n(86)
 
-    TABS = (("jugar", "JUGAR"), ("archivos", "ARCHIVOS Y VERSIONES"), ("compilar", "COMPILAR Y CONTENEDOR"), ("steam", "STEAM Y ARTE"), ("diagnostico", "DIAGNÓSTICO Y BORRAR"))
-    TAB_ALIAS = {"juego": "jugar", "archivo": "archivos", "versiones": "archivos", "avanzado": "diagnostico", "lanzar": "steam"}     # nombres de antes de v2.86
+    TABS = (("jugar", "Jugar"), ("archivos", "Archivo"), ("versiones", "Versión"), ("compilar", "Compilar"), ("steam", "Steam y arte"), ("diagnostico", "Diagnóstico"))
+    TAB_ALIAS = {"juego": "jugar", "archivo": "archivos", "version": "versiones", "avanzado": "diagnostico", "lanzar": "steam"}     # nombres de antes de v2.86
 
     def _ran_ok(self, history, lid):
         """¿Este juego ya abrió bien alguna vez? (mirado una vez cada 5 s, no en cada fotograma)."""
@@ -726,7 +720,7 @@ class DetailMixin:
         t = self.TAB_ALIAS.get(t, t)
         if t in {k for k, _ in self.TABS}:
             return t
-        return {1: "archivos", 2: "archivos"}.get(step, "jugar")
+        return {1: "archivos", 2: "versiones"}.get(step, "jugar")
 
     def more_tabs(self, e, x0, y, colw, tab):
         """Barra de pestañas de «Más opciones»: una sola agrupación visible a la vez."""
@@ -764,16 +758,16 @@ class DetailMixin:
             self.text("REGISTROS", x0 + self.n(8), self.cy(y), 17, DIM, True)
             y += self.n(34)
             if lrep:
-                self.button("launchlog", (x0, y, colw, self.n(64)), f"VER EL REGISTRO DEL ÚLTIMO ARRANQUE FALLIDO  ·  {time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))}",
+                self.button("launchlog", (x0, y, colw, self.n(64)), f"Ver el último fallo  ·  {time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))}",
                             lambda: self.show_launchlog(e), "normal", 17)
                 y += self.n(76)
             else:
                 self.text("Sin arranques fallidos guardados.", x0 + self.n(8), self.cy(y), 16, DIM)
                 y += self.n(30)
-            self.button("hist", (x0, y, colw, self.n(64)), "HISTORIAL  ·  qué configuraciones funcionaron y cuáles fallaron",
+            self.button("hist", (x0, y, colw, self.n(64)), "Historial",
                         lambda: self.show_history(e), "normal", 17)
             y += self.n(76)
-            self.button("diag", (x0, y, colw, self.n(64)), "EXPORTAR DIAGNÓSTICO  ·  todos los registros en un archivo (~/diag-….md)",
+            self.button("diag", (x0, y, colw, self.n(64)), "Exportar diagnóstico",
                         lambda: self.export_diag(e), "primary", 17)
             y += self.n(76)
             st = self.os_state(lid)
