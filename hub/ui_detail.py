@@ -272,11 +272,11 @@ class DetailMixin:
             bw = (rw - 2 * self.n(14)) // 3
             self.button("watch", (rx, yy, bw, self.n(72)), "PARAR" if watching else "VIGILAR",
                         lambda: self.toggle_watch(e), "ok" if watching else "normal", 18)
-            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR HALLADO", lambda: self.check_file(e, det), size=18, enabled=bool(det))
+            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR", lambda: self.check_file(e, det), size=18, enabled=bool(det))
             self.button("rrd", (rx + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "LEER README", lambda: self.readme_hints(e), "normal", 16, enabled=bool(e["repo"]))
             yy += self.n(86)
             half = (rw - self.n(14)) // 2
-            self.button("chg_file", (rx, yy, half, self.n(72)), "CAMBIAR ARCHIVO…" if ok else "ELEGIR ARCHIVO…", lambda: self.pick_file(e), "primary" if not ok else "normal", 18)
+            self.button("chg_file", (rx, yy, half, self.n(72)), "CAMBIAR…" if ok else "ELEGIR…", lambda: self.pick_file(e), "primary" if not ok else "normal", 18)
             self.button("rdir", (rx + half + self.n(14), yy, half, self.n(72)), "CARPETA DE ROMS", self.set_rom_dirs, size=18)
             yy += self.n(86)
             self.cat_refresh_health()
