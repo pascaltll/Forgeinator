@@ -3,6 +3,18 @@ que ui.py (colores del tema, módulos, funciones), porque ui.py los adopta con s
 # flake8: noqa: F821
 
 
+def plain_error(err) -> str:
+    """El fallo en palabras normales; el texto técnico ya queda en el registro."""
+    t = str(err or "").lower()
+    if "no space" in t or "espacio" in t:
+        return "No queda espacio en el disco"
+    if "404" in t or "not found" in t:
+        return "El archivo ya no está en el servidor"
+    if "aria2" in t or "intentos fallaron" in t or "timed out" in t or "timeout" in t or "connection" in t:
+        return "El servidor cortó la descarga o va demasiado lento"
+    return (str(err or "Error").splitlines() or ["Error"])[0][:80]
+
+
 class DownloadsMixin:
     @staticmethod
     def dl_ring_colors(bg):
@@ -99,17 +111,18 @@ class DownloadsMixin:
         self.text("Descargas", pad, self.cy(y), 40, TXT, True)
         # resumen: tres cifras sueltas, sin cajas
         sx = pad
-        for big, small in ((str(len(act)), "activas"), (str(queued), "en cola"), (fmt_size(speed) + "/s", "ahora")) + (((str(waiting), "te esperan"),) if waiting else ()):
+        busy = bool(act or queued or waiting)          # v3.50: sin nada en marcha, los contadores a cero sobran
+        for big, small in ((str(len(act)), "activas"), (str(queued), "en cola"), (fmt_size(speed) + "/s", "ahora")) + (((str(waiting), "te esperan"),) if waiting else ()) if busy else ():
             r1 = self.text(big, sx, self.cy(y + self.n(70)), 26, ACC if big not in ("0", "0 B") and not big.startswith("0 B") else DIM, True)
             r2 = self.text(small, r1.right + self.n(8), self.cy(y + self.n(76)), 17, DIM)
             sx = r2.right + self.n(28)
         self.button("clear", (self.W - pad - self.n(260), y, self.n(260), self.n(72)), "LIMPIAR TERMINADAS", lambda: (self.mgr.clear_finished(), self.cjobs.clear_finished()), size=17, pill=True)
         self.button("addurl", (self.W - pad - self.n(260) - self.n(300), y, self.n(286), self.n(72)), "AÑADIR POR URL", self.add_url_osk, "primary", 17, pill=True)
-        y += self.n(130)
+        y += self.n(130 if busy else 100)
         gap = self.n(22)
         cw = (self.W - 2 * pad - gap) // 2
         ch = self.n(214)
-        cells, fin = [], []   # (callable que dibuja en x,y): en curso / terminadas
+        cells, bad, fin = [], [], []   # (callable que dibuja en x,y): en curso / con error / terminadas
 
         for a in list(self.dlw.active.values()):
             cells.append(lambda x, yy, a=a: self.dl_card("bw:" + a["name"], x, yy, cw, ch, a["name"], f"{fmt_size(a['size'])}  ·  {fmt_size(a['speed'])}/s", TXT, 0.0,
@@ -148,7 +161,7 @@ class DownloadsMixin:
                 elif d.state == "paused":
                     st, col, sub = f"Pausada al {d.progress * 100:.0f}%", WARN, ""
                 elif d.state == "error":
-                    st, col, sub = (d.error or "Error").splitlines()[0][:110], ERR, ""
+                    st, col, sub = plain_error(d.error), ERR, ""
                 elif d.state == "cancelled":
                     st, col, sub, kind = "Cancelada", DIM, "", "queued"
                 else:
@@ -162,7 +175,7 @@ class DownloadsMixin:
                 lab = "QUITAR" if d.state in ("done", "cancelled", "error") else "CANCELAR"
                 return self.dl_card(f"dl:{d.id}", x, yy, cw, ch, d.meta.get("title") or d.name or d.url, st, col, d.progress, sub,
                                     main, lambda d=d: self.dl_main(d), lab, lambda d=d: self.dl_cancel(d), kind)
-            (fin if d.state in ("done", "cancelled") else cells).append(dc)
+            (fin if d.state in ("done", "cancelled") else bad if d.state == "error" else cells).append(dc)
 
         mode = (SCREENS or {}).get("downloads")
         cw0, ch0 = cw, ch
@@ -199,8 +212,9 @@ class DownloadsMixin:
             y += ((len(lst) + 1) // 2) * (ch + gap)
             ch = ch0
         grid(cells, "En curso")
+        grid(bad, "No se pudieron descargar")
         grid(fin, "Terminadas")
-        cells = cells + fin
+        cells = cells + bad + fin
         if self.recv:
             self.text("Recibidos por tu navegador", pad + self.n(8), self.cy(y), 20, DIM, True)
             y += self.n(44)

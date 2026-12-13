@@ -26,6 +26,7 @@ from . import directplay
 from . import telon
 from . import estado
 from . import fondo
+from .ui_downloads import plain_error
 from . import channel as chan
 from . import qamlink
 from . import remote

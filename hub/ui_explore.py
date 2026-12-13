@@ -20,7 +20,7 @@ class ExploreMixin:
         plats = sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))
         cols = 3 if self.W < self.n(2000) else 4
         cw = (self.W - 2 * pad - (cols - 1) * gap) // cols
-        ch = self.n(150)
+        ch = self.n(178)      # v3.50: el logo va debajo del texto, no encima
 
         def go(f):
             self.filter, self.query, self.explore, self.focus, self.reveal = f, "", "list", None, True

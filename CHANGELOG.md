@@ -1671,3 +1671,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Repaso en segundo plano: verifica los archivos ya enlazados y descarga de SteamGridDB el arte que falta, sin sustituir el que hay.
 - El arte elige el juego más antiguo entre los del mismo nombre, se guarda tal como llega y se descarta si viene dañado.
 - El arte se busca por el nombre del juego (diccionario y, si lo eliges a mano, ese nombre se recuerda), no por el del repositorio.
+
+## 3.50
+- Explorar: los logos de consola ya no tapan el texto.
+- Descargas: los fallos van aparte y en palabras normales; sin descargas en marcha no se muestran contadores a cero.
