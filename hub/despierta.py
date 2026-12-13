@@ -44,7 +44,9 @@ def wake(name: str, start: bool = True, run=subprocess.run) -> str:
         (Path(runtime) / "containers" / "overlay-containers" / parts[1] / "userdata").mkdir(parents=True, exist_ok=True)
         if not start:
             return f"contenedor «{name}» preparado"
-        r = run(["systemd-run", "--user", "--wait", "--collect", "--quiet", "-p", "LimitNOFILE=524288", "podman", "start", name],
+        r = run(["systemd-run", "--user", "--wait", "--collect", "--quiet", "-p", "LimitNOFILE=524288",
+                 "-p", "KillMode=process",       # si no, al acabar la orden systemd mata también el contenedor
+                 "podman", "start", name],
                 capture_output=True, text=True, timeout=60, env=env)
         return f"contenedor «{name}» arrancado" if r.returncode == 0 else f"no pude arrancar el contenedor «{name}» (código {r.returncode})"
     except (OSError, subprocess.SubprocessError) as ex:
