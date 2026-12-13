@@ -26,6 +26,7 @@ from . import directplay
 from . import telon
 from . import estado
 from . import copias
+from . import sacred
 from . import fondo
 from .ui_downloads import download_hints, plain_error
 from .ui_homes import short_title, variant_of

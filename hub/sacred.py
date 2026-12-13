@@ -2,6 +2,7 @@
 Solo usa la biblioteca estándar: también lo llama hub/playdirect.py. Nunca cambia una carpeta ya elegida."""
 import os
 import struct
+import time
 from pathlib import Path
 
 TITLES = ("CUSA13795", "CUSA14876")
@@ -45,6 +46,30 @@ def find(places) -> str:
 def data_dir() -> Path:
     env = os.environ.get("BB_DATA_DIR")
     return Path(env) if env else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "sacredfire"
+
+
+def chosen() -> str:
+    """La carpeta que el lanzador tiene anotada, si de verdad es el juego completo; "" si no."""
+    try:
+        for line in (data_dir() / "launcher.ini").read_text(encoding="utf-8", errors="replace").splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == "game_dir" and v.strip():
+                return v.strip() if complete(v.strip()) else ""
+    except OSError:
+        pass
+    return ""
+
+
+_seen: list = [0.0, ""]
+
+
+def folder_for(entry) -> str:
+    """Para la interfaz: la carpeta del juego de esta tarjeta, si es la de SacredFire. Con memoria: se pregunta en cada fotograma."""
+    if str(entry.get("repo") or "").lower() != "ryu7w7/octr-nitrofueled-pc":
+        return ""
+    if time.time() - _seen[0] > 5:
+        _seen[:] = [time.time(), chosen()]
+    return _seen[1]
 
 
 def prepare(cmd, places=None) -> str:

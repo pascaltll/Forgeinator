@@ -31,3 +31,10 @@ def test_anota_la_carpeta_una_vez(tmp_path, monkeypatch):
     assert sacred.prepare(cmd, places) == "" and sacred.prepare(["otro"], places) == ""
     _sfo(g / "sce_sys" / "param.sfo", {"APP_VER": "01.00", "TITLE_ID": "CUSA13795"})
     assert sacred.find(places) == ""
+
+
+def test_forgeinator_reconoce_la_carpeta(monkeypatch):
+    monkeypatch.setattr(sacred, "chosen", lambda: "/juego")
+    sacred._seen[:] = [0.0, ""]
+    assert sacred.folder_for({"repo": "Ryu7w7/OCTR-NitroFueled-PC"}) == "/juego"
+    assert sacred.folder_for({"repo": "otro/port"}) == ""

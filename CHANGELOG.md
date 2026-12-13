@@ -1692,4 +1692,4 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Si la copia enlazada no sirve, la ficha lo dice y ofrece cambiarla.
 
 ## 3.53
-- CTR Nitro-Fueled: si el lanzador de SacredFire no tiene carpeta del juego, se le anota la que encuentre en ~/Games (completa, 1.21).
+- CTR Nitro-Fueled: si el lanzador de SacredFire no tiene carpeta del juego, se le anota la que encuentre en ~/Games (completa, 1.21). Forgeinator reconoce esa carpeta como tu copia.
