@@ -144,6 +144,9 @@ def hay_actualizacion(inf: dict, tag: str) -> bool:
     """¿Se ofrece ACTUALIZAR a `tag`? Solo si es posterior a lo instalado, y no si el juego se actualizó solo (no se sabe en qué versión está)."""
     if not (inf.get("version") and tag):
         return False
+    from . import srcbuild                       # v3.57: lo que compilas aquí no se «actualiza» con la versión publicada
+    if inf.get("launcher_id") and srcbuild.recipe(inf["launcher_id"]):
+        return False
     if (inf.get("selfupd") or {}).get("changed"):
         return False
     return mas_nueva(tag, inf["version"])

@@ -1705,3 +1705,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## 3.56
 - Ajustes del juego: tres pestañas (Mi copia, Versión, Steam). «Jugar» y «Compilar» van dentro de Versión; «Diagnóstico» es el botón «Ver qué pasó». Textos de Steam más cortos.
 - Inicio en lista: dos instalaciones con el mismo nombre dicen cuál es (Latino, Inglés).
+
+## 3.57
+- Juegos que se compilan aquí (Liberty City Stories): Versión muestra cuándo se compiló, cuántos cambios hay y «Actualizar y compilar», en una copia aparte; no se ofrecen versiones publicadas.
+- Datos de PSP dentro del proyecto: la ficha ya no pide el archivo. Sin confirmar en el equipo.

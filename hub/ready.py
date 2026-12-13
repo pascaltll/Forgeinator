@@ -16,6 +16,8 @@ def scan(install_dir) -> str:
         for mark in _MARKS:
             if (root / mark).is_file():
                 return str((root / mark).parent)
+        for found in list(root.glob("game/EBOOT.ELF")) + list(root.glob("*/game/EBOOT.ELF")):     # PSP: descifrado desde tu disco
+            return str(found.parent)
     return ""
 
 

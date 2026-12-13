@@ -29,6 +29,7 @@ from . import copias
 from . import sacred
 from . import ready
 from . import rejected
+from . import srcbuild
 from . import fondo
 from .ui_downloads import download_hints, plain_error
 from .ui_homes import short_title, variant_of
@@ -3577,7 +3578,46 @@ class UI(*_PARTS):
         self.button("sapp", (px + bw + self.n(14), yy, bw, self.n(72)), "AÑADIR A STEAM", lambda: self.steam_apply(e), size=18, enabled=reg)
         return p.bottom + self.n(24)
 
+    def src_update(self, e):
+        """v3.57: trae los cambios y compila aparte; el juego solo cambia si sale bien."""
+        r = srcbuild.recipe(self.inst(e)["launcher_id"])
+        if not r:
+            return
+        if any(b.entry["id"] == e["id"] and b.state in ("queued", "running") for b in self.builds):
+            self.toast("Ya se está compilando")
+            return
+
+        def go():
+            job = srcbuild.Job(e, r)
+            self.builds.append(job)
+            job.start()
+            self.toast("Compilando… mira DESCARGAS")
+        self.confirm("¿Actualizar y compilar?", "Puede tardar bastantes minutos. El juego que tienes no cambia hasta que la compilación salga bien.", go)
+
+    def source_card(self, e, lid, x0, y, colw):
+        """Ficha → Versión de un juego que se compila aquí."""
+        st = srcbuild.status(lid)
+        h = self.n(268)
+        self.rr((x0, self.cy(y), colw, h), PANEL, 22)
+        px, iw = x0 + self.n(24), colw - self.n(48)
+        self.text("SE COMPILA EN TU EQUIPO", px, self.cy(y + self.n(18)), 18, DIM, True)
+        if st is None:
+            head, col, sub_ = "Mirando si hay cambios…", DIM, ""
+        else:
+            when = time.strftime("%d/%m", time.localtime(st["built"])) if st["built"] else "?"
+            sub_ = f"Compilado el {when}" + (f" · {st['commit']}" if st["commit"] else "")
+            n = st["news"]
+            head, col = (f"{n} cambio{'s' if n > 1 else ''} nuevo{'s' if n > 1 else ''}", WARN) if n else ("Al día", OK)
+        self.text(head, px, self.cy(y + self.n(52)), 26, col, True, iw)
+        self.text(sub_, px, self.cy(y + self.n(92)), 18, TXT, False, iw)
+        self.button("srcupd", (px, y + self.n(128), iw, self.n(72)), "Actualizar y compilar", lambda: self.src_update(e),
+                    "primary" if st and st["news"] else "normal", 19, enabled=bool(st and st["news"]))
+        self.button("srccheck", (px, y + self.n(206), iw, self.n(52)), "Buscar cambios", lambda: srcbuild.status(lid, force=True), "ghost", 16)
+        return y + h + self.n(16)
+
     def do_install(self, e, clean=None):
+        if self.inst(e)["installed"] and srcbuild.recipe(self.inst(e)["launcher_id"]):      # v3.57: nunca pisar lo compilado con una release
+            return self.src_update(e)
         rel = self.rel_for(e) or {}
         assets = rel.get("assets") or []
         wa = rel.get("win_assets") or []

@@ -216,6 +216,9 @@ class DetailMixin:
         x0, colw = x0 + mw + gapc, colw - mw - gapc          # el contenido ocupa la columna derecha
         inner = colw - self.n(48)
         px = x0 + self.n(24)
+        if tab == "versiones" and inf["installed"] and srcbuild.recipe(inf["launcher_id"]):
+            y = self.source_card(e, inf["launcher_id"], x0, y, colw)     # v3.57: sin versiones publicadas, que son más viejas
+            tab = "_fuente"
         if tab == "versiones" and inf["installed"]:
             y = self.versions_card(e, inf, rel, x0, y, colw)       # v3.45: las versiones se gestionan aquí, no en la ficha
         if tab == "archivos":
@@ -718,6 +721,10 @@ class DetailMixin:
                         "cambiado": ("El archivo cambió", WARN)}.get(st, ("Datos listos", OK)))
         if estado.built(e["id"]):
             out.append(("Compilado aquí", OK))
+        if inf["installed"] and srcbuild.recipe(inf["launcher_id"]):
+            st_ = srcbuild.status(inf["launcher_id"])
+            if st_:
+                out.append((f"Cambios nuevos: {st_['news']}", WARN) if st_["news"] else ("Compilado al día", OK))
         if inf["installed"]:
             if self.frozen(e):
                 out.append(("Versión congelada", DIM))
