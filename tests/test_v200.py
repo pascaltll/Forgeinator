@@ -4,7 +4,7 @@ import pytest
 from test_temas_y_fuzz import H, ui, sin_efectos_reales, estado_limpio, run  # noqa: F401
 
 pygame = pytest.importorskip("pygame")
-CATS = ["look", "play", "files", "catalog", "github", "build", "maint"]
+CATS = ["look", "access", "play", "files", "catalog", "github", "build", "maint"]
 
 
 def _keys(ui):
@@ -22,7 +22,7 @@ def test_categorias_entrar_y_volver_con_b(ui, theme):
     ui.act("A")
     run(ui, 2)
     ks = _keys(ui)
-    assert ui.set_page == "play" and {"set_back", "viasteam", "closeplay", "power", "steamprep"} <= ks and "theme" not in ks
+    assert ui.set_page == "play" and {"set_back", "closeplay", "power", "steamprep"} <= ks and "theme" not in ks
     ui.act("B")
     run(ui, 2)
     assert ui.set_page is None and ui.focus == "cat:play", "B vuelve a las categorías con el foco donde estaba"
@@ -49,7 +49,7 @@ def test_cada_opcion_esta_en_alguna_categoria(ui):
 
 def test_las_opciones_avanzadas_solo_aparecen_con_el_interruptor(ui):
     """v3.39: lo de depuración (pruebas, cookies, token, rendimiento, Compilar…) se esconde; las normales no cambian."""
-    avanzadas = {"gh_tok", "gh_test", "gh_cookies", "hbinst", "hblvl", "bzoom", "tests_run", "tests_last", "launchlogs", "showlog", "perf", "cont"}
+    avanzadas = {"viasteam", "direct", "splash", "gh_tok", "gh_test", "gh_cookies", "hbinst", "hblvl", "bzoom", "tests_run", "tests_last", "launchlogs", "showlog", "perf", "cont"}
 
     def vistas():
         v = set()

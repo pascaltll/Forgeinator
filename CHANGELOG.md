@@ -1628,3 +1628,10 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **La ficha ya no repite dos ajustes globales** («Consultar GitHub al abrir» y «El launcher comprueba al jugar»): parecían de ese juego y eran de todos; siguen en Ajustes → GitHub y actualizaciones.
 - Descripciones que faltaban: volumen de sonidos, stick izquierdo, zoom del navegador.
 - Pruebas ajustadas a esta regla (`test_v200`: las avanzadas solo salen con el interruptor). Sin confirmar a ojo en la Ally.
+
+## v3.40 · Modo automático al jugar y Ajustes reagrupados (fase 2)
+- **Al jugar, automático:** a la vista solo queda «Hub al empezar a jugar» (cerrarse o no). Arranque directo, cómo se abre y pantalla de carga pasan a «Opciones avanzadas»; el comportamiento no cambia (por Steam en Modo Juego, directo en escritorio, sin la pantalla del launcher).
+- **Aspecto y control** se parte en **Aspecto** y **Accesibilidad y controles**.
+- **Juegos y actualizaciones** (antes «Mis juegos y archivos»): junta comprobar, Actualizar todo, comprobar al arrancar y actualizar Hub, que estaban en GitHub y Mantenimiento.
+- **GitHub y navegador** queda con la sesión, cuándo se consulta y el navegador.
+- Sin confirmar a ojo en la Ally.

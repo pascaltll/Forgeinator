@@ -5,13 +5,14 @@ que ui.py (colores del tema, módulos, funciones), porque ui.py los adopta con s
 
 class SettingsMixin:
     SET_CATS = (
-        ("look", "Aspecto y control", "Tema, efectos, sonidos, teclado y mando"),
-        ("play", "Al jugar", "Cómo se abren tus juegos, Steam y modo de energía"),
-        ("files", "Mis juegos y archivos", "Carpeta de ROMs, qué hacer con tu archivo, descargas y carátulas"),
+        ("look", "Aspecto", "Tema, paleta, fondo y modo ligero"),
+        ("access", "Accesibilidad y controles", "Texto, contraste, movimiento, sonidos, vibración, teclado y stick"),
+        ("play", "Al jugar", "Qué hace Hub al jugar, energía, Proton, Steam y carátulas"),
+        ("files", "Juegos y actualizaciones", "Actualizar juegos y Hub, carpeta de ROMs, descargas y carátulas"),
         ("catalog", "Catálogo", "Buscar y añadir proyectos, importar listas y tu servidor de catálogo"),
-        ("github", "GitHub y actualizaciones", "Cuándo se buscan versiones nuevas (gasta cuota), sesión, token, cookies y navegador"),
+        ("github", "GitHub y navegador", "Sesión de GitHub, cuándo se consulta y el navegador"),
         ("build", "Compilar", "Contenedor y registro de compilaciones"),
-        ("maint", "Mantenimiento", "Actualizar Hub, papelera, pruebas, Doctor y registros"),
+        ("maint", "Mantenimiento", "Papelera, Doctor, informe de errores y pruebas"),
     )
 
     def draw_settings(self, body):
@@ -105,7 +106,7 @@ class SettingsMixin:
         act_row.block = block
 
         cats = [c for c in self.SET_CATS if c[0] != "build" or self.adv_open]      # v3.39: «Compilar» solo con opciones avanzadas
-        rows = {"look": self._set_look, "play": self._set_play, "files": self._set_files, "catalog": self._set_catalog,
+        rows = {"look": self._set_look, "access": self._set_access, "play": self._set_play, "files": self._set_files, "catalog": self._set_catalog,
                 "github": self._set_github, "build": self._set_build, "maint": self._set_maint}
         if page in rows:                       # una categoría
             title = next(t for k, t, _ in self.SET_CATS if k == page)
@@ -151,6 +152,7 @@ class SettingsMixin:
         self._theme_grid(act_row, cur, pos)
         act_row("fx", "MODO LIGERO: " + ("SÍ" if self.cfg.get("fx") == "perf" else "NO"), self.toggle_fx,
                 desc="Gasta menos batería: sin fondo animado, sin desenfoque ni sombras")
+    def _set_access(self, act_row, section, num_row):
         yn = lambda k: "SÍ" if self.cfg.get(k) else "NO"      # noqa: E731
         act_row("a11y_rm", "MOVIMIENTO REDUCIDO: " + yn("reduce_motion"), lambda: self.toggle_a11y("reduce_motion"),
                 desc="Sin fondo animado, entradas, fundidos, destellos ni latidos (en todos los temas)")
@@ -285,22 +287,35 @@ class SettingsMixin:
             self.rr(r.inflate(self.n(10), self.n(10)), FOCUS or TXT, 18, max(3, self.n(4)))
 
     def _set_play(self, act_row, section, num_row):
-        act_row("direct", "ARRANQUE DIRECTO (SIN LA PANTALLA DEL LAUNCHER): " + ("SÍ" if self.cfg.get("direct_play", True) else "NO"), self.toggle_direct_play,
-                desc="Hub ya actualiza los juegos: se abren sin la comprobación, novedades ni cuenta atrás del launcher")
-        act_row("viasteam", "CÓMO SE ABRE EL JUEGO: " + ("CON SU ACCESO DE STEAM" if self.cfg.get("play_via_steam", True) else "DESDE HUB"),
-                self.toggle_via_steam, desc="Con su acceso, Big Picture muestra el juego con su nombre y arte, no como «Forgeinator»")
-        act_row("splash", "PANTALLA DE CARGA AL ABRIR POR STEAM: " + ("SÍ" if self.cfg.get("steam_splash", True) else "NO"), self.toggle_steam_splash,
-                desc="Hub muestra «Abriendo…» hasta que el juego aparece; si no aparece en 5 s, se cierra como antes")
-        act_row("artsync", "CARÁTULAS SINCRONIZADAS CON STEAM: " + ("SÍ" if self.cfg.get("steam_art_sync", True) else "NO"), self.toggle_art_sync,
-                desc="Lo que cambies en Steam (o con SteamGridDB) llega aquí, y lo que elijas aquí va a Steam; gana el cambio más reciente")
         act_row("closeplay", "HUB AL EMPEZAR A JUGAR: " + ("SE CIERRA" if self.cfg.get("close_on_play", True) else "SE QUEDA ABIERTO"), self.toggle_close_on_play,
                 desc="Cerrar Hub libera memoria y batería mientras juegas")
+        act_row("artsync", "CARÁTULAS SINCRONIZADAS CON STEAM: " + ("SÍ" if self.cfg.get("steam_art_sync", True) else "NO"), self.toggle_art_sync,
+                desc="Lo que cambies en Steam (o con SteamGridDB) llega aquí, y lo que elijas aquí va a Steam; gana el cambio más reciente")
+        if self.adv_open:                  # v3.40: modo automático; estos tres solo si un juego da problemas
+            act_row("direct", "ARRANQUE DIRECTO (SIN LA PANTALLA DEL LAUNCHER): " + ("SÍ" if self.cfg.get("direct_play", True) else "NO"), self.toggle_direct_play,
+                    desc="Hub ya actualiza los juegos: se abren sin la comprobación, novedades ni cuenta atrás del launcher")
+            act_row("viasteam", "CÓMO SE ABRE EL JUEGO: " + ("CON SU ACCESO DE STEAM" if self.cfg.get("play_via_steam", True) else "DESDE HUB"),
+                    self.toggle_via_steam, desc="Con su acceso, Big Picture muestra el juego con su nombre y arte, no como «Forgeinator»")
+            act_row("splash", "PANTALLA DE CARGA AL ABRIR POR STEAM: " + ("SÍ" if self.cfg.get("steam_splash", True) else "NO"), self.toggle_steam_splash,
+                    desc="Hub muestra «Abriendo…» hasta que el juego aparece; si no aparece en 5 s, se cierra como antes")
         act_row("power", "MODO DE ENERGÍA: " + self.power_label(), self.cycle_power_mode, desc="Ahorro: menos fps y sin animaciones (automático con TDP ≤ 9 W o batería baja)")
         act_row("proton_def", "PROTON POR DEFECTO (JUEGOS DE WINDOWS): " + (Path(self.cfg.get("proton_default")).name if self.cfg.get("proton_default") else "AUTOMÁTICO (" + Path(self.memo("proton", osver.proton_path, 10.0)).name + ")"),
                 self.cycle_proton_default, desc="Para los juegos nuevos; cada juego puede elegir el suyo en su ficha → LANZAR. Cada toque pasa al siguiente instalado")
         act_row("steamprep", "AÑADIR TODO A STEAM", lambda: self.go_tab("steam"), desc="Accesos, iconos y arte de todos tus juegos en Steam")
 
     def _set_files(self, act_row, section, num_row):
+        section("Actualizaciones")
+        act_row("chk", "COMPROBAR AHORA LAS ACTUALIZACIONES DE TUS JUEGOS", self.check_all, desc="Una consulta por juego instalado (con caché de 6 h y ETag casi siempre gratis)")
+        act_row("upd_all", "ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA", self.update_all, desc="Instala por encima, de una vez, lo que ya sabes que tiene actualización (no toca lo congelado ni tus partidas)")
+        act_row("chk_start", "COMPROBAR AL ARRANCAR HUB: " + ("SÍ" if self.cfg.get("check_on_start", False) else "NO"), lambda: self.toggle_cfg("check_on_start", False, "Comprobar al arrancar"),
+                desc="Busca versiones nuevas de lo instalado unos segundos después de abrir Hub (usa consultas de GitHub)")
+        if config.CHANNEL == "stable":
+            act_row("upd", f"ACTUALIZAR HUB (versión {config.VERSION}): llega desde el QAM (releases de GitHub)", self.update_hub)
+        else:
+            act_row("upd", f"ACTUALIZAR HUB (versión {config.VERSION}): " + (f"HAY UNA NUEVA, {self.upd_ready['ver']}" if self.upd_ready else "buscar zip en ~/Games/actualizaciones"),
+                    self.update_hub)
+        act_row("updauto", "ACTUALIZAR SOLO AL ABRIR HUB: " + ("SÍ" if self.cfg.get("auto_update", True) else "NO"), self.toggle_autoupdate)
+        section("Tus juegos")
         act_row("romdir", "CARPETA DE ROMS: " + (", ".join(self.cfg.get("rom_dirs") or [str(r) for r in self.roms_roots()]) or "(sin definir)"), self.set_rom_dirs,
                 desc="Dónde están tus copias de los juegos (estilo ES-DE: una subcarpeta por consola)")
         act_row("store", "AL RECONOCER TU ARCHIVO: " + {"ask": "PREGUNTAR", "copy": "COPIAR a tu biblioteca", "move": "MOVER a tu biblioteca", "link": "SOLO ENLAZAR"}[
@@ -339,15 +354,11 @@ class SettingsMixin:
                 desc="Tu servidor que busca y descarga tus copias de los juegos")
 
     def _set_github(self, act_row, section, num_row):
-        section("Actualizaciones (cada consulta gasta cuota de GitHub)")
+        section("Consultas (cada una gasta cuota de GitHub)")
         st = ghstats.S
         if self.adv_open:
             act_row("gh_use", f"CONSULTAS DE ESTA SESIÓN: {st['calls']}", self.gh_check,
                     desc=f"{st['notmod']} sin cambios (gratis) · {st['errors']} con error · tocar para ver tu cuota y los detalles")
-        act_row("chk", "COMPROBAR AHORA LAS ACTUALIZACIONES DE TUS JUEGOS", self.check_all, desc="Una consulta por juego instalado (con caché de 6 h y ETag casi siempre gratis)")
-        act_row("upd_all", "ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA", self.update_all, desc="Instala por encima, de una vez, lo que ya sabes que tiene actualización (no toca lo congelado ni tus partidas)")
-        act_row("chk_start", "COMPROBAR AL ARRANCAR HUB: " + ("SÍ" if self.cfg.get("check_on_start", False) else "NO"), lambda: self.toggle_cfg("check_on_start", False, "Comprobar al arrancar"),
-                desc="Busca versiones nuevas de lo instalado unos segundos después de abrir Hub (usa consultas de GitHub)")
         act_row("fetch_open", "CONSULTAR GITHUB AL ABRIR UNA FICHA: " + ("SÍ" if self.cfg.get("fetch_on_open", True) else "NO"), lambda: self.toggle_cfg("fetch_on_open", True, "Consultar al abrir una ficha"),
                 desc="Con NO, la ficha usa lo guardado y tú pulsas REFRESCAR cuando quieras")
         act_row("lchk", "EL LAUNCHER COMPRUEBA ACTUALIZACIONES AL ABRIR CADA JUEGO: " + ("SÍ" if self.cfg.get("launcher_checks", True) else "NO"), self.toggle_launcher_checks,
@@ -384,12 +395,6 @@ class SettingsMixin:
         if config.CHANNEL and self.adv_open:   # v3.15: estable y dev conviviendo (v3.39: avanzada)
             act_row("chan", "CANAL: " + self.memo("chan_txt", self.channel_txt, 2.0), self.switch_channel,
                     desc="Solo la copia activa ajusta los atajos de Steam y la apariencia del QAM. Biblioteca común; ajustes separados")
-        if config.CHANNEL == "stable":
-            act_row("upd", f"ACTUALIZAR HUB (versión {config.VERSION}): llega desde el QAM (releases de GitHub)", self.update_hub)
-        else:
-            act_row("upd", f"ACTUALIZAR HUB (versión {config.VERSION}): " + (f"HAY UNA NUEVA, {self.upd_ready['ver']}" if self.upd_ready else "buscar zip en ~/Games/actualizaciones"),
-                    self.update_hub)
-        act_row("updauto", "ACTUALIZAR SOLO AL ABRIR HUB: " + ("SÍ" if self.cfg.get("auto_update", True) else "NO"), self.toggle_autoupdate)
         section("Papelera")
         ops = self.trash_ops()
         act_row("trash_r", "RESTAURAR LO ÚLTIMO BORRADO: " + (ops[-1]["label"] if ops else "nada que restaurar"), self.trash_restore_last)
