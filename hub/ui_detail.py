@@ -59,6 +59,9 @@ class DetailMixin:
             miss = self.libs_for(lid) if inf["installed"] else []
             lrep = launchlog.latest(lid) if inf["installed"] else None
             stg = (inf.get("selfupd") or {}).get("staged")
+            if lrep and time.time() - lrep.stat().st_mtime > 7 * 86400:
+                lrep = None                      # un fallo de hace semanas ya no dice nada: sigue en Ajustes → Diagnóstico
+            gname = gamedict.game_name(e)        # el título es el juego; el nombre del proyecto va debajo
 
             def choose_file():
                 if len(sers) >= 2:
@@ -131,16 +134,17 @@ class DetailMixin:
                 if miss:
                     msg, col_ = "Faltan bibliotecas del sistema: " + ", ".join(miss[:3]) + ". Así no arranca.", ERR
                 elif lrep:
-                    msg, col_ = f"El último intento de abrirlo falló ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})", WARN
+                    if main[0] == "play":        # si el botón pide otra cosa, la frase sigue explicando esa cosa
+                        msg, col_ = f"El último intento de abrirlo falló ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})", WARN
                     second = ("launchlog", "Ver qué pasó", lambda: self.show_launchlog(e), True)
 
             hh = chh + 2 * pad
             self.rr((x0, self.cy(y), colw, hh), PANEL, 24)
             self.thumb(e, pygame.Rect(x0 + pad, self.cy(y + pad), cw, chh))
             ty = y + pad + self.n(8)
-            self.text(e["name"], rx, self.cy(ty) + self.n(24), 40, TXT, True, rw, anchor="ml")
+            self.text(gname or e["name"], rx, self.cy(ty) + self.n(24), 40, TXT, True, rw, anchor="ml")
             ty += self.n(62)
-            sub = "  ·  ".join(x for x in (e["platform"], ("Versión " + inf["version"]) if inf["installed"] and inf["version"] else "") if x)
+            sub = "  ·  ".join(x for x in (e["platform"], e["name"] if gname and gname.lower() != e["name"].lower() else "", ("Versión " + inf["version"]) if inf["installed"] and inf["version"] else "") if x)
             self.text(sub, rx, self.cy(ty), 19, DIM, False, rw)
             ty += self.n(50)
             if len(sers) >= 2 and want_file:
