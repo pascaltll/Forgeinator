@@ -11,7 +11,7 @@ def plain_error(err) -> str:
     if "404" in t or "not found" in t:
         return "El archivo ya no está en el servidor"
     if "aria2" in t or "intentos fallaron" in t or "timed out" in t or "timeout" in t or "connection" in t:
-        return "El servidor cortó la descarga o va demasiado lento"
+        return "El servidor cortó la descarga"
     return (str(err or "Error").splitlines() or ["Error"])[0][:80]
 
 
