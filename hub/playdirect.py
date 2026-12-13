@@ -72,6 +72,13 @@ def main(argv):
         despierta.prepare(launch.cmd, getattr(launch, "cwd", None))
     except Exception as ex:  # noqa: BLE001
         print(f"[arranque directo] {lid}: no pude preparar el contenedor: {ex}", file=sys.stderr, flush=True)
+    try:                                                       # v3.53: SacredFire sin carpeta del juego → la tuya
+        import sacred
+        found = sacred.prepare(launch.cmd if isinstance(launch.cmd, (list, tuple)) else [launch.cmd])
+        if found:
+            print(f"[arranque directo] {lid}: carpeta del juego anotada: {found}", file=sys.stderr, flush=True)
+    except Exception as ex:  # noqa: BLE001
+        print(f"[arranque directo] {lid}: no pude anotar la carpeta del juego: {ex}", file=sys.stderr, flush=True)
     print(f"[arranque directo] {lid}: {launch.cmd}", file=sys.stderr, flush=True)
     launch.exec()                                  # no vuelve
     return 0
