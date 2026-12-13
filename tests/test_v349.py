@@ -1,4 +1,6 @@
 """v3.49 · Repaso en segundo plano y detección de que Steam ya abre el juego."""
+import zlib
+
 from hub import config, estado, fondo, library, steamlib
 
 
@@ -27,13 +29,18 @@ def test_arte_solo_del_juego_exacto(tmp_path, monkeypatch):
     assert fondo.pick([{"name": "God of War III"}], "God of War") is None
     assert fondo.pick([{"name": "Quest 64 (1998)", "id": 1}], "Quest 64")["id"] == 1
 
+    assert fondo.pick([{"name": "NFS", "id": 2012, "date": 2}, {"name": "NFS", "id": 2005, "date": 1}], "NFS")["id"] == 2005
+    assert fondo.clean_title("ToyStory2") == "Toy Story 2" and fondo.clean_title("God of War II HD for Windows") == "God of War II"
+    PNG = b"\x89PNG\r\n\x1a\n" + b"".join(len(d).to_bytes(4, "big") + t + d + zlib.crc32(t + d).to_bytes(4, "big") for t, d in ((b"IHDR", b"0"), (b"IEND", b"")))
+    assert fondo.image_ext(PNG) == ".png" and fondo.image_ext(PNG[:-3]) == ""
+
     class Api:
         key = staticmethod(lambda: "k")
         search = staticmethod(lambda t: [{"id": 1, "name": "Quest 64"}])
         images = staticmethod(lambda k, g, limit=1: [{"url": "u"}])
-        fetch = staticmethod(lambda url, dest: dest.write_bytes(b"x"))
+        fetch = staticmethod(lambda url, dest: dest.write_bytes(PNG))
 
     d = tmp_path / "art"
-    assert fondo.fill_art("q", "Quest 64", d, ["hero"], api=Api, convert=lambda s, o: o.write_bytes(s.read_bytes())) == ["hero"]
+    assert fondo.fill_art("q", "Quest 64", d, ["hero"], api=Api) == ["hero"]
     assert (d / "hero.png").is_file() and fondo.missing_art(d, [], 1) == ["portrait", "banner", "logo"]
     assert fondo.fill_art("q", "Quest 64", d, ["logo"], api=Api) == []      # no insiste hasta dentro de unos días

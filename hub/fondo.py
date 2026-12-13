@@ -1,8 +1,10 @@
 """v3.49 · Repaso en segundo plano: comprueba los archivos enlazados antes de estado.json y rellena el arte que falta.
 Nunca sustituye nada que ya exista; un archivo que antes se aceptó y no coincide sigue como «aceptado»."""
+import os
 import re
 import sys
 import time
+import zlib
 from pathlib import Path
 
 from . import estado, formats, gamedict, library, sgdb, steamart
@@ -45,22 +47,51 @@ def _norm(s) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower().replace("&", "and"))
 
 
+def clean_title(title: str) -> str:
+    """El nombre del juego sin lo que describe al port: «ToyStory2» → «Toy Story 2», «… HD for Windows» fuera."""
+    t = re.sub(r"(?i)\s+(?:hd\s+)?(?:for\s+(?:windows|linux|pc)|recompiled)\b.*$", "", str(title)).strip()
+    if " " not in t:
+        t = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", t)
+    return t or str(title)
+
+
 def pick(results, title):
-    """El resultado que es exactamente ese juego, o None (mejor sin carátula que con la de otro)."""
+    """El resultado que es exactamente ese juego, o None (mejor sin carátula que con la de otro). Con varios del mismo nombre, el más
+    antiguo: un port es de un juego viejo (Most Wanted de 2005, no el de 2012)."""
     want = _norm(title)
-    return next((r for r in results if want and _norm(r.get("name", "")) == want), None)
+    same = [r for r in results if want and _norm(r.get("name", "")) == want]
+    return min(same, key=lambda r: r.get("date") or float("inf")) if same else None
+
+
+def image_ext(data: bytes) -> str:
+    """'.png' / '.jpg' / '.webp' si la imagen está entera; '' si llegó cortada o no es una imagen."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        i = 8
+        while i + 12 <= len(data):
+            n = int.from_bytes(data[i:i + 4], "big")
+            if i + 12 + n > len(data) or zlib.crc32(data[i + 4:i + 8 + n]) != int.from_bytes(data[i + 8 + n:i + 12 + n], "big"):
+                return ""
+            if data[i + 4:i + 8] == b"IEND":
+                return ".png"
+            i += 12 + n
+        return ""
+    if data[:3] == b"\xff\xd8\xff":
+        return ".jpg" if data.rstrip(b"\0")[-2:] == b"\xff\xd9" else ""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp" if len(data) >= int.from_bytes(data[4:8], "little") + 8 else ""
+    return ""
 
 
 def missing_art(art_dir: Path, grids, appid) -> list:
     return [k for k in ART_KINDS if not steamart._hub_file(art_dir, k) and not steamart.steam_file(grids, appid, k)]
 
 
-def fill_art(eid, title, art_dir: Path, kinds, api=sgdb, convert=None) -> list:
+def fill_art(eid, title, art_dir: Path, kinds, api=sgdb) -> list:
     """Baja de SteamGridDB lo que falta. Devuelve las clases que quedaron puestas."""
     rec = estado.get(eid).get("art_tried") or 0
     if not kinds or time.time() - rec < ART_RETRY or not api.key():
         return []
-    done = []
+    done, title = [], clean_title(title)
     try:
         game = pick(api.search(title), title)
         if not game:
@@ -70,10 +101,16 @@ def fill_art(eid, title, art_dir: Path, kinds, api=sgdb, convert=None) -> list:
             if not imgs:
                 continue
             art_dir.mkdir(parents=True, exist_ok=True)
-            tmp = art_dir / f"_{k}.dl"
+            tmp = art_dir / f"_{k}.{os.getpid()}.dl"      # dos repasos a la vez no se pisan
             api.fetch(imgs[0]["url"], tmp)
-            (convert or _to_png)(tmp, art_dir / f"{k}.png")
-            tmp.unlink(missing_ok=True)
+            data = tmp.read_bytes()
+            ext = image_ext(data)
+            if ext:
+                tmp.replace(art_dir / (k + ext))
+            else:
+                tmp.unlink(missing_ok=True)
+                _log(f"{eid}: {k}: la imagen llegó dañada; no la guardo")
+                continue
             done.append(k)
     except Exception as ex:  # noqa: BLE001 — sin red o sin clave válida: se reintenta otro día
         _log(f"{eid}: arte: {type(ex).__name__}: {ex}")
@@ -83,7 +120,3 @@ def fill_art(eid, title, art_dir: Path, kinds, api=sgdb, convert=None) -> list:
         _log(f"{eid}: arte descargado: {', '.join(done)}")
     return done
 
-
-def _to_png(src: Path, dst: Path):
-    import pygame
-    pygame.image.save(pygame.image.load(str(src)), str(dst))
