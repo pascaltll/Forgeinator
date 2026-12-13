@@ -3545,15 +3545,14 @@ class UI(*_PARTS):
                     yy += self.n(25)
             return p, yy + self.n(12)
 
-        p, yy = panel("PARTIDAS Y CONFIGURACIÓN", [
-            ("Partidas y ajustes del juego: " + ("dentro de su carpeta (config/ y data/), se mueven con el juego" if st["portable"]
-                                                  else "en ~/.config y ~/.local/share (lo normal en Linux)"), TXT if st["portable"] else DIM),
-            ("El juego arranca en: " + ("tu carpeta de ROMs. Su diálogo «abrir archivo» empieza ahí, pero también guardará ahí su configuración"
-                                        if st["libcwd"] else "su propia carpeta (recomendado: su configuración se queda con el juego)"), WARN if st["libcwd"] else DIM)], 2)
-        self.button("sport", (px, yy, inner, self.n(72)), ("GUARDAR PARTIDAS FUERA DE LA CARPETA DEL JUEGO" if st["portable"] else "GUARDAR PARTIDAS DENTRO DE LA CARPETA DEL JUEGO"),
+        lines = [("Se guardan dentro de la carpeta del juego." if st["portable"] else "Se guardan en ~/.config y ~/.local/share.", TXT)]
+        if st["libcwd"]:
+            lines.append(("El juego arranca en tu carpeta de ROMs.", WARN))
+        p, yy = panel("PARTIDAS", lines, 2)
+        self.button("sport", (px, yy, inner, self.n(72)), ("GUARDAR FUERA DEL JUEGO" if st["portable"] else "GUARDAR CON EL JUEGO"),
                     lambda: self.toggle_portable(e), size=18, enabled=reg)
         yy += self.n(86)
-        self.button("scwd", (px, yy, inner, self.n(72)), ("QUE ARRANQUE EN SU CARPETA (RECOMENDADO)" if st["libcwd"] else "QUE ARRANQUE EN TU CARPETA DE ROMS"),
+        self.button("scwd", (px, yy, inner, self.n(72)), ("ARRANCAR EN SU CARPETA" if st["libcwd"] else "ARRANCAR EN MIS ROMS"),
                     lambda: self.toggle_libcwd(e), "primary" if st["libcwd"] else "normal", 17, enabled=reg and bool(st["libcwd"] or lk))
         y = p.bottom + self.n(24)
 
@@ -3562,18 +3561,16 @@ class UI(*_PARTS):
         names = {"icon": "icono", "portrait": "portada", "banner": "banner", "hero": "fondo", "logo": "logo"}
         have_ = [v for k, v in names.items() if k in af]
         miss_ = [v for k, v in names.items() if k not in af]
-        key_ok = bool(sgdb.key())
-        lines_ = [("Tiene: " + (", ".join(have_) if have_ else "ninguna imagen propia todavía") + (".  Faltan: " + ", ".join(miss_) + "." if have_ and miss_ else "."), OK if have_ else DIM),
-                  ("Se guardan en " + str(Path(inf["dir"]) / "art") + ". " + ("SteamGridDB: clave guardada." if key_ok else "SteamGridDB: falta la clave (se pide al elegir arte)."), DIM)]
+        lines_ = [("Tiene: " + (", ".join(have_) if have_ else "ninguna imagen propia todavía") + (".  Faltan: " + ", ".join(miss_) + "." if have_ and miss_ else "."), OK if have_ else DIM)]
         p, yy = panel("ARTE DEL JUEGO", lines_, 1)
         hb = (inner - 2 * self.n(14)) // 3
         self.button("sartg", (px, yy, hb, self.n(72)), "ELEGIR ARTE", lambda: self.art_open(e), "primary", 19, enabled=reg)
-        self.button("sartc", (px + hb + self.n(14), yy, hb, self.n(72)), "USAR MI IMAGEN", lambda: self.custom_art(e), size=18, enabled=reg)
-        self.button("sartx", (px + 2 * (hb + self.n(14)), yy, hb, self.n(72)), "QUITAR ARTE PROPIO",
+        self.button("sartc", (px + hb + self.n(14), yy, hb, self.n(72)), "MI IMAGEN", lambda: self.custom_art(e), size=18, enabled=reg)
+        self.button("sartx", (px + 2 * (hb + self.n(14)), yy, hb, self.n(72)), "QUITAR",
                     lambda: self.confirm("¿Quitar el arte propio?", "El juego dejará de usar estas imágenes en el launcher y en Steam. Los archivos de art/ no se borran.", lambda: self.clear_art(e)),
                     "ghost", 16, enabled=reg and st.get("art", False))
         y = p.bottom + self.n(24)
-        p, yy = panel("STEAM", [("Crea el acceso (.sh) del juego y, desde el modo escritorio, añádelo a Steam con su icono y arte.", DIM)], 1)
+        p, yy = panel("STEAM", [("Acceso del juego con su icono y arte.", DIM)], 1)
         bw = (inner - self.n(14)) // 2
         self.button("sart", (px, yy, bw, self.n(72)), "GENERAR ACCESO (.sh)", lambda: self.steam_art(e), size=18, enabled=reg)
         self.button("sapp", (px + bw + self.n(14), yy, bw, self.n(72)), "AÑADIR A STEAM", lambda: self.steam_apply(e), size=18, enabled=reg)

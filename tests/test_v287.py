@@ -28,7 +28,7 @@ def test_el_contenedor_no_esta_duplicado_en_otras_pestanas(ui, H, monkeypatch):
 
 def test_compilar_sin_repo_sigue_visible_si_hay_distrobox(ui, H, monkeypatch):
     e = next(x for x in ui.entries if x.get("repo"))
-    sin = dict(e, repo="")
+    sin = dict(e, id="sin-repo-v287", repo="")
     monkeypatch.setattr(H.recipes, "have_distrobox", lambda: True)
     monkeypatch.setattr(ui, "build_kind", lambda x: None)
     ui.entries.append(sin)

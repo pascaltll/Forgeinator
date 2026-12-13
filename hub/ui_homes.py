@@ -4,6 +4,7 @@ los métodos usan los mismos nombres globales que ui.py. Cada renderizador recib
 # flake8: noqa: F821
 import math
 import re
+import tomllib
 
 
 def short_title(name) -> str:
@@ -94,6 +95,16 @@ class HomeLayoutsMixin:
         """Nombre del juego (diccionario) y no el del proyecto: «The Legend of Zelda: Ocarina of Time» en vez de «Ship of Harkinian»."""
         return gamedict.game_name(e) or e["name"]
 
+    def _hl_subtitle(self, e) -> str:
+        """El subtítulo de su .toml («Versión latina», «USA original»), dicho como el idioma."""
+        try:
+            lid = self.inst(e)["launcher_id"]
+            said = str(tomllib.loads((config.LAUNCHER / "games" / f"{lid}.toml").read_text(encoding="utf-8")).get("ui", {}).get("subtitle") or "")
+        except (OSError, ValueError, KeyError):
+            return ""
+        low = said.lower()
+        return "Latino" if "latin" in low else "Inglés" if "original" in low else said
+
     def _hl_labels(self, inst) -> dict:
         """{id: (nombre, versión)}. La versión solo cuando hay dos o más instalados del mismo juego (v3.50)."""
         key = (tuple(t[0]["id"] for t in inst), id(self.entries))
@@ -106,6 +117,12 @@ class HomeLayoutsMixin:
         for _e, base in pairs:
             seen[base.lower()] = seen.get(base.lower(), 0) + 1
         out = {e["id"]: (base, variant_of(e, base)) if seen[base.lower()] > 1 else (titles[e["id"]], "") for e, base in pairs}
+        twins = [k for k in out if list(out.values()).count(out[k]) > 1]       # v3.56: mismo nombre y consola
+        for e, *_ in inst:
+            if e["id"] in twins:
+                said = self._hl_subtitle(e)
+                if said:
+                    out[e["id"]] = (out[e["id"]][0], said)
         self._hl_lab = (key, out)
         return out
 
@@ -320,8 +337,10 @@ class HomeLayoutsMixin:
         rh = {"dock": 80, "term": 56, "score": 84, "index": 66}.get(v, 80)
         rh = self.n(rh)
         w = self.W - 2 * pad
+        labels = self._hl_labels(inst)
         for k, (e, i, upd, rel) in enumerate(inst):
             r, foc = self._hl_reg(e, upd, (pad, y + k * (rh + self.n(8)), w, rh))
+            name = " · ".join(x for x in labels[e["id"]] if x)
             if self.offscreen(r):
                 continue
             plat = self._hl_plat(e)
@@ -332,7 +351,7 @@ class HomeLayoutsMixin:
                     self.rr(r, LINE, 14 * RADK, max(1, self.n(2)))
                 th = pygame.Rect(r.x + self.n(12), r.y + self.n(10), rh - self.n(20), rh - self.n(20))
                 self._hl_art(e, th, int(8 * RADK * self.k))
-                self.text(self._hl_title(e), th.right + self.n(18), r.centery, 24, TXT, True, w - self.n(300), "ml")
+                self.text(name, th.right + self.n(18), r.centery, 24, TXT, True, w - self.n(300), "ml")
                 self.text(tail, r.right - self.n(54), r.centery, 17, DIM, False, self.n(240), "mr")
                 self.chevron(r.right - self.n(30), r.centery, self.n(11), DIM, "right", 3)
                 self._hl_focus(r, foc, 14)
@@ -340,16 +359,16 @@ class HomeLayoutsMixin:
                 if foc:
                     pygame.draw.rect(self.screen, ACC, r)
                 col = ON_ACC if foc else TXT
-                self.text(f"{'>' if foc else ' '} {k + 1:02d}  {self._hl_title(e).upper()}", r.x + self.n(12), r.centery, 22, col, True, w - self.n(260), "ml")
+                self.text(f"{'>' if foc else ' '} {k + 1:02d}  {name.upper()}", r.x + self.n(12), r.centery, 22, col, True, w - self.n(260), "ml")
                 self.text(f"[{tail}]", r.right - self.n(12), r.centery, 20, ON_ACC if foc else DIM, False, self.n(300), "mr")
                 if not foc:
-                    self._hl_leader(r.x + self.n(24) + self.font(22, True).size(f"  {k + 1:02d}  {self._hl_title(e).upper()}")[0] + self.n(14),
+                    self._hl_leader(r.x + self.n(24) + self.font(22, True).size(f"  {k + 1:02d}  {name.upper()}")[0] + self.n(14),
                                     r.right - self.n(24) - self.font(20).size(f"[{tail}]")[0], r.centery + self.n(6), LINE)
             elif v == "score":
                 self.rr(r, PANEL2 if foc else PANEL, 14 * RADK)
                 self.rr(r, ACC if foc else LINE, 14 * RADK, max(2, self.n(3 if foc else 2)))
                 self.text(f"{k + 1:02d}", r.x + self.n(28), r.centery, 40, ACC, True, anchor="ml")
-                self.text(self._hl_title(e).upper(), r.x + self.n(120), r.centery, 28, TXT, True, w - self.n(430), "ml")
+                self.text(name.upper(), r.x + self.n(120), r.centery, 28, TXT, True, w - self.n(430), "ml")
                 self.text(tail, r.right - self.n(30), r.centery, 20, ACC if upd else DIM, True, self.n(260), "mr")
                 if foc:
                     self.glow(r)
@@ -357,8 +376,8 @@ class HomeLayoutsMixin:
                 num = self._hl_roman(k + 1) + "."
                 self.text(num, r.x + self.n(8), r.centery, 24, ACC if foc else DIM, False, self.n(80), "ml")
                 nx = r.x + self.n(96)
-                self.text(self._hl_title(e), nx, r.centery, 30, TXT, foc, w - self.n(380), "ml")
-                tw_ = self.font(30, foc).size(self._hl_title(e))[0]
+                self.text(name, nx, r.centery, 30, TXT, foc, w - self.n(380), "ml")
+                tw_ = self.font(30, foc).size(name)[0]
                 pw_ = self.font(20).size(tail)[0]
                 self._hl_leader(nx + min(tw_, w - self.n(380)) + self.n(14), r.right - pw_ - self.n(24), r.centery + self.n(10), LINE)
                 self.text(tail, r.right - self.n(8), r.centery, 20, ACC if upd else DIM, False, self.n(300), "mr")

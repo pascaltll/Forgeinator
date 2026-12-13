@@ -185,7 +185,7 @@ def test_ficha_es_un_arbol_solo_se_ve_la_rama_elegida(H, ui, juego, monkeypatch,
     ui.more_tab[e["id"]] = "juego"
     # rama WINDOWS (es la activa): con qué se abre; nada de Linux
     ks = teclas()
-    assert {"wr_proton", "wr_wine"} <= ks and not ({"os_linux", "os_windows"} & ks) and "winlocal" not in ks and "adv" not in ks, "lo técnico ya no está en el árbol: va en MÁS OPCIONES → AVANZADO"
+    assert {"wr_proton", "wr_wine"} <= ks and "winlocal" not in ks and "adv" not in ks, "lo técnico ya no está en el árbol: va en MÁS OPCIONES → AVANZADO"
     assert not ({"lm_release", "lm_built", "run_sys", "run_ctr", "rcp_build", "rcp_attach"} & ks)
     ui.more_tab[e["id"]] = "archivo"
     ui.more_tab[e["id"]] = "archivo"

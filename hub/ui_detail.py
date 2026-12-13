@@ -202,12 +202,15 @@ class DetailMixin:
         self.text(e["name"], x0 + self.n(66), self.cy(y) + self.n(22), 28, TXT, True, colw - self.n(80), anchor="ml")
         self.text("Ajustes del juego", x0 + self.n(66), self.cy(y) + self.n(50), 17, DIM)
         y += self.n(80)
-        secs = [t for t in self.TABS if t[0] != "compilar" or e["repo"] or (bk and bk[0] in ("win", "src")) or recipes.have_distrobox()]
+        secs = self.TABS
         mw, gapc = self.n(290), self.n(24)
         for i_, (k_, lab_) in enumerate(secs):
             self.button("tab_" + k_, (x0, y + i_ * self.n(76), mw, self.n(72)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
                         "seg" if k_ == tab else "normal", 18)
         menu_bottom = y + len(secs) * self.n(76) + self.n(4)
+        self.button("tab_diagnostico", (x0, menu_bottom, mw, self.n(72)), "Ver qué pasó", lambda: self.more_tab.__setitem__(e["id"], "diagnostico"),
+                    "seg" if tab == "diagnostico" else "ghost", 18)
+        menu_bottom += self.n(76)
         self.button("del", (x0, menu_bottom, mw, self.n(72)), "Borrar juego…", lambda: self.open_delete(e), "danger", 18)     # v3.47: aparte y en rojo
         menu_bottom += self.n(76)
         x0, colw = x0 + mw + gapc, colw - mw - gapc          # el contenido ocupa la columna derecha
@@ -462,19 +465,11 @@ class DetailMixin:
             yy += self.n(86)
             y = pd.bottom + self.n(24)
 
-        elif tab == "jugar":
-            if not inf["installed"]:
-                self.text("Instala el juego para elegir cómo se abre.", x0 + self.n(8), self.cy(y), 19, DIM, False, colw)
-                y += self.n(40)
-            else:
-                y0 = y
+            if inf["installed"]:                                   # v3.56: cómo se abre (antes, pestaña «Jugar»)
                 y = self._os_row(e, inf, rel, x0, y, colw)
-                if y == y0:
-                    self.rr((x0, self.cy(y), colw, self.n(120)), PANEL, 22)
-                    self.text("SE ABRE ASÍ", x0 + self.n(24), self.cy(y) + self.n(22), 16, DIM, True)
-                    self.text(self.play_summary(e, inf, self.os_state(inf["launcher_id"])).replace("JUGAR y Steam abren ahora: ", ""), x0 + self.n(24), self.cy(y) + self.n(52), 22, TXT, True, colw - self.n(48))
-                    self.text("Este juego solo tiene una forma de abrirse. Si tienes la versión de Windows, ponla en ARCHIVO Y DISCOS.", x0 + self.n(24), self.cy(y) + self.n(88), 16, DIM, False, colw - self.n(48))
-                    y += self.n(136)
+            if (bk and bk[0] in ("win", "src")) or e.get("build") or estado.built(e["id"]) or (not e["repo"] and recipes.have_distrobox()):
+                self.button("tab_compilar", (x0, y, colw, self.n(72)), "Compilar desde el código", lambda: self.more_tab.__setitem__(e["id"], "compilar"), "normal", 18)
+                y += self.n(88)
 
         elif tab == "steam":
             sp = self._setup_of(e, inf)
@@ -692,8 +687,9 @@ class DetailMixin:
                     lambda: self.fold_state.__setitem__(k, not op), "seg" if op else "normal", 17)
         return op, y + self.n(86)
 
-    TABS = (("jugar", "Jugar"), ("archivos", "Archivo"), ("versiones", "Versión"), ("compilar", "Compilar"), ("steam", "Steam y arte"), ("diagnostico", "Diagnóstico"))
-    TAB_ALIAS = {"juego": "jugar", "archivo": "archivos", "version": "versiones", "avanzado": "diagnostico", "lanzar": "steam"}     # nombres de antes de v2.86
+    TABS = (("archivos", "Mi copia"), ("versiones", "Versión"), ("steam", "Steam"))     # v3.56: tres; el resto son páginas sueltas
+    SUBPAGES = ("compilar", "diagnostico")
+    TAB_ALIAS = {"juego": "versiones", "jugar": "versiones", "archivo": "archivos", "version": "versiones", "avanzado": "diagnostico", "lanzar": "steam"}
 
     def _ran_ok_of(self, e):
         from . import history
@@ -760,9 +756,9 @@ class DetailMixin:
         """Pestaña abierta en «Más opciones»: la elegida o, si no, la que toca según el paso en que vas."""
         t = self.more_tab.get(e["id"])
         t = self.TAB_ALIAS.get(t, t)
-        if t in {k for k, _ in self.TABS}:
+        if t in {k for k, _ in self.TABS} | set(self.SUBPAGES):
             return t
-        return {1: "archivos", 2: "versiones"}.get(step, "jugar")
+        return "archivos" if step == 1 else "versiones"
 
     def more_tabs(self, e, x0, y, colw, tab):
         """Barra de pestañas de «Más opciones»: una sola agrupación visible a la vez."""

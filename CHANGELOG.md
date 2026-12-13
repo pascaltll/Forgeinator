@@ -1701,3 +1701,7 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 ## 3.55
 - Si el propio juego dice en su registro que tu copia no le sirve, queda marcada como rechazada, con el motivo, en la ficha y en «Buscar en mi equipo».
 - Con los datos ya dentro del proyecto, la ficha dice «Datos listos» en vez de «Archivo aceptado». Sin confirmar en el equipo.
+
+## 3.56
+- Ajustes del juego: tres pestañas (Mi copia, Versión, Steam). «Jugar» y «Compilar» van dentro de Versión; «Diagnóstico» es el botón «Ver qué pasó». Textos de Steam más cortos.
+- Inicio en lista: dos instalaciones con el mismo nombre dicen cuál es (Latino, Inglés).

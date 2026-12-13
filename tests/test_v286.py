@@ -12,17 +12,17 @@ def _abrir(ui, H, monkeypatch, tab):
     return e, {getattr(w, "key", None) for w in ui.widgets}
 
 
-def test_cinco_pestanas_con_nombres_nuevos(ui, H):
-    assert [k for k, _ in ui.TABS] == ["jugar", "archivos", "versiones", "compilar", "steam", "diagnostico"]
+def test_tres_pestanas(ui, H):
+    assert [k for k, _ in ui.TABS] == ["archivos", "versiones", "steam"]          # v3.56
 
 
 def test_nombres_antiguos_se_traducen(ui, H):
     e = next(x for x in ui.entries if x.get("repo"))
-    for viejo, nuevo in (("juego", "jugar"), ("archivo", "archivos"), ("version", "versiones"), ("avanzado", "diagnostico"), ("lanzar", "steam")):
+    for viejo, nuevo in (("juego", "versiones"), ("archivo", "archivos"), ("version", "versiones"), ("avanzado", "diagnostico"), ("lanzar", "steam")):
         ui.more_tab[e["id"]] = viejo
         assert ui.more_tab_for(e, 0) == nuevo
     ui.more_tab.pop(e["id"], None)
-    assert ui.more_tab_for(e, 0) == "jugar" and ui.more_tab_for(e, 1) == "archivos" and ui.more_tab_for(e, 2) == "versiones"
+    assert ui.more_tab_for(e, 0) == "versiones" and ui.more_tab_for(e, 1) == "archivos" and ui.more_tab_for(e, 2) == "versiones"
 
 
 def test_archivo_y_version_por_separado(ui, H, monkeypatch):
