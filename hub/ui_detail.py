@@ -748,7 +748,7 @@ class DetailMixin:
                 sc = self.steam_shortcut(inf["launcher_id"], e["name"]) if self.via_steam_ok() else None
                 if sc:
                     a = estado.art_state(sc["appid"], steamart.grid_dirs(), steamart.steam_file)
-                    out.append(("Arte completo", OK) if a == "completo" else ("Arte incompleto", WARN))
+                    out.append(("Arte completo", OK) if a == "completo" else ("Arte, " + a, WARN))
             except (OSError, ValueError, KeyError):
                 pass
         c[e["id"]] = (key, time.time(), out)

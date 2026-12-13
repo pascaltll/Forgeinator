@@ -28,7 +28,7 @@ def test_compilado_y_arte(tmp_path, monkeypatch):
     estado.note_build("j", "/roms/juego.iso")
     assert estado.built("j") == "Compilado con juego.iso"
     assert estado.art_state(1, [], lambda g, a, k: True) == "completo"
-    assert estado.art_state(1, [], lambda g, a, k: k != "logo") == "faltan: logo"
+    assert estado.art_state(1, [], lambda g, a, k: k != "logo") == "falta: logo"
 
 
 def test_telon_se_pone_y_se_quita():

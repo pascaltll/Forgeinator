@@ -114,7 +114,7 @@ def built(eid) -> str:
 
 
 def art_state(appid, grids, steam_file) -> str:
-    """'completo' o 'faltan: carátula, fondo…' según lo que Steam tiene guardado para el acceso."""
+    """'completo' o 'falta: carátula, fondo…' según lo que Steam tiene guardado para el acceso."""
     names = {"portrait": "carátula", "banner": "banner", "hero": "fondo", "logo": "logo", "icon": "icono"}
     miss = [v for k, v in names.items() if not steam_file(grids, appid, k)]
-    return "completo" if not miss else "faltan: " + ", ".join(miss)
+    return "completo" if not miss else "falta: " + ", ".join(miss)
