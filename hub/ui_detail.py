@@ -23,7 +23,7 @@ class DetailMixin:
         mr = self.match_res.get(e["id"])
         det = self.detected.get(e["id"])
         needs_file = bool(roms.req_lines(req)) or (e["platform"] or "").strip().lower() not in ("", "pc")
-        file_ok = bool(mr.get("ok")) if (mr and "ok" in mr) else bool(lk)
+        file_ok = bool(mr.get("ok")) if (mr and "ok" in mr) else bool(lk) and self._exists(lk)
         sers = (req.get("serials") or []) if isinstance(req, dict) else []
         if len(sers) >= 2:                      # v2.66: port con VARIOS discos (God of War PSP): el paso 1 está listo cuando están todos enlazados
             dlk = library.disc_links(e["id"])
@@ -146,7 +146,16 @@ class DetailMixin:
             ty += self.n(62)
             sub = "  ·  ".join(x for x in (e["platform"], e["name"] if gname and gname.lower() != e["name"].lower() else "", ("Versión " + inf["version"]) if inf["installed"] and inf["version"] else "") if x)
             self.text(sub, rx, self.cy(ty), 19, DIM, False, rw)
-            ty += self.n(50)
+            ty += self.n(34)
+            sx_ = rx
+            for lab_, col2 in self._status_row(e, inf, needs_file, want_file, proven, lk, has_upd, lat):
+                w_ = self.font(17).size(lab_)[0]
+                if sx_ + w_ + self.n(30) > rx + rw:
+                    break
+                pygame.draw.circle(self.screen, col2, (sx_ + self.n(6), self.cy(ty) + self.n(11)), self.n(5))
+                self.text(lab_, sx_ + self.n(18), self.cy(ty), 17, DIM)
+                sx_ += w_ + self.n(42)
+            ty += self.n(42)
             if len(sers) >= 2 and want_file:
                 self.text(msg, rx, self.cy(ty), 20, col_, False, rw)      # una línea: conserva las marcas ✓ ✗ de cada disco
             else:
@@ -245,7 +254,10 @@ class DetailMixin:
             # tarjeta de estado: icono grande con ✓ cuando está reconocido
             sc = pygame.Rect(rx, self.cy(yy), rw, self.n(136))
             self.rr(sc, BG, 18)
-            bad = bool(mr and not busy and not ok)
+            fst, ftxt = estado.file_state(e["id"], lk, self._ran_ok_of(e))
+            if not mr and fst in ("funciona", "falta", "cambiado"):
+                ok = fst == "funciona"
+            bad = bool(mr and not busy and not ok) or (not mr and fst == "cambiado")
             self.rr(sc, OK if ok else (WARN if (bad or busy) else LINE), 18, max(2, self.n(3 if ok else 2)))
             self.draw_media_icon(sc.x + self.n(76), sc.centery, self.n(44), kind, ok)
             tx, tw = sc.x + self.n(150), rw - self.n(170)
@@ -253,9 +265,10 @@ class DetailMixin:
                 self.text(f"Calculando hash… {self.progress.get(e['id'], 0) * 100:.0f}%", tx, sc.y + self.n(46), 22, WARN, True, tw, anchor="ml")
                 self.text("Comprobando que es la edición correcta", tx, sc.y + self.n(88), 17, DIM, False, tw, anchor="ml")
             elif ok:
-                nm_ = Path((mr or {}).get("path") or lk).name
-                self.text("Archivo reconocido", tx, sc.y + self.n(38), 22, OK, True, tw, anchor="ml")
-                self.text(nm_, tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
+                nm_ = Path((mr or {}).get("path") or lk).name if ((mr or {}).get("path") or lk) else ""
+                head_ = {"verificado": "Archivo verificado", "aceptado": "Aceptado sin verificar", "funciona": "El juego ya funciona"}.get(fst, "Archivo reconocido")
+                self.text(head_, tx, sc.y + self.n(38), 22, OK, True, tw, anchor="ml")
+                self.text(nm_ or "No hace falta enlazar nada", tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
                 how = ((f"({mr['how']})" if mr and mr.get("how") else "") + (f"  ID {mr['disc']['id']}" if mr and mr.get("disc") else "")).strip()
                 if how:
                     self.text(how, tx, sc.y + self.n(106), 16, DIM, False, tw, anchor="ml")
@@ -263,8 +276,8 @@ class DetailMixin:
                 self.text("No coincide con lo que pide el juego", tx, sc.y + self.n(38), 21, WARN, True, tw, anchor="ml")
                 self.text(Path(mr.get("path") or lk or "").name, tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
             else:
-                self.text("Falta tu archivo", tx, sc.y + self.n(38), 22, TXT, True, tw, anchor="ml")
-                self.text("Elígelo o deja la vigilancia activa y lo reconozco por hash/serial.", tx, sc.y + self.n(76), 17, DIM, False, tw, anchor="ml")
+                self.text("Archivo rechazado" if fst == "rechazado" else "Falta tu archivo", tx, sc.y + self.n(38), 22, WARN if fst == "rechazado" else TXT, True, tw, anchor="ml")
+                self.text(ftxt.replace("Rechazado: ", "") if fst in ("rechazado", "cambiado") or (fst == "falta" and lk) else "Elígelo o deja la vigilancia activa y lo reconozco por hash/serial.", tx, sc.y + self.n(76), 17, DIM, False, tw, anchor="ml")
             if det and not ok:
                 self.text("Detectado en descargas: " + Path(det).name, tx, sc.y + self.n(112), 17, WARN, False, tw, anchor="ml")
             yy += self.n(136 + 18)
@@ -696,6 +709,50 @@ class DetailMixin:
 
     TABS = (("jugar", "Jugar"), ("archivos", "Archivo"), ("versiones", "Versión"), ("compilar", "Compilar"), ("steam", "Steam y arte"), ("diagnostico", "Diagnóstico"))
     TAB_ALIAS = {"juego": "jugar", "archivo": "archivos", "version": "versiones", "avanzado": "diagnostico", "lanzar": "steam"}     # nombres de antes de v2.86
+
+    def _ran_ok_of(self, e):
+        from . import history
+        inf = self.inst(e)
+        return bool(inf["installed"]) and self._ran_ok(history, inf["launcher_id"])
+
+    def _exists(self, path):
+        """¿Sigue ahí? (mirado una vez cada 3 s: la ficha se dibuja muchas veces)."""
+        c = self.__dict__.setdefault("_ex_c", {})
+        hit = c.get(path)
+        if not hit or time.time() - hit[0] > 3.0:
+            hit = c[path] = (time.time(), Path(path).exists())
+        return hit[1]
+
+    def _status_row(self, e, inf, needs_file, want_file, proven, lk, has_upd, lat):
+        """[(texto, color)] de lo resuelto o pendiente: archivo, compilación, actualización y arte (se rehace cada 3 s)."""
+        c = self.__dict__.setdefault("_st_c", {})
+        key = (needs_file, want_file, proven, lk, has_upd, inf["installed"])
+        hit = c.get(e["id"])
+        if hit and hit[0] == key and time.time() - hit[1] < 3.0:
+            return hit[2]
+        out = []
+        if needs_file and not want_file:
+            st = estado.file_state(e["id"], lk, proven)[0]
+            out.append({"verificado": ("Archivo verificado", OK), "aceptado": ("Archivo aceptado", DIM),
+                        "cambiado": ("El archivo cambió", WARN)}.get(st, ("Datos listos", OK)))
+        if estado.built(e["id"]):
+            out.append(("Compilado aquí", OK))
+        if inf["installed"]:
+            if self.frozen(e):
+                out.append(("Versión congelada", DIM))
+            elif has_upd:
+                out.append(("Hay versión nueva", WARN))
+            elif lat and lat.get("tag") and inf.get("version"):
+                out.append(("Al día", OK))
+            try:
+                sc = self.steam_shortcut(inf["launcher_id"], e["name"]) if self.via_steam_ok() else None
+                if sc:
+                    a = estado.art_state(sc["appid"], steamart.grid_dirs(), steamart.steam_file)
+                    out.append(("Arte completo", OK) if a == "completo" else ("Arte incompleto", WARN))
+            except (OSError, ValueError, KeyError):
+                pass
+        c[e["id"]] = (key, time.time(), out)
+        return out
 
     def _ran_ok(self, history, lid):
         """¿Este juego ya abrió bien alguna vez? (mirado una vez cada 5 s, no en cada fotograma)."""

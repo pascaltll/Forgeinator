@@ -23,6 +23,8 @@ from . import themes as hubthemes
 from . import a11y as a11ymod
 from . import autofix
 from . import directplay
+from . import telon
+from . import estado
 from . import channel as chan
 from . import qamlink
 from . import remote
@@ -1173,12 +1175,13 @@ class UI(*_PARTS):
                     self.steam_cover = {"lid": sw["lid"], "nd": sw["nd"], "chk": now, "bad": 0, "t0": now, "w0": sw["t"]}
                 elif age >= self.STEAM_WAIT_MAX:
                     print(f"[jugar] {sw['lid']}: no apareció en {age:.0f}s con Hub abierto; Hub se cierra y vuelvo a pedírselo a Steam", file=sys.stderr, flush=True)
+                    telon.drop(getattr(self, "telon_tk", {}))
                     steamlib.launch_later(sw["appid"], delay=2)
                     self.steam_wait, self.exit_at = None, now + 0.4
         sc = getattr(self, "steam_cover", None)
         if sc and self.exit_at:
             gn = self.gs_now
-            if gn is not None and not sc.get("seen") and now - sc.get("t0", now) < self.STEAM_COVER_MAX:
+            if gn is not None and not sc.get("seen") and now - sc.get("t0", now) < (45.0 if getattr(self, "play_win", False) else self.STEAM_COVER_MAX):      # Proton tarda más
                 # v2.49: Hub sigue tapando hasta que otra ventana (la del launcher/juego) tenga el foco; solo entonces se cierra con un margen
                 if gn[1] != self.STEAM_UI_APP and self.gs_base is not None and gn != self.gs_base:
                     sc["seen"] = now
@@ -1191,6 +1194,7 @@ class UI(*_PARTS):
                 if sc["bad"] >= 3:       # v2.41: el proceso desapareció mientras Hub tapaba: no es que el juego abriera, se cerró
                     print(f"[jugar] {sc['lid']}: el juego se cerró nada más abrir; Hub NO se cierra (mira hub-run.sh / su registro)", file=sys.stderr, flush=True)
                     self.exit_at, self.steam_cover = None, None
+                    telon.drop(getattr(self, "telon_tk", {}))
                     self.toast("El juego se cerró nada más abrir. Ejecuta su hub-run.sh en un terminal para ver el motivo")
         elif sc:
             self.steam_cover = None
@@ -1862,6 +1866,7 @@ class UI(*_PARTS):
                     # (hipótesis de v1.96), se cierra Hub y se vuelve a pedir: queda en el registro qué pasó.
                     self.play_eid, self.play_id, self.play_name = e["id"], lid, e["name"]
                     self.steam_wait = {"t": time.time(), "appid": sc["appid"], "lid": lid, "nd": launchwatch.needles(lid), "chk": 0.0}
+                    self.telon_tk = telon.put() if self.gs_base is not None else {}      # v3.48: tapar el logo de Steam hasta que salga el juego
                     return
                 self.toast(f"Abriendo «{sc['name']}» con su acceso de Steam… Hub se cierra")
                 self.exit_at = time.time() + 0.4    # Steam solo abre el juego cuando Hub (otra app) ya no está en marcha

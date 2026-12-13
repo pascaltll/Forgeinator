@@ -1660,3 +1660,8 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Ajustes del juego: «Archivo» y «Versión» por separado, «Borrar juego…» aparte y en rojo, textos cortos.
 - Menú al mantener pulsado: jugar, actualizar, ficha, congelar y borrar.
 - Las ayudas de abajo de la ficha dicen lo que hacen: X solo instala o actualiza (antes reinstalaba un juego ya instalado).
+
+## 3.48
+- Al abrir un juego, la pantalla de carga de Forgeinator sigue hasta que el juego toma la pantalla: ya no la corta el logo de Steam (visto en la Ally con Crash Team Racing).
+- Estado de tu archivo guardado (`estado.json`): verificado, aceptado sin verificar, rechazado, cambiado o ausente. La ficha resume archivo, compilación, versión y arte.
+- Un archivo que ya no está en su sitio deja de darse por bueno.

@@ -104,6 +104,7 @@ class FilesMixin:
             library.place_rom(e, path)
         except OSError as ex:
             self.toast(f"Reconocido, pero no pude enlazarlo: {ex}")
+        estado.note_file(e["id"], path, True, how)                     # v3.48: queda constancia de cómo se aceptó
         self.match_res[e["id"]] = {"ok": True, "how": how, "path": str(path)}
         self.detected.pop(e["id"], None)
         self.toast(f"Archivo reconocido ({how})" + (f" · {relinked} enlace(s) del juego actualizados" if relinked else "") + self._auto_libcwd(e))
@@ -152,6 +153,7 @@ class FilesMixin:
             if r["ok"]:
                 self._accept(e, path_, r["how"], original=Path(path) if path_ != Path(path) else None)
             else:
+                estado.note_file(e["id"], path_, False, r["how"] or "no coincide")
                 self.match_res[e["id"]] = {"ok": False, "path": str(path_), "how": r["how"] or "no coincide", "weak": r["weak"]}
                 msg = ("No puedo verificar este archivo (el catálogo no trae hash ni serial)." if r["weak"] else
                        "Este archivo NO coincide con lo que pide el port.")
