@@ -1,5 +1,9 @@
 # Estado y pendientes
 
+## 13-dic-2026 (rama `dev`, v3.54)
+- v3.53: SacredFire (CTR) recibe la carpeta del juego. v3.54: datos ya preparados y enlace duro. Sin confirmar en el equipo.
+- Pendiente: marcar como rechazada una copia que el juego no acepta; «añadir desde Descargas»; limpiar copias `.prev`; los enlaces simbólicos ya creados no se convierten solos.
+
 ## Dónde estamos (30-nov-2026)
 - `main`: v3.26 (el mando responde al abrir desde el QAM). Última release publicada: v3.20.
 - Probado en la Ally: controles y mando externo, y juegos lanzados desde QAM.
