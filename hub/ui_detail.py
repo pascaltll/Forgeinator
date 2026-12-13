@@ -135,7 +135,7 @@ class DetailMixin:
                     msg, col_ = "Faltan bibliotecas del sistema: " + ", ".join(miss[:3]) + ". Así no arranca.", ERR
                 elif lrep:
                     if main[0] == "play":        # si el botón pide otra cosa, la frase sigue explicando esa cosa
-                        msg, col_ = f"El último intento de abrirlo falló ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})", WARN
+                        msg, col_ = f"La última vez se cerró a los pocos segundos ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})", WARN
                     second = ("launchlog", "Ver qué pasó", lambda: self.show_launchlog(e), True)
 
             hh = chh + 2 * pad
@@ -187,11 +187,11 @@ class DetailMixin:
         secs = [t for t in self.TABS if t[0] != "compilar" or e["repo"] or (bk and bk[0] in ("win", "src")) or recipes.have_distrobox()]
         mw, gapc = self.n(290), self.n(24)
         for i_, (k_, lab_) in enumerate(secs):
-            self.button("tab_" + k_, (x0, y + i_ * self.n(82), mw, self.n(72)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
+            self.button("tab_" + k_, (x0, y + i_ * self.n(72), mw, self.n(64)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
                         "seg" if k_ == tab else "normal", 18)
-        menu_bottom = y + len(secs) * self.n(82) + self.n(24)
-        self.button("del", (x0, menu_bottom, mw, self.n(72)), "Borrar juego…", lambda: self.open_delete(e), "danger", 18)     # v3.47: aparte y en rojo
-        menu_bottom += self.n(82)
+        menu_bottom = y + len(secs) * self.n(72) + self.n(12)
+        self.button("del", (x0, menu_bottom, mw, self.n(64)), "Borrar juego…", lambda: self.open_delete(e), "danger", 18)     # v3.47: aparte y en rojo
+        menu_bottom += self.n(72)
         x0, colw = x0 + mw + gapc, colw - mw - gapc          # el contenido ocupa la columna derecha
         inner = colw - self.n(48)
         px = x0 + self.n(24)
@@ -270,10 +270,10 @@ class DetailMixin:
             yy += self.n(136 + 18)
             watching = bool(self.watch and self.watch["eid"] == e["id"])
             bw = (rw - 2 * self.n(14)) // 3
-            self.button("watch", (rx, yy, bw, self.n(72)), "VIGILANDO… (parar)" if watching else "VIGILAR DESCARGAS",
+            self.button("watch", (rx, yy, bw, self.n(72)), "PARAR" if watching else "VIGILAR",
                         lambda: self.toggle_watch(e), "ok" if watching else "normal", 18)
-            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR DETECTADO", lambda: self.check_file(e, det), size=18, enabled=bool(det))
-            self.button("rrd", (rx + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "LEER DATOS DEL README", lambda: self.readme_hints(e), "normal", 16, enabled=bool(e["repo"]))
+            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR HALLADO", lambda: self.check_file(e, det), size=18, enabled=bool(det))
+            self.button("rrd", (rx + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "LEER README", lambda: self.readme_hints(e), "normal", 16, enabled=bool(e["repo"]))
             yy += self.n(86)
             half = (rw - self.n(14)) // 2
             self.button("chg_file", (rx, yy, half, self.n(72)), "CAMBIAR ARCHIVO…" if ok else "ELEGIR ARCHIVO…", lambda: self.pick_file(e), "primary" if not ok else "normal", 18)
