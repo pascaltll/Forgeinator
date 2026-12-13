@@ -2,7 +2,7 @@
  "_nota": "Diccionario proyecto → juego. Cada entrada: repos (owner/repo, sin mayúsculas importa), ids (id de tarjeta) o names (trozos del nombre) + game (nombre del juego) + aliases (cómo lo busca la gente). Tus propias entradas van en data/games.local.json con el mismo formato.",
  "games": [
   {"ids": ["ad-periblugaming-toystory2recomp"], "game": "Toy Story 2", "art": "Toy Story 2: Buzz Lightyear to the Rescue!"},
-  {"ids": ["gow2hd-windows"], "game": "God of War II", "aliases": ["gow2", "kratos"]},
+  {"ids": ["gow2hd-windows", "ad-sethlikepie-gow2hd-windows"], "game": "God of War II", "aliases": ["gow2", "kratos"]},
   {"ids": ["hercules-recompiled"], "game": "Hercules", "art": "Disney's Hercules: Action Game"},
   {"ids": ["fifa-street-pc-port"], "game": "FIFA Street", "art_year": 2012, "aliases": ["restreet", "fifa"]},
   {"repos": ["HarbourMasters/Shipwright"], "game": "The Legend of Zelda: Ocarina of Time", "aliases": ["ship", "soh", "harkinian", "oot", "ocarina", "zelda 64"]},
