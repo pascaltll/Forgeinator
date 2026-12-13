@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""v3.51 · Contesta al «elige tu disco» de un juego con el archivo que ya enlazaste en Forgeinator, sin abrir el explorador.
+Se pone delante del zenity real solo mientras corre el juego (hub/playdirect.py). Contesta UNA vez: si el juego no acepta el
+archivo y vuelve a preguntar, o pide otra cosa (guardar, carpeta, BIOS, otra extensión), se abre el zenity de siempre."""
+import fnmatch
+import os
+import sys
+
+
+def choose(args, disc):
+    """La ruta con la que contestar, o "" si esta ventana no es para elegir el disco."""
+    if "--file-selection" not in args or "--save" in args or "--directory" in args:
+        return ""
+    title = " ".join(a for a in args if a.startswith("--title")).lower()
+    if any(w in title for w in ("bios", "mod", "save", "texture", "partida")):
+        return ""
+    pats = []
+    for i, a in enumerate(args):
+        if a.startswith("--file-filter"):
+            v = a.split("=", 1)[1] if "=" in a else (args[i + 1] if i + 1 < len(args) else "")
+            pats += v.split("|", 1)[-1].split()
+    pats = [p for p in pats if p not in ("*", "*.*")] 
+    options = [os.path.splitext(disc)[0] + ".cue", disc] if disc.lower().endswith(".bin") else [disc]
+    for c in options:
+        if os.path.isfile(c) and (not pats or any(fnmatch.fnmatch(os.path.basename(c).lower(), p.lower()) for p in pats)):
+            return c
+    return ""
+
+
+def main(args):
+    disc, once = os.environ.get("HUB_DISC", ""), os.environ.get("HUB_DISC_ONCE", "")
+    if disc and once and not os.path.exists(once):
+        pick = choose(args, disc)
+        if pick:
+            open(once, "w").close()
+            print(f"[selector] contesto con {pick}", file=sys.stderr, flush=True)
+            print(pick)
+            return 0
+    here = os.path.dirname(os.path.realpath(__file__))
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        real = os.path.join(d, "zenity")
+        if d and os.path.realpath(d) != here and os.access(real, os.X_OK):
+            os.execv(real, [real, *args])
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -2492,6 +2492,7 @@ class UI(*_PARTS):
             try:
                 library.place(e, lk, d)
                 t = library.place_default(e, lk, d)
+                (d / ".hub-disc").write_text(str(t or lk) + "\n", encoding="utf-8")   # v3.51: con esto el selector del juego se contesta solo
                 if t:
                     made.append(str(t))
                 for p in library.disc_links(e["id"]).values():      # v2.42: los demás discos del port, al lado

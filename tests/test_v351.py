@@ -19,3 +19,22 @@ def test_hercules_pide_pal():
     e = {"repo": "obaidr1/hercules-recompiled"}
     catalog._apply_requirements(e)
     assert "SCES-00893" in e["requires"]["serials"] and e["requires"]["region"] == "PAL"
+
+
+def test_el_selector_contesta_solo_con_el_disco(tmp_path):
+    import importlib.machinery
+    import importlib.util
+    from pathlib import Path
+    src = Path(__file__).resolve().parent.parent / "hub" / "selector" / "zenity"
+    loader = importlib.machinery.SourceFileLoader("selector", str(src))
+    z = importlib.util.module_from_spec(importlib.util.spec_from_loader("selector", loader))
+    loader.exec_module(z)
+    cue, bin_ = tmp_path / "a.cue", tmp_path / "a.bin"
+    cue.write_text("x")
+    bin_.write_text("x")
+    open_ = ["--file-selection", "--file-filter=Disco | *.[cC][uU][eE] *.[bB][iI][nN]"]
+    assert z.choose(open_, str(bin_)) == str(cue)
+    assert z.choose(open_ + ["--title=Select BIOS"], str(bin_)) == ""
+    assert z.choose(["--file-selection", "--save"], str(cue)) == ""
+    assert z.choose(["--file-selection", "--file-filter=Mods | *.zip"], str(cue)) == ""
+    assert z.choose(["--version"], str(cue)) == ""
