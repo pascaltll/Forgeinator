@@ -25,6 +25,7 @@ from . import autofix
 from . import directplay
 from . import telon
 from . import estado
+from . import copias
 from . import fondo
 from .ui_downloads import download_hints, plain_error
 from .ui_homes import short_title, variant_of
@@ -5283,6 +5284,26 @@ class UI(*_PARTS):
         catalog.add_local(dict(e, requires=keep))
         self.reload()
 
+    def show_copies(self, e, rows):
+        """v3.51: tus copias de este juego, cada una con su veredicto. Si solo hay una que sirve, se usa sin preguntar."""
+        req = e.get("requires") or {}
+        good = [r for r in rows if r[0] == "si"]
+        self.roms_msg.pop(e["id"], None)
+        if len(good) == 1:
+            p = Path(good[0][2])
+            return self._accept(e, p, good[0][1]) if formats.kind(p) == "plain" else self.check_file(e, p)
+        need = req.get("note") or ("Necesita " + ", ".join(req["serials"]) if req.get("serials") else "")
+        found = "Estas son las tuyas:" if rows else "No encontré ninguna en tus carpetas."
+
+        def use(r):
+            if r[0] == "no":
+                self.toast(f"Esa no sirve: {r[1]}")
+                return self.show_copies(e, rows)
+            self.check_file(e, Path(r[2]))
+        opts = [(copias.label(r), lambda r=r: use(r)) for r in rows] + [("Elegir el archivo a mano…", lambda: self.pick_file(e))]
+        self.modal = {"kind": "choice", "title": "¿Cuál es tu copia?", "msg": f"{need}\n{found}".strip(), "prev": None, "options": opts}
+        self.focus = None
+
     def rom_search(self, e):
         rs = self.roms_roots()
         if not rs:
@@ -5298,25 +5319,12 @@ class UI(*_PARTS):
                     self.rom_index = idx
                     self.rom_scanned.add(e["id"])
                 self.roms_msg[e["id"]] = f"{len(idx)} archivos indexados. Comparando…"
-                res = roms.find(e, idx, cb=lambda d, t: self.roms_msg.__setitem__(e["id"], f"Comparando {d}/{t}…"))
+                extra = list(self.cfg.get("watch_dirs") or []) + [config.DATA / "downloads"]
+                rows = copias.collect(e, idx, extra)
             except Exception as ex:  # noqa: BLE001
                 self.roms_msg[e["id"]] = f"Error: {ex}"
                 return
-            if not res:
-                self.roms_msg[e["id"]] = f"{len(idx)} archivos indexados; ninguno coincide. Prueba LEER DATOS DEL README o ELEGIR ARCHIVO."
-                return
-            best = res[0]
-            self.roms_msg[e["id"]] = f"{len(res)} candidato(s); mejor: {Path(best['path']).name} ({best['how']})"
-            plain = formats.kind(best["path"]) == "plain"
-            if best["strong"] and plain:
-                self._accept(e, Path(best["path"]), best["how"])
-            elif best["strong"]:
-                self.roms_msg[e["id"]] += " · preparando…"
-                self.check_file(e, Path(best["path"]))
-            else:
-                self.modal = {"kind": "confirm", "title": Path(best["path"]).name,
-                              "msg": f"Parece ser el de tu colección ({best['how']}), pero no hay hash para verificarlo.\n{best['path']}\n¿Usarlo?",
-                              "cb": (lambda: self._accept(e, Path(best["path"]), "elegido de tu biblioteca")) if plain else (lambda: self.check_file(e, Path(best["path"]))), "prev": None}
+            self.__dict__.setdefault("_uiq", []).append(lambda: self.show_copies(e, rows))
         threading.Thread(target=job, daemon=True).start()
 
     # ── catálogo local (daemon JSON-RPC propio) ──

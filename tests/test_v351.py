@@ -52,3 +52,21 @@ def test_disco_incompleto(tmp_path):
     (tmp_path / "game").mkdir()
     (tmp_path / "game" / "a.bin").symlink_to(tmp_path / "viejo.bin")
     assert library.relink(tmp_path / "game", tmp_path / "viejo.bin", ccd) == 0
+
+
+def test_lista_de_copias_con_veredicto(tmp_path, monkeypatch):
+    from hub import config, copias
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    d = tmp_path / "psx"
+    d.mkdir()
+    (d / "Hercules (USA).bin").write_bytes(b"BOOT = cdrom:\\SLUS_005.29;1")
+    (d / "Hercules (USA).cue").write_text('FILE "Hercules (USA).bin" BINARY\n')
+    (d / "IMAGE.ccd").write_text("[CloneCD]")
+    (d / "copia.bin").write_bytes(b"BOOT=cdrom:\\SCES_008.93;1")
+    (d / "Otro juego.bin").write_bytes(b"nada")
+    e = {"id": "hercules-recompiled", "name": "Hercules Recompiled", "platform": "PlayStation", "requires": {"serials": ["SCES-00893"]}}
+    index = [{"p": str(p), "plat": copias.roms.canon("PlayStation"), "size": 1, "mtime": 0} for p in d.iterdir()]
+    rows = [(v, why, p.rsplit("/", 1)[-1]) for v, why, p in copias.collect(e, index)]
+    assert rows[0] == ("si", "SCES-00893", "copia.bin")
+    assert ("no", "SLUS-00529", "Hercules (USA).cue") in rows and ("no", "falta IMAGE.img", "IMAGE.ccd") in rows
+    assert len(rows) == 3

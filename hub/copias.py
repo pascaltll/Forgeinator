@@ -1,0 +1,84 @@
+"""v3.51 · «¿Cuál de mis copias sirve?»: los archivos que ya tienes que pueden ser de este juego, cada uno con su veredicto."""
+import os
+import re
+import time
+from pathlib import Path
+
+from . import fondo, formats, library, roms
+
+DISC = {".iso", ".bin", ".img", ".cue", ".ccd", ".chd", ".mdf"}
+ORDER = {"si": 0, "duda": 1, "no": 2}
+
+
+def _words(s) -> set:
+    return set(re.sub(r"[^a-z0-9]+", " ", str(s).lower()).split())
+
+
+def verdict(path, req: dict):
+    """("si"|"duda"|"no", motivo corto)."""
+    p = Path(path)
+    try:
+        part = library.missing_part(p)
+        if part:
+            return "no", f"falta {part}"
+        if p.suffix.lower() == ".zip":
+            r = formats.peek_zip(str(p), req)
+            return ("si", r["how"]) if r.get("ok") else ("duda", "comprimido")
+        if p.suffix.lower() in (".7z", ".rar", ".chd"):
+            return "duda", "comprimido"
+        other = library.wrong_disc(p, req)
+        if other:
+            return "no", other
+        data = p.resolve().with_suffix(".img") if p.suffix.lower() == ".ccd" else p
+        if req.get("serials"):
+            if p.suffix.lower() == ".cue":
+                m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
+                data = p.parent / m.group(1) if m else p
+            s = library.scan_serial(data, req["serials"])
+            return ("si", s) if s else ("duda", "sin comprobar")
+        if any(req.get(k) for k in ("sha1", "crc32", "md5")) and p.stat().st_size <= 1 << 30:
+            r = library.match(p, req)
+            return ("si", r["how"]) if r["ok"] else ("no", "no es el que pide")
+        return "duda", "sin comprobar"
+    except OSError:
+        return "duda", "no se pudo leer"
+
+
+def collect(entry, index, extra_dirs=(), limit=8) -> list:
+    """[(veredicto, motivo, ruta)], las que sirven primero. Entra lo que se llama como el juego, lo que dice ser uno de sus
+    discos y lo incompleto que acabas de copiar."""
+    req = entry.get("requires") or {}
+    want = roms.canon(entry.get("platform", ""))
+    names = [_words(t) for t in fondo.titles(entry, entry.get("group") or entry["name"])]
+    paths = [x["p"] for x in index if roms.same_plat(want, x["plat"])]
+    for d in extra_dirs:
+        d = Path(os.path.expandvars(str(d))).expanduser()
+        if d.is_dir():
+            paths += [str(f) for f in d.iterdir() if f.is_file() and f.suffix.lower() in DISC | formats.ARCHIVES]
+    paths = list(dict.fromkeys(p for p in paths if Path(p).suffix.lower() in DISC | formats.ARCHIVES))
+    indexed = {os.path.splitext(p)[0].lower() for p in paths if Path(p).suffix.lower() in (".cue", ".ccd")}
+    out = []
+    for p in paths:
+        base, ext = os.path.splitext(p)
+        if ext.lower() in (".bin", ".img") and base.lower() in indexed:       # ya sale por su .cue / .ccd
+            continue
+        named = any(w and w <= _words(Path(p).stem) for w in names)
+        v = None
+        if not named:
+            try:
+                fresh = time.time() - os.path.getmtime(p) < 86400
+            except OSError:
+                continue
+            if ext.lower() not in DISC or not (req.get("serials") or fresh):
+                continue
+            v = verdict(p, req) if len(paths) <= 150 or fresh else None
+            if not v or not (v[0] == "si" or (fresh and v[1].startswith("falta"))):
+                continue
+        out.append((*(v or verdict(p, req)), p))
+    return sorted(out, key=lambda r: (ORDER[r[0]], Path(r[2]).name.lower()))[:limit]
+
+
+def label(row) -> str:
+    v, why, path = row
+    head = {"si": "✓ Sirve", "duda": "? " + why.capitalize(), "no": "✗ " + (why[:1].upper() + why[1:])}[v]
+    return f"{head}  ·  {Path(path).name}"
