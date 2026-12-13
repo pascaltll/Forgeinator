@@ -3545,12 +3545,13 @@ class UI(*_PARTS):
                     yy += self.n(25)
             return p, yy + self.n(12)
 
-        lines = [("Se guardan dentro de la carpeta del juego." if st["portable"] else "Se guardan en ~/.config y ~/.local/share.", TXT)]
+        own = bool(inf["installed"]) and (Path(inf["dir"]) / "portable.txt").is_file()      # modo portátil del propio juego
+        lines = [("Se guardan dentro de la carpeta del juego." if st["portable"] or own else "Se guardan en ~/.config y ~/.local/share.", TXT)]
         if st["libcwd"]:
             lines.append(("El juego arranca en tu carpeta de ROMs.", WARN))
         p, yy = panel("PARTIDAS", lines, 2)
         self.button("sport", (px, yy, inner, self.n(72)), ("GUARDAR FUERA DEL JUEGO" if st["portable"] else "GUARDAR CON EL JUEGO"),
-                    lambda: self.toggle_portable(e), size=18, enabled=reg)
+                    lambda: self.toggle_portable(e), size=18, enabled=reg and not own)
         yy += self.n(86)
         self.button("scwd", (px, yy, inner, self.n(72)), ("ARRANCAR EN SU CARPETA" if st["libcwd"] else "ARRANCAR EN MIS ROMS"),
                     lambda: self.toggle_libcwd(e), "primary" if st["libcwd"] else "normal", 17, enabled=reg and bool(st["libcwd"] or lk))
