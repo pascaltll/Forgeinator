@@ -1643,3 +1643,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.42
 - Buscar en tu servidor: se ve con qué nombre se busca y se puede cambiar. El nombre ya no lleva «Recomp», «Decomp» ni «Native PC».
+
+## 3.43
+- Si lo descargado viene en formato GOD (Xbox 360) se avisa al terminar, sin extraer gigas: no es una imagen de disco.

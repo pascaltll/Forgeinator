@@ -43,6 +43,34 @@ def zip_members(path):
         return [(i.filename, i.file_size, i.CRC) for i in z.infolist() if not i.is_dir()]
 
 
+GOD_DATA = re.compile(r"\.data[/\\]Data\d{4}$", re.I)
+GOD_NOTE = ("Viene en formato GOD (Games on Demand de Xbox 360), no es una imagen de disco: este juego no lo podrá usar. "
+            "Hace falta el .iso de tu disco o la carpeta del juego ya extraída.")
+
+
+def member_names(path) -> list:
+    """v3.43: nombres de lo que trae un .zip/.7z/.rar, sin extraer nada. [] si no se puede leer."""
+    p = Path(path)
+    try:
+        if p.suffix.lower() == ".zip":
+            return [x[0] for x in zip_members(p)]
+        t = sevenz()
+        if not t or p.suffix.lower() not in (".7z", ".rar"):
+            return []
+        if "bsdtar" in Path(t).name:
+            rc, txt = _run([t, "-tf", p])
+            return [] if rc else txt.splitlines()
+        rc, txt = _run([t, "l", "-slt", "-ba", "--", p])
+        return [] if rc else [x[7:] for x in txt.splitlines() if x.startswith("Path = ")]
+    except (OSError, UnicodeError, zipfile.BadZipFile):
+        return []
+
+
+def problem(path) -> str:
+    """v3.43: por qué este archivo no le va a servir a un port («» si no se ve ningún motivo)."""
+    return GOD_NOTE if any(GOD_DATA.search(n) for n in member_names(path)) else ""
+
+
 def peek_zip(path, req) -> dict:
     """Mira DENTRO de un .zip sin extraerlo: CRC32 (gratis en el índice), y serial en los primeros MiB."""
     out = {"ok": False, "how": "", "member": ""}
@@ -104,6 +132,9 @@ def resolve(path, req, cb=None) -> dict:
         return {"path": p, "how": "", "note": "", "need": ""}
     if k == "proprietary":
         return {"path": None, "how": "", "need": "", "note": f"{p.suffix.lower()}: {PROPRIETARY[p.suffix.lower()]}. Hub no lo descifra ni lo convierte: usa tu propio volcado en formato estándar (iso/bin/chd…)."}
+    bad = problem(p) if k == "archive" else ""
+    if bad:                                   # v3.43: se avisa antes de gastar gigas extrayendo
+        return {"path": None, "how": "", "need": "", "note": bad}
     out = work_dir() / re.sub(r"[^\w.-]+", "_", p.stem)
     out.mkdir(parents=True, exist_ok=True)
     try:

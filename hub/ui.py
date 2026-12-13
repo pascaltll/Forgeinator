@@ -5423,7 +5423,18 @@ class UI(*_PARTS):
             self.toast(f"El servicio terminó pero el archivo no existe: {Path(job.path).name}. Revisa el servicio (service.py)")
             return
         self.toast(f"Descargado: {Path(job.path).name}. Comprobando…")
-        self.check_file(e, Path(job.path))
+
+        def look():
+            bad = formats.problem(job.path)
+            if bad:                                    # v3.43: aviso claro, no solo una línea en la ficha
+                print(f"[catalogo] formato no válido: {Path(job.path).name}", file=sys.stderr, flush=True)
+                self.roms_msg[e["id"]] = bad
+                self.modal = {"kind": "choice", "title": "Ese archivo no sirve para este juego", "msg": f"{Path(job.path).name}\n{bad}", "prev": None,
+                              "options": [("Entendido", lambda: None)]}
+                self.focus = None
+                return
+            self.check_file(e, Path(job.path))
+        threading.Thread(target=look, daemon=True).start()
 
     def rom_dir_for(self, plat):
         """Carpeta de ROMs de esa plataforma bajo tus raíces de ROMs (p. ej. …/roms/n64); None si no existe."""
