@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 16-dic-2026 (rama `dev`, v3.63)
+- `hub/trabajos.py`: forgeinatord instala una versión (`games.install`, `games.jobs`). Ensayo en seco con los juegos reales: 14 instalables, 13 sin otra versión de Linux guardada, 1 en Windows.
+- Sin probar una instalación real. Falta: botón y progreso en la página de QAM Rail; comprobar en `ping` que el servicio en marcha tiene `games.install` (puede ser uno antiguo).
+- Ya fallaban antes: `test_v310::test_un_toque_normal…` y `test_ui_flow::test_scroll_arrastrando…`.
+
 ## 16-dic-2026 (rama `dev`, v3.62)
 - Instalar versión movido a `hub/instalar.py`, con `tests/test_v362.py` escrito antes. Sin instalar en la Ally.
 - Pendiente: forma de llamarlo sin interfaz (descarga y progreso, en forgeinatord) para la página de QAM Rail; versiones de Windows siguen en `ui.py`.

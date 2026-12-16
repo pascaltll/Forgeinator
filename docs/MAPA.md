@@ -94,3 +94,4 @@ Primera línea de la documentación de cada módulo.
 | `juegos.py` | v3.59 · Ficha compartida de los juegos instalados (juegos.json) que lee QAM Rail. | 110 |
 | `versiones.py` | v3.61 · Versiones de un juego en JSON, sin interfaz (para QAM Rail). | 40 |
 | `instalar.py` | v3.62 · Instalar una versión sin interfaz: decidir, encolar y terminar la instalación. | 90 |
+| `trabajos.py` | v3.63 · Instalar una versión sin interfaz, dentro de forgeinatord. | 190 |
