@@ -92,3 +92,4 @@ Primera línea de la documentación de cada módulo.
 | `ui_report.py` | v3.24 · E3: «Informe de error» y «Sugerencia» desde Ajustes › Mantenimiento. Vista previa (ya con los secretos tapados) en el visor de | 76 |
 | `ui_settings.py` | Ajustes (y su sección Avanzado). Parte de la clase UI (hub/ui.py) separada en su propio archivo: los métodos usan los mismos nombres globales | 404 |
 | `juegos.py` | v3.59 · Ficha compartida de los juegos instalados (juegos.json) que lee QAM Rail. | 110 |
+| `versiones.py` | v3.61 · Versiones de un juego en JSON, sin interfaz (para QAM Rail). | 40 |

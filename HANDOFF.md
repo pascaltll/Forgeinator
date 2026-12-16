@@ -1,5 +1,9 @@
 # Estado y pendientes
 
+## 16-dic-2026 (rama `dev`, v3.61)
+- `hub/versiones.py`: versiones de un juego en JSON para la página dentro de Steam de QAM Rail. Instalada y probada en la Ally.
+- Siguiente: sacar de la interfaz el instalar y volver de versión, con pruebas antes.
+
 ## 16-dic-2026 (rama `dev`, v3.60)
 - Ficha con versión disponible y atención de «abre este juego». Instalada en la Ally; sin confirmar el recorrido desde el Inicio.
 

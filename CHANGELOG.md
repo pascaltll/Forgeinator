@@ -1718,3 +1718,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.60
 - La ficha de juegos dice qué versión nueva hay (sin contar los congelados) y atiende «abre este juego» de QAM Rail (botón Y del Inicio): abre su ficha, también si Forgeinator ya estaba abierto. Sin confirmar en el equipo.
+
+## 3.61
+- `python3 -m hub.versiones <id>`: las versiones de un juego en JSON, leyendo solo lo guardado, para la página de prueba de QAM Rail dentro de Steam.
