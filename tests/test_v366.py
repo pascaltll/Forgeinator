@@ -92,3 +92,8 @@ def test_instalar_nuevo_de_punta_a_punta(sandbox, server, steam):
     assert (sandbox / "Games" / "j" / "juego").is_file() and added and st["title"] == "Juego"
     assert ("no se pudo añadir a Steam" in st["message"]) == bool(steam)
     assert install.installed_info(e)["installed"]
+
+
+def test_solo_se_ofrecen_versiones_con_linux():
+    s = [{"tag": "v3", "linux": 0, "windows": 1}, {"tag": "v2", "linux": 1, "published": "2026-01-02T00:00:00Z"}]
+    assert nuevo.choices(s) == [{"tag": "v2", "date": "2026-01-02", "prerelease": False}]

@@ -1,6 +1,6 @@
 """v3.66 · Instalar un juego NUEVO sin interfaz (para Forge dentro de Steam). Solo el caso común: build de Linux y, si el port
 lo pide, una copia tuya sin comprimir. Lo demás se dice por qué y se hace en la app.
-`python3 -m hub.nuevo plan <id>` · `copias <id>` · `usar <id> <archivo> [igual]`."""
+`python3 -m hub.nuevo plan <id> [versión]` · `copias <id>` · `usar <id> <archivo> [igual]`."""
 import json
 import shutil
 import sys
@@ -72,20 +72,27 @@ def refusal(f: dict, tag: str) -> str:
     return ""
 
 
-def plan(eid: str) -> dict:
-    """Lo que enseña la ficha de Steam."""
-    f = facts(eid)
+def choices(summary: list, limit: int = 10) -> list:
+    """Las versiones que se pueden instalar desde Steam: las que traen build de Linux. Puro (probado)."""
+    return [{"tag": r["tag"], "date": str(r.get("published") or "")[:10], "prerelease": bool(r.get("prerelease"))} for r in summary if r.get("linux")][:limit]
+
+
+def plan(eid: str, tag: str = "") -> dict:
+    """Lo que enseña la ficha de Steam. `tag`: otra versión que la recomendada."""
+    f = facts(eid, tag)
     e = f.get("entry")
     if not e:
         return {"ok": False, "error": "no conozco ese juego"}
     rel, need = f.get("rel") or {}, f["need"]
     assets = rel.get("assets") or []
     size = int(assets[0].get("size") or 0) if assets else 0
+    hit = github.from_cache(versiones.cached_name(e["repo"]), config.DEFAULT_SETTINGS["arch"]) if e.get("repo") else None
     root = config.GAMES_DIR if config.GAMES_DIR.is_dir() else Path.home()
     return {"ok": True, "name": str(e.get("name") or "")[:120], "platform": e.get("platform") or "", "repo": e.get("repo") or "",
             "installed": bool(f["inf"]["installed"]), "why_app": why_app(e, rel, need), "occupied": f["occupied"],
             "need": need["needed"], "need_line": need["line"], "copy": f["copy"], "copy_name": Path(f["copy"]).name if f["copy"] else "",
-            "tag": rel.get("tag") or "", "size": size, "free": shutil.disk_usage(root).free}
+            "tag": rel.get("tag") or "", "size": size, "versions": choices(hit[1]) if hit else [],
+            "lid": str(f["inf"].get("launcher_id") or "") if f["inf"]["installed"] else "", "free": shutil.disk_usage(root).free}
 
 
 def found(eid: str) -> dict:
@@ -155,8 +162,8 @@ def to_steam(e: dict, lid: str) -> str:
 
 
 def main(args: list) -> dict:
-    if args[:1] == ["plan"] and len(args) == 2:
-        return plan(args[1])
+    if args[:1] == ["plan"] and len(args) in (2, 3):
+        return plan(*args[1:])
     if args[:1] == ["copias"] and len(args) == 2:
         return found(args[1])
     if args[:1] == ["usar"] and len(args) in (3, 4):
