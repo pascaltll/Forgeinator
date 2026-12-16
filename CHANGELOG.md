@@ -1730,3 +1730,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.64
 - `python3 -m hub.trabajos install|jobs`: la orden con la que QAM Rail pide instalar una versión y sigue el progreso; si el servicio en marcha es antiguo y está libre, lo reinicia. Prueba de punta a punta con un juego de mentira (descarga, comprobación, instalación limpia).
+
+## 3.65
+- `python3 -m hub.explorar cats|list`: consolas, listas y búsqueda en JSON para Explorar dentro de Steam. Las peticiones «abre este juego» valen también para juegos del catálogo sin instalar.

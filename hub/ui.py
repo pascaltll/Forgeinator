@@ -2802,7 +2802,10 @@ class UI(*_PARTS):
             self._jg_open = (lid, now + 30)
         want = self.__dict__.get("_jg_open")
         if want and not self.modal and not getattr(self, "steam_wait", None):
-            e = next((e for e, i, *_ in self._home_installed() if i.get("launcher_id") == want[0]), None)
+            if want[0].startswith("cat:"):            # v3.65: desde Explorar de Steam, un juego del catálogo sin instalar
+                e = next((e for e in self.entries if e["id"] == want[0][4:]), None)
+            else:
+                e = next((e for e, i, *_ in self._home_installed() if i.get("launcher_id") == want[0]), None)
             if e:
                 self._jg_open, self.rview = None, None
                 self.open_detail(e)
