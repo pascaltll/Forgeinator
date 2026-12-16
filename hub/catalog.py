@@ -190,13 +190,27 @@ def _apply_requirements(e: dict):
     e["requires"] = req
 
 
+def _console_rank(src) -> int:
+    """De qué lista se cree la consola: la tuya, la de serie, las listas cuidadas, awesome y, al final, RecompLauncher."""
+    if src == LOCAL:
+        return 4
+    if src == SEED:
+        return 3
+    # Una lista que importes tú (3) puede corregir la de serie; Quiver, awesome y RecompLauncher no.
+    quiver = {f"{n}.json": 2 for n in ("nintendo", "otherplatforms", "playstation", "xbox")}
+    return {"recomplauncher.json": 0, "00-awesome-decomp.json": 1, **quiver}.get(Path(src).name, 3)
+
+
 def load() -> list:
     """Catálogo combinado y sin duplicados (por repo o id); lo posterior pisa a lo anterior."""
-    entries, order, id_key = {}, [], {}
+    entries, order, id_key, consoles = {}, [], {}, {}
     sources = [SEED] + sorted(IMPORTS.glob("*.json")) + [LOCAL]
     for src in sources:
+        rank = _console_rank(src)
         for e in _load_file(src):
             key = id_key.get(e["id"]) or (e["id"] if (e.get("variant") or not e["repo"]) else e["repo"].lower())
+            if e.get("platform") and not is_host(e["platform"]) and rank >= consoles.get(key, (-1, ""))[0]:
+                consoles[key] = (rank, e["platform"])
             id_key.setdefault(e["id"], key)
             if key not in entries:
                 order.append(key)
@@ -212,6 +226,8 @@ def load() -> list:
     ids, res = set(), []
     for k in order:
         e = entries[k]
+        if k in consoles:
+            e["platform"] = consoles[k][1]
         if not e.get("variant") and e["repo"] and e["repo"].lower() in vrepos:
             continue  # el mismo repo ya está como variante propia (p. ej. BT3 USA/Latino)
         base, n = e["id"], 2

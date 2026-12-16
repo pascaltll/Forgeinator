@@ -35,7 +35,7 @@ class ExploreMixin:
             cx += w + self.n(12)
         y += self.n(96) if cx > pad else 0
         items = [(p, f"{n} juego{'s' if n != 1 else ''}", p) for p, n in plats]      # v3.50: los instalados ya tienen su botón arriba
-        items.insert(0, ("Todos los juegos", f"{len(self.entries) - n_solo} en el catálogo", "Todos"))
+        items.insert(0, ("Todos los juegos", f"{len(self._juegos()[1])} en el catálogo", "Todos"))
         if n_solo:
             items.append(("Solo código", f"{n_solo} sin release: hay que compilarlos", "Solo código"))
         for k, (t, sub, f) in enumerate(items):
@@ -47,6 +47,42 @@ class ExploreMixin:
         self.tile("x_lib", (pad, y, self.W - 2 * pad, self.n(130)), "Mi biblioteca de ROMs", "Qué juegos puedes usar con lo que ya tienes", lambda: self.go_tab("library"), None, big=26)
         self.end()
 
+    def _juegos(self):
+        """v3.68: [(consola, proyectos)] por juego, con el que lo representa primero. Agrupar tarda ~0,3 s con todo el catálogo:
+        se rehace solo si cambia el catálogo o lo instalado de «solo código»."""
+        from . import agrupar
+        solo = tuple(e["id"] for e in self.entries if "solo-codigo" in (e.get("tags") or []) and self.inst(e)["installed"])
+        key = (id(self.entries), len(self.entries), solo)
+        c = getattr(self, "_grp_c", None)
+        if not c or c[0] != key:
+            info = agrupar.load_info()
+            seen = [e for e in self.entries if "solo-codigo" not in (e.get("tags") or []) or e["id"] in solo]
+            groups = [(next(filter(None, (agrupar.console(e, info) for e in m)), m[0].get("platform") or ""), m) for m in agrupar.group(seen, info)]
+            c = self._grp_c = (key, info, groups)
+        return c[1], c[2]
+
+    def open_card(self, e):
+        """Tarjeta de Explorar: con un solo proyecto, su ficha; con varios, primero se elige cuál."""
+        members = getattr(self, "_ports", {}).get(e["id"])
+        if not members:
+            return self.open_detail(e)
+        self._port_menu(members, 0)
+
+    def _port_menu(self, members, off, step=7):
+        from . import agrupar
+        info = self._juegos()[0]
+
+        def label(x):
+            i = self.inst(x)
+            return " · ".join(filter(None, [agrupar.label(x, info)[:40], agrupar.about(x, info), "INSTALADO" if i["installed"] else ""]))
+        opts = [("◂ ANTERIORES", lambda: self._port_menu(members, max(0, off - step), step))] if off else []
+        opts += [(label(x), lambda x=x: self.open_detail(x)) for x in members[off:off + step]]
+        if off + step < len(members):
+            opts.append((f"MÁS…  ({len(members) - off - step})", lambda: self._port_menu(members, off + step, step)))
+        self.modal = {"kind": "choice", "title": f"{agrupar.title(members[0], info)} · {len(members)} proyectos", "prev": None,
+                      "msg": "Proyectos distintos del mismo juego. Elige cuál quieres ver.", "options": opts}
+        self.focus = None
+
     def _explore_counts(self):
         """v3.34: recuentos por consola, instalados, con actualización y con Linux. Se recorrían los ~3200 juegos en CADA fotograma
         (Explorar iba a ~17 fps); ahora se guardan mientras no cambie el catálogo, lo instalado ni las releases conocidas."""
@@ -54,19 +90,17 @@ class ExploreMixin:
         c = getattr(self, "_xc_c", None)
         if c and c[0] == key:
             return c[1]
-        cnt, ins, n_solo, n_upd, n_lin = {}, {}, 0, 0, 0
-        for e in self.entries:
-            if "solo-codigo" in (e.get("tags") or []):
-                n_solo += 1
-                continue
-            i = self.inst(e)
-            if e["platform"]:
-                cnt[e["platform"]] = cnt.get(e["platform"], 0) + 1
-                ins[e["platform"]] = ins.get(e["platform"], 0) + (1 if i["installed"] else 0)
-            if i["installed"] and i["version"] and (self.rel.get(self.rk(e)) or {}).get("tag") not in (None, "", i["version"]):
-                n_upd += 1
-            if (self.build_kind(e) or ("",))[0] == "linux":
-                n_lin += 1
+        cnt, ins, n_upd, n_lin = {}, {}, 0, 0
+        n_solo = sum("solo-codigo" in (e.get("tags") or []) for e in self.entries)
+        groups = self._juegos()[1]
+        for console, members in groups:
+            infos = [(e, self.inst(e)) for e in members]
+            on = any(i["installed"] for _e, i in infos)
+            if console:
+                cnt[console] = cnt.get(console, 0) + 1
+                ins[console] = ins.get(console, 0) + on
+            n_upd += any(i["installed"] and i["version"] and (self.rel.get(self.rk(e)) or {}).get("tag") not in (None, "", i["version"]) for e, i in infos)
+            n_lin += any((self.build_kind(e) or ("",))[0] == "linux" for e, _i in infos)
         self._xc_c = (key, (cnt, ins, n_solo, n_upd, n_lin))
         return self._xc_c[1]
 
@@ -82,26 +116,35 @@ class ExploreMixin:
         return res
 
     def _visible_entries(self):
+        from . import agrupar
+        fixed = ("Todos", "Instalados", "Con actualización", "Build Linux", "Solo código")
+        self._ports = {}
+        if self.filter == "Solo código":                        # sin release: se enseña proyecto a proyecto
+            groups = [(e.get("platform") or "", [e]) for e in self.entries if "solo-codigo" in (e.get("tags") or [])]
+            info = {}
+        else:
+            info, groups = self._juegos()
         out = []
-        for e in self.entries:
-            i = self.inst(e)
-            rel = self.rel.get(self.rk(e)) or {}
-            upd = bool(i["installed"] and i["version"] and rel.get("tag") and rel["tag"] != i["version"]) and not self.frozen(e)
-            solo = "solo-codigo" in (e.get("tags") or [])
-            if self.filter == "Solo código":
-                if not solo:
+        for console, members in groups:
+            if self.filter not in fixed and console != self.filter:
+                continue
+            if len(members) > 1:
+                members = agrupar.order(members, info, self.inst)
+            for e in members:                                   # el primero que casa representa al juego
+                i = self.inst(e)
+                rel = self.rel.get(self.rk(e)) or {}
+                upd = bool(i["installed"] and i["version"] and rel.get("tag") and rel["tag"] != i["version"]) and not self.frozen(e)
+                if self.filter == "Instalados" and not i["installed"] or self.filter == "Con actualización" and not upd:
                     continue
-            elif solo and not i["installed"]:
-                continue                          # «Solo código» (sin release: hay que compilarlo) solo se ve en su propia lista, salvo lo ya instalado
-            if self.filter == "Instalados" and not i["installed"] or self.filter == "Con actualización" and not upd:
-                continue
-            if self.filter == "Build Linux" and (self.build_kind(e) or ("",))[0] != "linux":
-                continue
-            if self.filter not in ("Todos", "Instalados", "Con actualización", "Build Linux", "Solo código") and e["platform"] != self.filter:
-                continue
-            if self.query and not gamedict.match(e, self.query):
-                continue
-            out.append((e, i, upd, rel))
+                if self.filter == "Build Linux" and (self.build_kind(e) or ("",))[0] != "linux":
+                    continue
+                if self.query and not gamedict.match(e, self.query):
+                    continue
+                if len(members) > 1:
+                    self._ports[e["id"]] = members
+                    e = dict(e, name=f"{agrupar.title(members[0], info)} · {len(members)} proyectos")
+                out.append((e, i, upd, rel))
+                break
         return out
 
     def draw_games(self, body):
@@ -109,9 +152,9 @@ class ExploreMixin:
         pad, gap = self.n(40), self.n(18)
         y = self.n(18)
         cnt = {}
-        for e in self.entries:
-            if e["platform"] and "solo-codigo" not in (e.get("tags") or []):
-                cnt[e["platform"]] = cnt.get(e["platform"], 0) + 1
+        for console, _m in self._juegos()[1]:
+            if console:
+                cnt[console] = cnt.get(console, 0) + 1
         plats = [p for p, _ in sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))]
         title = {"Todos": "Todos los juegos", "Instalados": "Instalados", "Con actualización": "Con actualización", "Build Linux": "Con build para Linux", "Solo código": "Solo código (sin release)"}.get(self.filter, self.filter)
         self.button("back_cats", (pad, y, self.n(230), self.n(72)), "‹ Consolas", lambda: (setattr(self, "explore", "cats"), setattr(self, "query", ""), setattr(self, "focus", None)), "normal", 19, pill=True)
@@ -147,7 +190,7 @@ class ExploreMixin:
         for i, (e, inf, upd, rel) in enumerate(vis):
             cx, cyy = pad + (i % cols) * (cw + gap), y + (i // cols) * (ch + gap) + (self.enter(i, ("list", self.filter)) if i < 14 else 0)
             n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1          # dos fichas con el mismo id no pueden compartir foco: la segunda lleva #1…
-            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (cx, cyy, cw, ch), lambda e=e: self.open_detail(e))
+            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (cx, cyy, cw, ch), lambda e=e: self.open_card(e))
             if not r.colliderect(self.cur.rect):
                 continue
             self.rr(r, PANEL2 if foc else PANEL, 22 * RADK)
@@ -194,7 +237,7 @@ class ExploreMixin:
         for i, (e, inf, upd, rel) in enumerate(vis):
             cx, cyy = pad + (i % cols) * (cw + gap), y + (i // cols) * (ch + gap) + (self.enter(i, ("list", self.filter)) if i < 14 else 0)
             n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (cx, cyy, cw, ch), lambda e=e: self.open_detail(e))
+            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (cx, cyy, cw, ch), lambda e=e: self.open_card(e))
             if not r.colliderect(self.cur.rect):
                 continue
             self._poster_tile(e, inf, upd, rel, r, foc, ph, mode == "big")
@@ -241,7 +284,7 @@ class ExploreMixin:
             show = items if len(items) <= cols else items[:cols - 1]
             for i, (e, inf, upd, rel) in enumerate(show):
                 n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad + i * (cw + gap), y, cw, ch), lambda e=e: self.open_detail(e))
+                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad + i * (cw + gap), y, cw, ch), lambda e=e: self.open_card(e))
                 if r.colliderect(self.cur.rect):
                     self._poster_tile(e, inf, upd, rel, r, foc, ph, big)
             if len(items) > cols:
@@ -275,7 +318,7 @@ class ExploreMixin:
             for e, inf, upd, rel in items:
                 k += 1
                 n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad, y, w, rh), lambda e=e: self.open_detail(e))
+                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad, y, w, rh), lambda e=e: self.open_card(e))
                 y += rh + self.n(6)
                 if not r.colliderect(self.cur.rect):
                     continue
@@ -312,7 +355,7 @@ class ExploreMixin:
             y += self.n(8)
             for e, inf, upd, rel in items:
                 n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad, y, w, rh), lambda e=e: self.open_detail(e))
+                r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (pad, y, w, rh), lambda e=e: self.open_card(e))
                 y += rh
                 if not r.colliderect(self.cur.rect):
                     continue
@@ -355,7 +398,7 @@ class ExploreMixin:
             if col_ >= cols:
                 row, col_ = row + 1, 0
             n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (rx, ry, w_, bh), lambda e=e: self.open_detail(e))
+            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (rx, ry, w_, bh), lambda e=e: self.open_card(e))
             bottom = max(bottom, ry + bh)
             if not r.colliderect(self.cur.rect):
                 continue
@@ -401,7 +444,7 @@ class ExploreMixin:
             rx, ry = pad + c0 * (cw + gap), y + row * (chh + gap)
             w_, h_ = span * cw + (span - 1) * gap, span * chh + (span - 1) * gap
             n = vistas[e["id"]] = vistas.get(e["id"], -1) + 1
-            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (rx, ry, w_, h_), lambda e=e: self.open_detail(e))
+            r, foc = self.reg(f"card:{e['id']}" + (f"#{n}" if n else ""), (rx, ry, w_, h_), lambda e=e: self.open_card(e))
             bottom = max(bottom, ry + h_)
             if not r.colliderect(self.cur.rect):
                 continue

@@ -2,6 +2,12 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.68
+- Explorar enseña **una tarjeta por juego** en lugar de una por proyecto; dentro se elige el proyecto. No cambia ids, carpetas ni listas.
+- La consola sale de la lista más fiable (antes RecompLauncher podía anotar como consola el aparato donde corre el port).
+- Al actualizar la lista de awesome-decomp-games se guardan estrellas, versión e identificador de juego de todos los repositorios, también de los que ya tenías.
+- La agrupación es por nombre: dos proyectos con nombres muy distintos pueden seguir separados.
+
 ## Documentación original (Recomp Hub)
 
 Catálogo de ports/recomps + gestor de descargas + instalador que registra cada juego en el **launcher unificado**

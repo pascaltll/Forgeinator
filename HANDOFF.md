@@ -1,5 +1,11 @@
 # Estado y pendientes
 
+## 16-12-2026 · 3.67–3.68 (dev)
+- 3.67: elegir versión al instalar un juego nuevo (hub/nuevo.py). Primera instalación real desde Forge (Dusklight v2.0.3): corre.
+- 3.68: una tarjeta por juego en Explorar (hub/agrupar.py; app y `hub.explorar`). Datos de proyectos en data `project-info.json`, se rehace al actualizar awesome.
+- Fallos que ya estaban: test_v292 toque corto, test_v310 toque normal, dos de scroll en test_ui_flow.
+- Sin confirmar: la agrupación dentro de la app (solo pruebas); en Forge sí, vista en la Ally.
+
 ## 16-12-2026 · 3.66 (rama `dev`; zip dev instalado en la Ally)
 - Instalar un juego nuevo sin interfaz: `hub/nuevo.py` (plan, copias, usar), `trabajos` `new <id> <versión>`, servicio `games.new`. Pruebas: tests/test_v366.py.
 - Decidido por Carlos: buscar la copia sola; añadir a Steam automático; primera entrega solo builds de Linux con copia sin comprimir.

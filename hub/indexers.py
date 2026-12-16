@@ -10,7 +10,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-from . import catalog, config
+from . import agrupar, catalog, config
 
 URL = "https://raw.githubusercontent.com/SubmitGame/awesome-decomp-games/main/data/games.json"
 OUT_NAME = "00-awesome-decomp.json"      # el «00-» hace que cualquier otra lista (RecompLauncher, Quiver…) y tu catálogo local lo pisen a él, no al revés
@@ -106,12 +106,14 @@ def fetch(url=URL, timeout=40) -> dict:
         return json.loads(r.read(30_000_000).decode("utf-8"))
 
 
-def update(data=None, dest=None) -> dict:
+def update(data=None, dest=None, info_path=None) -> dict:
     """Descarga (o usa `data`), filtra y escribe la lista. Si el resultado sale vacío NO toca la anterior.
     Devuelve {total, listos, solo_codigo, sin_mantenimiento, nuevos_omitidos, path}."""
     data = fetch() if data is None else data
     if not isinstance(data, dict) or not isinstance(data.get("games"), list):
         raise ValueError("el JSON no tiene la forma esperada ({'games': [...]})")
+    if info_path or dest is None:
+        agrupar.save_info(data, info_path)          # de todos los repos, también los que ya tenías
     skip = known_repos()
     entries = build(data, skip)
     if not entries:

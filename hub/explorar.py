@@ -3,7 +3,7 @@
 import json
 import sys
 
-from . import catalog, gamedict, install
+from . import agrupar, catalog, gamedict, install
 
 PAGE = 60
 
@@ -13,38 +13,57 @@ def visible(e: dict, installed: bool) -> bool:
     return installed or "solo-codigo" not in (e.get("tags") or [])
 
 
-def cats(entries: list, info) -> dict:
-    """Puro (probado): consolas con su recuento. `info(e)` = {installed, …}."""
-    count, total, inst = {}, 0, 0
-    for e in entries:
-        on = bool(info(e)["installed"])
-        if not visible(e, on):
-            continue
-        total, inst = total + 1, inst + on
-        if e.get("platform"):
-            count[e["platform"]] = count.get(e["platform"], 0) + 1
-    return {"ok": True, "total": total, "installed": inst,
+def _groups(entries: list, info, project: dict) -> list:
+    """Un juego = sus proyectos visibles, con el que lo representa primero."""
+    seen = [e for e in entries if visible(e, bool(info(e)["installed"]))]
+    return [agrupar.order(m, project, info) for m in agrupar.group(seen, project)]
+
+
+def _name(members: list, project: dict) -> str:
+    return (agrupar.title(members[0], project) if len(members) > 1 else str(members[0].get("name") or ""))[:120]
+
+
+def _item(e: dict, i: dict) -> dict:
+    on = bool(i["installed"])
+    return {"id": e["id"], "name": str(e.get("name") or "")[:120], "platform": e.get("platform") or "", "repo": e.get("repo") or "",
+            "notes": str(e.get("notes") or "")[:300], "installed": on, "lid": (i.get("launcher_id") or "") if on else "",
+            "version": str(i.get("version") or "")[:40] if on else ""}
+
+
+def _platform(members: list, project: dict) -> str:
+    return next(filter(None, (agrupar.console(e, project) for e in members)), members[0].get("platform") or "")
+
+
+def cats(entries: list, info, project: dict = None) -> dict:
+    """Puro (probado): consolas con su recuento de juegos. `info(e)` = {installed, …}."""
+    count, inst, groups = {}, 0, _groups(entries, info, project or {})
+    for m in groups:
+        inst += any(info(e)["installed"] for e in m)
+        if _platform(m, project or {}):
+            count[_platform(m, project or {})] = count.get(_platform(m, project or {}), 0) + 1
+    return {"ok": True, "total": len(groups), "installed": inst,
             "platforms": [{"name": p, "n": n} for p, n in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]}
 
 
-def listing(entries: list, info, platform: str = "Todos", offset: int = 0, query: str = "") -> dict:
-    """Puro (probado): una página de juegos, los instalados primero y luego por nombre."""
-    hits = []
-    for e in entries:
-        if platform not in ("Todos", "Instalados") and e.get("platform") != platform:
+def listing(entries: list, info, platform: str = "Todos", offset: int = 0, query: str = "", project: dict = None) -> dict:
+    """Puro (probado): una página de juegos, los instalados primero y luego por nombre. `ports` lleva los proyectos si hay varios."""
+    project, hits = project or {}, []
+    for m in _groups(entries, info, project):
+        on = any(info(e)["installed"] for e in m)
+        if platform == "Instalados" and not on or platform not in ("Todos", "Instalados") and _platform(m, project or {}) != platform:
             continue
-        if query and not gamedict.match(e, query):
+        if query and not any(gamedict.match(e, query) for e in m):
             continue
-        i = info(e)
-        on = bool(i["installed"])
-        if platform == "Instalados" and not on or not visible(e, on):
-            continue
-        hits.append((not on, str(e.get("name") or "").lower(), e, i))
+        hits.append((not on, _name(m, project).lower(), m))
     hits.sort(key=lambda h: h[:2])
-    return {"ok": True, "total": len(hits), "offset": offset,
-            "items": [{"id": e["id"], "name": str(e.get("name") or "")[:120], "platform": e.get("platform") or "", "repo": e.get("repo") or "",
-                       "notes": str(e.get("notes") or "")[:300], "installed": not out, "lid": i.get("launcher_id") or "" if not out else "",
-                       "version": str(i.get("version") or "")[:40] if not out else ""} for out, _n, e, i in hits[offset:offset + PAGE]]}
+    items = []
+    for _off, _n, m in hits[offset:offset + PAGE]:
+        it = _item(m[0], info(m[0]))
+        it["name"], it["platform"] = _name(m, project), _platform(m, project)
+        it["ports"] = [{**_item(e, info(e)), "port": agrupar.label(e, project)[:60], "about": agrupar.about(e, project)}
+                       for e in m[:30]] if len(m) > 1 else []
+        items.append(it)
+    return {"ok": True, "total": len(hits), "offset": offset, "items": items}
 
 
 def main(args: list) -> dict:
@@ -55,9 +74,9 @@ def main(args: list) -> dict:
     def info(e):
         return install.installed_info(e, games, entries, index)
     if args[:1] == ["cats"]:
-        return cats(entries, info)
+        return cats(entries, info, agrupar.load_info())
     if args[:1] == ["list"] and len(args) >= 3 and args[2].isdigit():
-        return listing(entries, info, args[1], int(args[2]), " ".join(args[3:])[:80])
+        return listing(entries, info, args[1], int(args[2]), " ".join(args[3:])[:80], agrupar.load_info())
     return {"ok": False, "error": "orden no válida"}
 
 
