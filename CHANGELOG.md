@@ -1727,3 +1727,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.63
 - forgeinatord instala una versión concreta sin interfaz (`games.install`, `games.jobs`): descarga con SHA-256, instala y coloca tu copia. Se niega si el juego está abierto, compilado aquí, en su versión de Windows, ya descargándose o sin elegir limpia o por encima. Sin confirmar en el equipo.
+
+## 3.64
+- `python3 -m hub.trabajos install|jobs`: la orden con la que QAM Rail pide instalar una versión y sigue el progreso; si el servicio en marcha es antiguo y está libre, lo reinicia. Prueba de punta a punta con un juego de mentira (descarga, comprobación, instalación limpia).

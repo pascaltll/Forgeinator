@@ -137,3 +137,28 @@ class Jobs:
             job.update(state="error", message=str(ex))
         finally:
             self.last_activity = time.time()
+
+
+def command(args: list) -> dict:
+    """La orden que usa QAM Rail: `install <id> <versión> clean|over` o `jobs`. Habla con forgeinatord."""
+    from . import service
+    try:
+        if args[:1] == ["jobs"]:
+            try:
+                return {"ok": True, "jobs": service.call("games.jobs", start=False)}
+            except service.ServiceError:
+                return {"ok": True, "jobs": []}               # sin servicio, o uno antiguo: no hay trabajos
+        if args[:1] != ["install"] or len(args) != 4 or args[3] not in ("clean", "over"):
+            return {"ok": False, "error": "orden no válida"}
+        if "games.install" not in service.call("ping").get("methods", []):
+            if any(d.get("state") in ("queued", "active") for d in service.call("downloads.list")):
+                return {"ok": False, "error": "el servicio de descargas es antiguo y está ocupado: inténtalo al terminar"}
+            service.call("shutdown")                          # libre: se apaga y la siguiente llamada arranca el nuevo
+            time.sleep(1.5)
+        return {"ok": True, **service.call("games.install", {"id": args[1], "tag": args[2], "clean": args[3] == "clean"}, timeout=60)}
+    except OSError as ex:
+        return {"ok": False, "error": str(ex)}
+
+
+if __name__ == "__main__":
+    print(json.dumps(command(sys.argv[1:]), ensure_ascii=False))
