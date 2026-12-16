@@ -91,3 +91,4 @@ Primera línea de la documentación de cada módulo.
 | `ui_remote.py` | v3.22 · Bibliotecas remotas (WebDAV, SMB, SFTP, FTP, remotos de rclone, carpetas montadas): añadir, explorar por sistema y bajar | 220 |
 | `ui_report.py` | v3.24 · E3: «Informe de error» y «Sugerencia» desde Ajustes › Mantenimiento. Vista previa (ya con los secretos tapados) en el visor de | 76 |
 | `ui_settings.py` | Ajustes (y su sección Avanzado). Parte de la clase UI (hub/ui.py) separada en su propio archivo: los métodos usan los mismos nombres globales | 404 |
+| `juegos.py` | v3.59 · Ficha compartida de los juegos instalados (juegos.json) que lee QAM Rail. | 110 |

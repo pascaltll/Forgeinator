@@ -1,5 +1,9 @@
 # Estado y pendientes
 
+## 16-dic-2026 (rama `dev`, v3.59)
+- `hub/juegos.py` publica la ficha de juegos para el selector de QAM Rail. Sin confirmar desde la app (probado con `python3 -m hub.juegos`); falta instalar el zip dev.
+- Pendiente: estado y versión disponible en la ficha; abrir Forgeinator en un juego concreto; Inicio → Taller.
+
 ## 13-dic-2026 (rama `dev`, v3.54)
 - v3.53: SacredFire (CTR) recibe la carpeta del juego. v3.54: datos ya preparados y enlace duro. Sin confirmar en el equipo.
 - Pendiente: marcar como rechazada una copia que el juego no acepta; «añadir desde Descargas»; limpiar copias `.prev`; los enlaces simbólicos ya creados no se convierten solos.

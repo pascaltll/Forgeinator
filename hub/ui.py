@@ -23,6 +23,7 @@ from . import themes as hubthemes
 from . import a11y as a11ymod
 from . import autofix
 from . import directplay
+from . import juegos
 from . import telon
 from . import estado
 from . import copias
@@ -2795,6 +2796,7 @@ class UI(*_PARTS):
             return
         self._rp_done = True
         threading.Thread(target=srcbuild.warm, daemon=True).start()
+        threading.Thread(target=juegos.publish, daemon=True).start()      # v3.59: ficha para el selector de QAM Rail
         entries = list(self.entries)
         inst = [(e, i) for e, i, *_ in self._home_installed() if i.get("launcher_id") and i.get("dir")]
         ids = {e["id"]: self.steam_shortcut(i["launcher_id"], e["name"]) for e, i in inst}
@@ -2896,6 +2898,7 @@ class UI(*_PARTS):
             self.steam_add_all([by_lid[lid] for lid in push])
 
     def _add_all_done(self, r):
+        threading.Thread(target=juegos.publish, daemon=True).start()      # v3.59: los accesos nuevos entran en la ficha
         self._qam_busy = False
         if not r["ok"]:
             self.toast(f"No pude añadirlos: {r['error']}")
