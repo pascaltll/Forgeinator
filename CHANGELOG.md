@@ -2,6 +2,11 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.69
+- Dentro de un juego, los proyectos salen por apartados: recomendado, en tu consola, sin comprobar y otros aparatos y mods (plegado).
+- Para saber qué trae cada uno se miran sus releases al abrir el juego (como mucho 12 sin guardar cada vez). Lo guardado no gasta consultas.
+- «Otros aparatos y mods» se decide también por el nombre; un proyecto mal clasificado se ve al desplegarlo.
+
 ## 3.68
 - Explorar enseña **una tarjeta por juego** en lugar de una por proyecto; dentro se elige el proyecto. No cambia ids, carpetas ni listas.
 - La consola sale de la lista más fiable (antes RecompLauncher podía anotar como consola el aparato donde corre el port).

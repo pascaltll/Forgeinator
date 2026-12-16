@@ -3,8 +3,9 @@ Solo agrupa lo que se ve: no cambia ids, carpetas ni el catálogo. Los datos de 
 awesome-decomp-games, guardados aparte en project-info.json para todos los repositorios, estén en la lista que estén."""
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
-from . import config, gamedict
+from . import config, gamedict, github
 from .catalog import is_host
 
 FILE = config.DATA / "project-info.json"
@@ -43,26 +44,31 @@ def _of(e, info) -> dict:
     return info.get(str(e.get("repo") or "").lower()) or {}
 
 
+def _strip_last(s: str) -> tuple:
+    """(sin el último paréntesis, lo de dentro) o (s, "") si no acaba en uno completo."""
+    depth, i = 0, len(s) - 1
+    while i >= 0 and s.endswith(")"):
+        depth += {")": 1, "(": -1}.get(s[i], 0)
+        if depth == 0:
+            break
+        i -= 1
+    return (s[:i].rstrip(), s[i + 1:-1].strip()) if s.endswith(")") and i > 0 else (s, "")
+
+
 def base_name(name) -> str:
     """«Juego (nombre del port)» → «Juego». Admite paréntesis anidados y varios seguidos."""
     s = str(name or "").strip()
-    while s.endswith(")"):
-        depth, i = 0, len(s) - 1
-        while i >= 0:
-            depth += {")": 1, "(": -1}.get(s[i], 0)
-            if depth == 0:
-                break
-            i -= 1
-        if i <= 0:
-            break
-        s = s[:i].rstrip()
-    return s
+    while True:
+        shorter, inside = _strip_last(s)
+        if shorter == s:
+            return s
+        s = shorter
 
 
 def port_name(name, repo) -> str:
+    """Lo del último paréntesis; sin paréntesis, el repositorio."""
     full = str(name or "").strip()
-    base = base_name(full)
-    return full[len(base):].strip()[1:-1] if full != base else str(repo or base)
+    return _strip_last(full)[1] or str(repo or full)
 
 
 def title(e, info) -> str:
@@ -157,3 +163,58 @@ def about(e, info) -> str:
     if d.get("archived"):
         bits.append("archivado")
     return " · ".join(bits)
+
+
+# ── dentro de un juego (v3.69) ──
+MAX_CHECK = 12                                       # consultas a GitHub por apertura (sin sesión hay 60 por hora)
+_MOD = re.compile(r"\bmods?\b|rando|texture|hd pack|translation|\bpatch", re.I)
+_DEVICE = re.compile(r"android|\bios\b|\bipa\b|switch|(\b|_)nx(\b|_)|vita|(\b|_)ps[45](\b|_)|3ds|anbernic|visionos|webgl|wasm", re.I)
+_PC = re.compile(r"linux|windows|\bpc\b", re.I)
+
+
+def download(e, fetch=False):
+    """Qué descarga trae el proyecto: «linux», «windows», «none» o None (no se sabe). Con `fetch` puede consultar GitHub."""
+    repo = e.get("repo") or ""
+    if not repo:
+        return "none"
+    arch, filt = "x86_64", e.get("asset_filter", "")
+    hit = github.from_cache(repo, arch, filt)
+    if hit:
+        rows = hit[1]
+    elif fetch:
+        r = github.releases(repo, timeout=8)
+        if r["error"] and not r["releases"]:
+            return "none" if "no encontrados" in r["error"] else None
+        rows = github.summary(repo, arch, filt, r=r)
+    else:
+        return None
+    return "linux" if any(x["linux"] for x in rows) else "windows" if any(x["windows"] for x in rows) else "none"
+
+
+def check(members, fetch=True) -> dict:
+    """{id: descarga}. Lo guardado no cuesta; como mucho MAX_CHECK proyectos sin guardar se consultan, de cuatro en cuatro."""
+    out = {e["id"]: download(e) for e in members}
+    todo = [e for e in members if out[e["id"]] is None][:MAX_CHECK] if fetch else []
+    if todo:
+        with ThreadPoolExecutor(4) as pool:
+            out.update(zip((e["id"] for e in todo), pool.map(lambda e: download(e, fetch=True), todo)))
+    return out
+
+
+def sections(members, info, state, got) -> list:
+    """Puro (probado): [(apartado, proyectos)] sin apartados vacíos. `got(e)` = lo que devuelve download()."""
+    def other(e):
+        if state(e)["installed"]:
+            return False
+        text = " ".join([label(e, info), str(e.get("repo") or "").split("/")[-1], str(e.get("name") or "")])
+        return got(e) == "none" or bool(_MOD.search(text)) or bool(_DEVICE.search(text) and got(e) != "linux" and not _PC.search(text))
+
+    def key(e):
+        return (not state(e)["installed"], {"linux": 0, "windows": 1}.get(got(e), 2), -int(_of(e, info).get("stars") or 0), label(e, info).lower())
+    mine = sorted((e for e in members if not other(e)), key=key)
+    best = mine[0] if mine and (state(mine[0])["installed"] or got(mine[0]) in ("linux", "windows")) else None
+    rest = [e for e in mine if e is not best]
+    out = [("recomendado", [best] if best else []), ("consola", [e for e in rest if got(e) in ("linux", "windows") or state(e)["installed"]]),
+           ("sin", [e for e in rest if got(e) not in ("linux", "windows") and not state(e)["installed"]]),
+           ("otros", sorted((e for e in members if other(e)), key=key))]
+    return [(k, v) for k, v in out if v]

@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 16-12-2026 · 3.69 + dev.256
+- Dentro de un juego: recomendado / en tu consola / sin comprobar / otros aparatos y mods (agrupar.sections; `hub.explorar ports <id>`).
+- Visto en la Ally (Forge) con Majora's Mask y Ocarina of Time. En la app, solo pruebas.
+- Pendiente posible: repos movidos salen dos veces (harbourmasters/2ship2harkinian = 2ship2harkinian/…); archivo de correcciones de agrupación.
+
 ## 16-12-2026 · 3.67–3.68 (dev)
 - 3.67: elegir versión al instalar un juego nuevo (hub/nuevo.py). Primera instalación real desde Forge (Dusklight v2.0.3): corre.
 - 3.68: una tarjeta por juego en Explorar (hub/agrupar.py; app y `hub.explorar`). Datos de proyectos en data `project-info.json`, se rehace al actualizar awesome.

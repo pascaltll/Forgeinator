@@ -31,3 +31,19 @@ def test_una_tarjeta_por_juego(ui, monkeypatch):
     assert abierto[-1]["name"] == "Zelda (Uno)"                            # se abre la ficha original
     ui.open_card(vis[1][0])
     assert abierto[-1]["id"] == "c"
+
+
+def test_apartados_en_la_app(ui, monkeypatch):
+    from hub import agrupar
+    monkeypatch.setattr(agrupar, "load_info", lambda: {})
+    got = {"a": "linux", "b": "none"}
+    monkeypatch.setattr(agrupar, "download", lambda x, fetch=False: got.get(x["id"]))
+    ui.entries = [e("a", "Zelda (Uno)"), e("b", "Zelda (Dos)"), e("c", "Zelda (Tres)")]
+    ui.inst = lambda x: {"installed": False, "version": ""}
+    ui.filter, ui.query, ui._vis_c = "Todos", "", None
+    ui.open_card(ui.visible_entries()[0][0])
+    labels = [o[0] for o in ui.modal["options"]]
+    assert labels[0].startswith("RECOMENDADO · Uno") and "Linux" in labels[0]
+    assert labels[1].startswith("SIN COMPROBAR · Tres") and labels[2] == "OTROS APARATOS Y MODS (1)…"
+    ui.modal["options"][2][1]()
+    assert ui.modal["options"][0][0].startswith("Dos")

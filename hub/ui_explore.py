@@ -69,18 +69,40 @@ class ExploreMixin:
         self._port_menu(members, 0)
 
     def _port_menu(self, members, off, step=7):
+        """v3.69: recomendado, tu consola y sin comprobar; otros aparatos y mods quedan plegados. Las descargas se miran en segundo plano."""
+        from . import agrupar
+        got = agrupar.check(members, fetch=False)
+        self._port_list(members, got, False, off, step)
+        if any(v is None for v in got.values()):
+            shown = self.modal
+
+            def job():
+                new = agrupar.check(members)
+                if new != got:
+                    self._rcp_q.append(lambda: self.modal is shown and self._port_list(members, new, False, off, step))
+            threading.Thread(target=job, daemon=True).start()
+
+    def _port_list(self, members, got, others, off, step=7):
         from . import agrupar
         info = self._juegos()[0]
+        names = {"recomendado": "RECOMENDADO", "consola": "TU CONSOLA", "sin": "SIN COMPROBAR", "otros": ""}
+        parts = agrupar.sections(members, info, self.inst, lambda e: got.get(e["id"]))
+        hidden = [x for k, v in parts if k == "otros" for x in v]
+        rows = [("", x) for x in hidden] if others else [(names[k], x) for k, v in parts if k != "otros" for x in v]
 
-        def label(x):
-            i = self.inst(x)
-            return " · ".join(filter(None, [agrupar.label(x, info)[:40], agrupar.about(x, info), "INSTALADO" if i["installed"] else ""]))
-        opts = [("◂ ANTERIORES", lambda: self._port_menu(members, max(0, off - step), step))] if off else []
-        opts += [(label(x), lambda x=x: self.open_detail(x)) for x in members[off:off + step]]
-        if off + step < len(members):
-            opts.append((f"MÁS…  ({len(members) - off - step})", lambda: self._port_menu(members, off + step, step)))
+        def text(head, x):
+            kind = {"linux": "Linux", "windows": "Windows", "none": "sin descarga para PC"}.get(got.get(x["id"]), "")
+            return " · ".join(filter(None, [head, agrupar.label(x, info)[:40], agrupar.about({**x, "tags": []}, info), kind,
+                                            "INSTALADO" if self.inst(x)["installed"] else ""]))
+        again = lambda o, p: (lambda: self._port_list(members, got, o, p, step))
+        opts = [("◂ ANTERIORES", again(others, max(0, off - step)))] if off else []
+        opts += [(text(h, x), lambda x=x: self.open_detail(x)) for h, x in rows[off:off + step]]
+        if off + step < len(rows):
+            opts.append((f"MÁS…  ({len(rows) - off - step})", again(others, off + step)))
+        elif hidden and not others:
+            opts.append((f"OTROS APARATOS Y MODS ({len(hidden)})…", again(True, 0)))
         self.modal = {"kind": "choice", "title": f"{agrupar.title(members[0], info)} · {len(members)} proyectos", "prev": None,
-                      "msg": "Proyectos distintos del mismo juego. Elige cuál quieres ver.", "options": opts}
+                      "msg": "Otros aparatos y mods." if others else "Proyectos distintos del mismo juego. Elige cuál quieres ver.", "options": opts}
         self.focus = None
 
     def _explore_counts(self):

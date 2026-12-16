@@ -66,6 +66,21 @@ def listing(entries: list, info, platform: str = "Todos", offset: int = 0, query
     return {"ok": True, "total": len(hits), "offset": offset, "items": items}
 
 
+def ports(entries: list, info, eid: str, project: dict) -> dict:
+    """Los proyectos de un juego, repartidos en apartados. Consulta GitHub para saber qué descargas traen."""
+    members = next((m for m in _groups(entries, info, project) if any(e["id"] == eid for e in m)), None)
+    if not members:
+        return {"ok": False, "error": "juego no encontrado"}
+    got = agrupar.check(members)
+
+    def item(e):
+        kind = {"linux": "Linux", "windows": "Windows (Proton)", "none": "sin descarga para PC"}.get(got.get(e["id"]), "")
+        about = " · ".join(filter(None, [agrupar.about({**e, "tags": []}, project), kind]))
+        return {**_item(e, info(e)), "port": agrupar.label(e, project)[:60], "about": about}
+    return {"ok": True, "name": _name(members, project),
+            "sections": [{"key": k, "items": [item(e) for e in v[:30]]} for k, v in agrupar.sections(members, project, info, lambda e: got.get(e["id"]))]}
+
+
 def main(args: list) -> dict:
     entries = catalog.load()
     games = install.launcher_games()
@@ -77,6 +92,8 @@ def main(args: list) -> dict:
         return cats(entries, info, agrupar.load_info())
     if args[:1] == ["list"] and len(args) >= 3 and args[2].isdigit():
         return listing(entries, info, args[1], int(args[2]), " ".join(args[3:])[:80], agrupar.load_info())
+    if args[:1] == ["ports"] and len(args) == 2:
+        return ports(entries, info, args[1], agrupar.load_info())
     return {"ok": False, "error": "orden no válida"}
 
 
