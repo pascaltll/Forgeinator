@@ -1714,4 +1714,4 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - Al pulsar Jugar en un juego que se compila aquí y tiene cambios nuevos: «Jugar ahora» o «Actualizar y compilar». Sin confirmar en el equipo.
 
 ## 3.59
-- Publica una ficha de los juegos instalados (`~/.local/share/forgeinator/juegos.json`): acceso de Steam, nombre limpio, variante, tipo y versión, para que el selector de QAM Rail los enseñe bien. Se actualiza al abrir Forgeinator y al añadir juegos a Steam; a mano, `python3 -m hub.juegos`. Sin confirmar en el equipo desde la app.
+- Publica una ficha de los juegos instalados (`~/.local/share/forgeinator/juegos.json`): acceso de Steam, nombre limpio, variante, tipo y versión, para que el selector de QAM Rail los enseñe bien. Se actualiza al abrir Forgeinator y al añadir juegos a Steam; a mano, `python3 -m hub.juegos`.

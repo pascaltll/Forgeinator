@@ -1,7 +1,7 @@
 # Estado y pendientes
 
 ## 16-dic-2026 (rama `dev`, v3.59)
-- `hub/juegos.py` publica la ficha de juegos para el selector de QAM Rail. Sin confirmar desde la app (probado con `python3 -m hub.juegos`); falta instalar el zip dev.
+- `hub/juegos.py` publica la ficha de juegos para el selector de QAM Rail. Confirmado en la Ally: el zip dev instalado publica la ficha al abrir la app (a los 20 s).
 - Pendiente: estado y versión disponible en la ficha; abrir Forgeinator en un juego concreto; Inicio → Taller.
 
 ## 13-dic-2026 (rama `dev`, v3.54)
