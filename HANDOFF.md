@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 16-dic-2026 (rama `dev`, v3.62)
+- Instalar versión movido a `hub/instalar.py`, con `tests/test_v362.py` escrito antes. Sin instalar en la Ally.
+- Pendiente: forma de llamarlo sin interfaz (descarga y progreso, en forgeinatord) para la página de QAM Rail; versiones de Windows siguen en `ui.py`.
+- `test_un_toque_normal_sigue_funcionando` sigue fallando en la Ally también sin estos cambios.
+
 ## 16-dic-2026 (rama `dev`, v3.61)
 - `hub/versiones.py`: versiones de un juego en JSON para la página dentro de Steam de QAM Rail. Instalada y probada en la Ally.
 - Siguiente: sacar de la interfaz el instalar y volver de versión, con pruebas antes.

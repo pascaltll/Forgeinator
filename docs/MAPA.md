@@ -93,3 +93,4 @@ Primera línea de la documentación de cada módulo.
 | `ui_settings.py` | Ajustes (y su sección Avanzado). Parte de la clase UI (hub/ui.py) separada en su propio archivo: los métodos usan los mismos nombres globales | 404 |
 | `juegos.py` | v3.59 · Ficha compartida de los juegos instalados (juegos.json) que lee QAM Rail. | 110 |
 | `versiones.py` | v3.61 · Versiones de un juego en JSON, sin interfaz (para QAM Rail). | 40 |
+| `instalar.py` | v3.62 · Instalar una versión sin interfaz: decidir, encolar y terminar la instalación. | 90 |

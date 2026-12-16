@@ -24,6 +24,7 @@ from . import a11y as a11ymod
 from . import autofix
 from . import directplay
 from . import juegos
+from . import instalar
 from . import telon
 from . import estado
 from . import copias
@@ -3666,45 +3667,44 @@ class UI(*_PARTS):
         return y + h + self.n(16)
 
     def do_install(self, e, clean=None):
-        if self.inst(e)["installed"] and srcbuild.recipe(self.inst(e)["launcher_id"]):      # v3.57: nunca pisar lo compilado con una release
-            return self.src_update(e)
+        inf = self.inst(e)
         rel = self.rel_for(e) or {}
         assets = rel.get("assets") or []
         wa = rel.get("win_assets") or []
         # v3.10: INSTALAR/ACTUALIZAR desde cualquier sitio (X, Inicio, menú de pulsación larga) sigue a la versión que toca: si la release
         # solo trae Windows, o en la ficha se eligió Windows, se instala la de Windows con Proton (antes: «no hay build compatible»)
-        if wa and self.asset_view(e, self.inst(e), assets, wa) == "windows":
-            return self.install_windows_dl(e, fresh=not self.inst(e)["installed"])
-        if not assets:
+        view = self.asset_view(e, inf, assets, wa) if wa else "linux"
+        step = instalar.decide(inf, rel, view, bool(inf["installed"] and srcbuild.recipe(inf["launcher_id"])), clean)
+        if step == "compiled":                           # v3.57: nunca pisar lo compilado con una release
+            return self.src_update(e)
+        if step == "windows":
+            return self.install_windows_dl(e, fresh=not inf["installed"])
+        if step == "nobuild":
             self.toast("No hay un build compatible para descargar" + (" (ni para Linux ni para Windows)" if rel.get("tag") else ""))
             return
-        cur = self.inst(e)
-        if clean is None and cur["installed"] and cur["version"] and rel.get("tag") and rel["tag"] != cur["version"]:
+        if step == "ask":
             # v2.43: cambiar de versión (sobre todo bajar a una anterior) por encima mezcla archivos viejos y nuevos; el proyecto de BT3 avisa de ello
-            self.modal = {"kind": "choice", "title": f"Instalar {rel['tag']} (ahora tienes {cur['version']})", "prev": self.focus,
+            self.modal = {"kind": "choice", "title": f"Instalar {rel['tag']} (ahora tienes {inf['version']})", "prev": self.focus,
                           "msg": "LIMPIA (recomendada): aparta tu copia actual a «.prev», instala esta versión en una carpeta vacía y recupera de la apartada tus partidas, "
-                                 "ajustes y datos (sin pisar nada de lo nuevo).\nPOR ENCIMA: actualiza los archivos del programa por etapas (si algo falla, todo vuelve a su sitio; lo reemplazado queda en .hub-replaced/) y no toca tus datos." + self._own_upd_note(cur),
+                                 "ajustes y datos (sin pisar nada de lo nuevo).\nPOR ENCIMA: actualiza los archivos del programa por etapas (si algo falla, todo vuelve a su sitio; lo reemplazado queda en .hub-replaced/) y no toca tus datos." + self._own_upd_note(inf),
                           "options": [("INSTALAR LIMPIA (guarda la actual en .prev)", lambda: self.do_install(e, True)),
                                       ("INSTALAR POR ENCIMA", lambda: self.do_install(e, False))]}
             self.focus = None
             return
         a = assets[min(self.sel_asset.get(e["id"], 0), len(assets) - 1)]
         try:
-            lid0 = self.inst(e)["launcher_id"]
-            st0 = self.os_state(lid0)
-            if st0.get("split") and st0.get("active") == "windows":
-                if not st0.get("linux"):
-                    self.toast("La carpeta del juego solo tiene la versión de Windows: no instalo Linux encima")
-                    return
-                osver.set_active(lid0, "linux")      # el .toml apuntaba a windows/: sin esto el build de Linux se extraía ahí dentro
+            lid0 = inf["launcher_id"]
+            error, changed = instalar.prepare_linux(lid0, self.os_state(lid0))
+            if error:
+                self.toast(error)
+                return
+            if changed:
                 self._osv.pop(lid0, None)
         except (OSError, ValueError, KeyError):
             pass
-        if any(d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused") for d in self.mgr.list()):
+        if not instalar.queue(self.mgr, e, rel, a, clean):
             self.toast("Ya se está descargando")
             return
-        self.mgr.add(a["url"], config.path("downloads_dir"), name=a["name"], sha256=a.get("sha256"),
-                     meta={"install": e["id"], "version": rel.get("tag", ""), "asset": a["name"], "title": e["name"], "clean": bool(clean)})
         self.dl_pulse = time.time()
         self.toast("Añadida a DESCARGAS; se instalará sola al terminar")
 
@@ -3781,29 +3781,16 @@ class UI(*_PARTS):
         if not e:
             return
         d.meta["phase"] = "Instalando…"
+
+        def refresh():
+            self._inst_c = None
         try:
-            res = install.install(e, d.path, d.meta.get("asset", ""), d.meta.get("version", ""), clean=bool(d.meta.get("clean")))
+            res, msg = instalar.finish(e, d.path, d.meta, self.cfg, lambda: self.inst(e)["launcher_id"], refresh, lambda: self._auto_libcwd(e))
             d.meta["phase"] = "Instalado" + ("" if res["exe"] else " (sin ejecutable detectado: revisa el .toml)")
             d.meta["result"] = res
-            if res.get("repaired"):
-                print(f"[instalar] {e['id']}: la versión nueva cambió de ejecutable ({res['repaired']} → {res['exe']}); .toml del launcher corregido", file=sys.stderr, flush=True)
-            self._inst_c = None
-            lk = library.link_get(e["id"])
-            if lk:
-                library.place(e, lk, res["dir"])
-                library.place_rom(e, lk)
-                if self.cfg.get("link_in_project", True):
-                    library.place_default(e, lk, res["dir"])
-                self._inst_c = None
-                self._auto_libcwd(e)
-            up = res.get("update") or {}
-            extra = (f" · {up['replaced']} archivos reemplazados (copia en .hub-replaced)" if up.get("replaced") else "") + (f" · {len(up['skipped'])} respetados" if up.get("skipped") else "")
-            history.record(res.get("launcher_id") or self.inst(e)["launcher_id"], "actualizar" if up else "instalar", True, d.meta.get("version", ""), version=d.meta.get("version", ""))
-            self.toast(f"{e['name']}: instalado" + extra + (f" · tu copia anterior está en {Path(res['backup']).name} ({res['restored']} archivos recuperados)" if res.get("backup") else ""))
+            self.toast(msg)
         except Exception as ex:  # noqa: BLE001
             d.meta["phase"] = f"Error al instalar: {type(ex).__name__}: {ex}"
-            print(f"[instalar] {e['id']} {d.meta.get('version', '')}: FALLÓ ({type(ex).__name__}: {ex}); archivo {d.path}", file=sys.stderr, flush=True)
-            history.record(e.get("launcher_id") or e["id"], "instalar", False, f"{type(ex).__name__}: {ex}", version=d.meta.get("version", ""))
             self.toast(f"Falló la instalación ({type(ex).__name__}): {ex}")
 
     # ── buscar repos dentro de la app / añadir por tarjeta ──

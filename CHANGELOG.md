@@ -1721,3 +1721,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.61
 - `python3 -m hub.versiones <id>`: las versiones de un juego en JSON, leyendo solo lo guardado, para la página de prueba de QAM Rail dentro de Steam.
+
+## 3.62
+- Instalar una versión sale de la interfaz a `hub/instalar.py` (decidir qué toca, encolar la descarga, instalar y colocar tu copia), para poder usarlo desde QAM Rail. Mismo comportamiento, fijado con pruebas escritas antes de moverlo. Sin confirmar en el equipo.
