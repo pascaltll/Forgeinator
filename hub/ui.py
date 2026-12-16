@@ -1173,6 +1173,7 @@ class UI(*_PARTS):
                 print("[inicio] comprobando versiones nuevas de lo instalado (Ajustes › Comprobar al arrancar)", file=sys.stderr, flush=True)
                 self.check_all()
         self._repaso_tick(now)
+        self._juegos_tick(now)
         sw = getattr(self, "steam_wait", None)
         if sw and not self.exit_at:
             age = now - sw["t"]
@@ -2788,6 +2789,32 @@ class UI(*_PARTS):
             ui_q.append(lambda: self._add_all_done(r))
         threading.Thread(target=job, daemon=True).start()
 
+    def _juegos_tick(self, now):
+        """v3.60: atiende «abre este juego» de QAM Rail y mantiene al día su ficha (a los 20 s y cuando cambian las versiones)."""
+        if os.environ.get("HUB_NOUPDATE") and not os.environ.get("HUB_WRAPPER"):
+            return                                           # pruebas y herramientas: ni leer ni escribir en la sesión real
+        if now - self.__dict__.get("_jg_t", 0) < 1.0:
+            return
+        self._jg_t = now
+        lid = juegos.take_request()
+        if lid:
+            self._jg_open = (lid, now + 30)
+        want = self.__dict__.get("_jg_open")
+        if want and not self.modal and not getattr(self, "steam_wait", None):
+            e = next((e for e, i, *_ in self._home_installed() if i.get("launcher_id") == want[0]), None)
+            if e:
+                self._jg_open, self.rview = None, None
+                self.open_detail(e)
+            elif now > want[1]:
+                self._jg_open = None
+                self.toast("No encuentro ese juego")
+        if now - self.__dict__.setdefault("_jg_start", now) < 20:
+            return
+        found = {i["launcher_id"]: str(rel.get("tag") or "") for _e, i, upd, rel in self._home_installed() if upd and i.get("launcher_id")}
+        if found != self.__dict__.get("_jg_seen"):
+            self._jg_seen = found
+            threading.Thread(target=juegos.publish, args=(found,), daemon=True).start()
+
     def _repaso_tick(self, now):
         """v3.49: una vez por sesión, a los 20 s: verifica archivos enlazados y baja el arte que falta (hub/fondo.py)."""
         if self.__dict__.get("_rp_done") or os.environ.get("HUB_NOUPDATE"):
@@ -2796,7 +2823,6 @@ class UI(*_PARTS):
             return
         self._rp_done = True
         threading.Thread(target=srcbuild.warm, daemon=True).start()
-        threading.Thread(target=juegos.publish, daemon=True).start()      # v3.59: ficha para el selector de QAM Rail
         entries = list(self.entries)
         inst = [(e, i) for e, i, *_ in self._home_installed() if i.get("launcher_id") and i.get("dir")]
         ids = {e["id"]: self.steam_shortcut(i["launcher_id"], e["name"]) for e, i in inst}
@@ -2898,7 +2924,7 @@ class UI(*_PARTS):
             self.steam_add_all([by_lid[lid] for lid in push])
 
     def _add_all_done(self, r):
-        threading.Thread(target=juegos.publish, daemon=True).start()      # v3.59: los accesos nuevos entran en la ficha
+        self._jg_seen = None                                              # v3.59: los accesos nuevos entran en la ficha
         self._qam_busy = False
         if not r["ok"]:
             self.toast(f"No pude añadirlos: {r['error']}")

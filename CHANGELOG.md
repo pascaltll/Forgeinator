@@ -1715,3 +1715,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.59
 - Publica una ficha de los juegos instalados (`~/.local/share/forgeinator/juegos.json`): acceso de Steam, nombre limpio, variante, tipo y versión, para que el selector de QAM Rail los enseñe bien. Se actualiza al abrir Forgeinator y al añadir juegos a Steam; a mano, `python3 -m hub.juegos`.
+
+## 3.60
+- La ficha de juegos dice qué versión nueva hay (sin contar los congelados) y atiende «abre este juego» de QAM Rail (botón Y del Inicio): abre su ficha, también si Forgeinator ya estaba abierto. Sin confirmar en el equipo.

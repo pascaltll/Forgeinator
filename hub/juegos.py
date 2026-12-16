@@ -2,11 +2,13 @@
 
 Forgeinator es el único que escribe el archivo; QAM Rail solo lo lee (docs del diseño: qam-rail/docs/integracion-forgeinator.md).
 Contrato v1: ~/.local/share/forgeinator/juegos.json = {"v":1,"games":[{key, steam_appid, title, variant, kind,
-installed_version, state}]}. Sin rutas de tus archivos ni nada privado. `python3 -m hub.juegos` lo publica a mano."""
+installed_version, available_version, state}], "channel"}. QAM Rail pide abrir un juego dejando abrir.json al lado
+({"v":1,"key":…,"t":segundos}). Sin rutas de tus archivos ni nada privado. `python3 -m hub.juegos` lo publica a mano."""
 import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 from . import install, qamlink, steamlib, config
@@ -58,7 +60,8 @@ def cards(games: list) -> list:
             variant = ""
         out.append({"key": f"forgeinator:{g['id']}", "steam_appid": appid, "title": title, "variant": variant,
                     "kind": kind or steam_kind or _kind(g.get("repo") or "") or "port",
-                    "installed_version": g.get("version") or "", "state": "ready"})
+                    "installed_version": g.get("version") or "",
+                    "available_version": g["available"] if g.get("available") not in (None, "", g.get("version")) else "", "state": "ready"})
     return out
 
 
@@ -77,10 +80,43 @@ def collect() -> list:
     return out
 
 
+def previous(path: Path = None) -> dict:
+    """{key: (instalada, disponible)} de la ficha ya escrita."""
+    try:
+        games = json.loads((path or target()).read_text(encoding="utf-8"))["games"]
+        return {g["key"]: (g.get("installed_version", ""), g.get("available_version", "")) for g in games}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def keep(games: list, old: dict) -> list:
+    """Sin comprobación nueva (p. ej. por terminal) se conserva el aviso mientras la versión instalada no cambie."""
+    out = []
+    for g in games:
+        inst, avail = old.get(f"forgeinator:{g['id']}", ("", ""))
+        out.append(dict(g, available=avail) if avail and inst == g.get("version") else g)
+    return out
+
+
+def take_request(now: float = None, path: Path = None):
+    """Lee y retira la petición de QAM Rail: devuelve el id del juego, o None (no hay, está rota o tiene más de 2 minutos)."""
+    path = path or target().with_name("abrir.json")
+    try:
+        raw = path.read_text(encoding="utf-8")
+        path.unlink()
+        d = json.loads(raw)
+        key, t = str(d["key"]), float(d["t"])
+        if d.get("v") != 1 or not key.startswith("forgeinator:") or abs((now or time.time()) - t) > 120:
+            return None
+        return key.split(":", 1)[1]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def write(cards_: list, path: Path = None) -> bool:
     """Escribe de forma atómica; True si cambió."""
     path = path or target()
-    text = json.dumps({"v": 1, "games": cards_}, ensure_ascii=False, indent=1)
+    text = json.dumps({"v": 1, "channel": "stable" if config.CHANNEL == "stable" else "dev", "games": cards_}, ensure_ascii=False, indent=1)
     try:
         if path.read_text(encoding="utf-8") == text:
             return False
@@ -93,10 +129,13 @@ def write(cards_: list, path: Path = None) -> bool:
     return True
 
 
-def publish() -> int:
-    """Publica la ficha; nunca interrumpe a Forgeinator. Devuelve cuántos juegos (-1 si falló)."""
+def publish(updates: dict = None) -> int:
+    """Publica la ficha; nunca interrumpe a Forgeinator. updates = {id: versión nueva} (None = no se sabe: se conserva).
+    Devuelve cuántos juegos (-1 si falló)."""
     try:
-        found = cards(collect())
+        games = collect()
+        games = keep(games, previous()) if updates is None else [dict(g, available=updates.get(g["id"], "")) for g in games]
+        found = cards(games)
         write(found)
         return len(found)
     except Exception as ex:  # noqa: BLE001

@@ -29,5 +29,5 @@ def test_publicar_escribe_solo_si_cambia(tmp_path):
     cards = [{"key": "forgeinator:a", "steam_appid": 1}]
     assert juegos.write(cards, dst) is True
     assert juegos.write(cards, dst) is False
-    assert json.loads(dst.read_text(encoding="utf-8")) == {"v": 1, "games": cards}
+    assert json.loads(dst.read_text(encoding="utf-8")) == {"v": 1, "channel": "dev", "games": cards}
     assert not list(tmp_path.glob("*.tmp"))
