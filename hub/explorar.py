@@ -72,17 +72,29 @@ def ports(entries: list, info, eid: str, project: dict) -> dict:
     if not members:
         return {"ok": False, "error": "juego no encontrado"}
     got = agrupar.check(members)
+    members, copies = agrupar.unique(members, project, info, agrupar.cached)      # después de mirar: la caché ya dice si se mudó
 
     def item(e):
         kind = {"linux": "Linux", "windows": "Windows (Proton)", "none": "sin descarga para PC"}.get(got.get(e["id"]), "")
         about = " · ".join(filter(None, [agrupar.about({**e, "tags": []}, project), kind]))
         return {**_item(e, info(e)), "port": agrupar.label(e, project)[:60], "about": about}
     return {"ok": True, "name": _name(members, project),
-            "sections": [{"key": k, "items": [item(e) for e in v[:30]]} for k, v in agrupar.sections(members, project, info, lambda e: got.get(e["id"]))]}
+            "sections": [{"key": k, "items": [item(e) for e in v[:30]]} for k, v in agrupar.sections(members, project, info, lambda e: got.get(e["id"]), agrupar.marks(), copies)]}
+
+
+def move(entries: list, eid: str, where: str) -> dict:
+    """Manda un proyecto a «otros» o lo devuelve al juego («juego»). Se guarda por repositorio."""
+    e = next((x for x in entries if x["id"] == eid), None)
+    if not e or not e.get("repo") or where not in ("otros", "juego"):
+        return {"ok": False, "error": "no puedo mover ese proyecto"}
+    agrupar.mark(e["repo"], where)
+    return {"ok": True}
 
 
 def main(args: list) -> dict:
     entries = catalog.load()
+    if args[:1] == ["mark"] and len(args) == 3:
+        return move(entries, args[1], args[2])
     games = install.launcher_games()
     index = install.build_index(games, entries)
 

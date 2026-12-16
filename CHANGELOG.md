@@ -2,6 +2,15 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.71
+- Los recomps y ports de consola que la lista anotaba como «PC» vuelven a pedir tu copia (p. ej. A Link Between Worlds, de 3DS): la consola sale de awesome, y todo recomp o decomp la pide.
+- Puede pasar al revés: un proyecto con «recomp» en la descripción que no la necesite la pedirá igualmente.
+
+## 3.70
+- Un repositorio que cambió de dueño ya no sale dos veces (se sabe por lo guardado de GitHub).
+- Las copias con el mismo nombre de port y la misma versión pasan a «otros»; queda a la vista la de más estrellas.
+- Lo que muevas a «otros» (o devuelvas) se guarda en `grouping.local.json` y las actualizaciones no lo tocan.
+
 ## 3.69
 - Dentro de un juego, los proyectos salen por apartados: recomendado, en tu consola, sin comprobar y otros aparatos y mods (plegado).
 - Para saber qué trae cada uno se miran sus releases al abrir el juego (como mucho 12 sin guardar cada vez). Lo guardado no gasta consultas.

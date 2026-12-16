@@ -223,6 +223,8 @@ def load() -> list:
                     merged["platform"] = entries[key]["platform"]   # PSP no pasa a «PC» porque otra lista diga dónde corre el port
                 entries[key] = merged
     vrepos = {e["repo"].lower() for e in entries.values() if e.get("variant") and e["repo"]}
+    from . import agrupar
+    info = agrupar.load_info()
     ids, res = set(), []
     for k in order:
         e = entries[k]
@@ -240,6 +242,7 @@ def load() -> list:
             g = guess_console(e)
             if g:
                 e["platform"] = g
+        agrupar.fix_copy(e, info)
         res.append(e)
     return res
 

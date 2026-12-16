@@ -86,7 +86,8 @@ class ExploreMixin:
         from . import agrupar
         info = self._juegos()[0]
         names = {"recomendado": "RECOMENDADO", "consola": "TU CONSOLA", "sin": "SIN COMPROBAR", "otros": ""}
-        parts = agrupar.sections(members, info, self.inst, lambda e: got.get(e["id"]))
+        kept, copies = agrupar.unique(members, info, self.inst, agrupar.cached)
+        parts = agrupar.sections(kept, info, self.inst, lambda e: got.get(e["id"]), agrupar.marks(), copies)
         hidden = [x for k, v in parts if k == "otros" for x in v]
         rows = [("", x) for x in hidden] if others else [(names[k], x) for k, v in parts if k != "otros" for x in v]
 

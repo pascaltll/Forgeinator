@@ -1,5 +1,14 @@
 # Estado y pendientes
 
+## 16-12-2026 · 3.71
+- Los recomps/decomps y ports de consola anotados como «PC» piden copia (agrupar.fix_copy, desde catalog.load). Caso: A Link Between Worlds (3DS).
+- Pendiente: desde Forge no se puede enlazar la copia de un juego ya instalado (solo desde la ficha de la app).
+
+## 16-12-2026 · 3.70 + dev.257
+- Sin repetidos: repos mudados fuera y copias (mismo port y versión) a «otros». Y en Forge mueve un proyecto a «otros» o lo devuelve (`grouping.local.json`).
+- Visto en la Ally: mover y devolver HeyListen (marca de prueba borrada).
+- La app respeta lo movido, pero aún no tiene botón para moverlo.
+
 ## 16-12-2026 · 3.69 + dev.256
 - Dentro de un juego: recomendado / en tu consola / sin comprobar / otros aparatos y mods (agrupar.sections; `hub.explorar ports <id>`).
 - Visto en la Ally (Forge) con Majora's Mask y Ocarina of Time. En la app, solo pruebas.

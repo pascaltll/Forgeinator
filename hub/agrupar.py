@@ -9,7 +9,8 @@ from . import config, gamedict, github
 from .catalog import is_host
 
 FILE = config.DATA / "project-info.json"
-FIELDS = ("platform", "title", "game_key", "stars", "release", "release_date", "archived")
+MARKS = config.DATA / "grouping.local.json"        # lo que mueves tú; las actualizaciones no lo tocan
+FIELDS = ("platform", "type", "title", "game_key", "stars", "release", "release_date", "archived")
 _cache = {"stamp": None, "data": {}}
 
 
@@ -201,11 +202,82 @@ def check(members, fetch=True) -> dict:
     return out
 
 
-def sections(members, info, state, got) -> list:
+NEEDS = {"note": "Necesitas tu propia copia del juego; el proyecto no incluye sus archivos."}
+_RECOMP = re.compile(r"recomp|decomp", re.I)
+
+
+def fix_copy(e: dict, info: dict):
+    """La ficha de RecompLauncher dice «PC» y nada más: la consola sale de awesome, y todo recomp o decomp pide tu copia."""
+    d = _of(e, info)
+    if is_host(e.get("platform")):
+        c = console({**e, "platform": ""}, info)
+        if c:
+            e["platform"] = c
+    if e.get("requires") or not is_host(e.get("platform")):
+        return                                                  # con consola ya se pide copia
+    if d.get("type") in ("static-recomp", "decompilation") or _RECOMP.search(" ".join([str(e.get("repo") or ""), str(e.get("notes") or "").split(" · ")[0]])):
+        e["requires"] = dict(NEEDS)
+
+
+def marks() -> dict:
+    """{repositorio: «otros» | «juego»}."""
+    try:
+        d = json.loads(MARKS.read_text(encoding="utf-8"))
+        return {str(k): v for k, v in d.items() if v in ("otros", "juego")}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def mark(repo: str, where: str):
+    d = marks()
+    d.pop(repo.lower(), None)
+    if where:
+        d[repo.lower()] = where
+    MARKS.parent.mkdir(parents=True, exist_ok=True)
+    tmp = MARKS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=1), encoding="utf-8")
+    tmp.replace(MARKS)
+
+
+def cached(e) -> tuple:
+    """(última versión, repositorio actual) según lo guardado de GitHub; sin consultar nada."""
+    repo = str(e.get("repo") or "")
+    hit = github.from_cache(repo) if repo else None
+    last = hit[0] if hit else {}
+    parts = str(last.get("html_url") or "").split("/")
+    now = "/".join(parts[3:5]) if len(parts) > 4 else repo
+    return str(last.get("tag") or ""), now
+
+
+def unique(members, info, state, seen) -> tuple:
+    """Puro (probado): (proyectos sin los mudados, ids que son copia). `seen(e)` = lo que devuelve cached()."""
+    best = sorted(members, key=lambda e: (not state(e)["installed"], not _of(e, info), -int(_of(e, info).get("stars") or 0)))
+    repos, names, drop, copies = set(), set(), set(), set()
+    for e in best:
+        tag, now = seen(e)
+        now = now.lower()
+        if now and now in repos:                            # el mismo proyecto con su dirección vieja
+            drop.add(e["id"])
+            continue
+        repos.add(now)
+        name = gamedict.norm(label(e, info))
+        if tag and name != gamedict.norm(e.get("repo")):    # sin paréntesis no hay nombre de port que comparar
+            if (name, tag) in names and not state(e)["installed"]:
+                copies.add(e["id"])
+            names.add((name, tag))
+    return [e for e in members if e["id"] not in drop], copies
+
+
+def sections(members, info, state, got, moved=None, copies=()) -> list:
     """Puro (probado): [(apartado, proyectos)] sin apartados vacíos. `got(e)` = lo que devuelve download()."""
     def other(e):
         if state(e)["installed"]:
             return False
+        where = (moved or {}).get(str(e.get("repo") or "").lower())
+        if where:
+            return where == "otros"
+        if e["id"] in copies:
+            return True
         text = " ".join([label(e, info), str(e.get("repo") or "").split("/")[-1], str(e.get("name") or "")])
         return got(e) == "none" or bool(_MOD.search(text)) or bool(_DEVICE.search(text) and got(e) != "linux" and not _PC.search(text))
 
