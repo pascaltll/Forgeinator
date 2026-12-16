@@ -1733,3 +1733,6 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 
 ## 3.65
 - `python3 -m hub.explorar cats|list`: consolas, listas y búsqueda en JSON para Explorar dentro de Steam. Las peticiones «abre este juego» valen también para juegos del catálogo sin instalar.
+
+## 3.66
+- Instalar un juego nuevo sin interfaz (`hub.nuevo` y `games.new`): dice si Steam puede o hay que usar la app, busca y comprueba tu copia (solo la enlaza), instala el build de Linux y lo añade a Steam por QAM Rail. Instalación real sin probar.

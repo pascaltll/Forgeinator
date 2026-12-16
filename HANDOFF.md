@@ -1,5 +1,12 @@
 # Estado y pendientes
 
+## 16-12-2026 · 3.66 (rama `dev`; zip dev instalado en la Ally)
+- Instalar un juego nuevo sin interfaz: `hub/nuevo.py` (plan, copias, usar), `trabajos` `new <id> <versión>`, servicio `games.new`. Pruebas: tests/test_v366.py.
+- Decidido por Carlos: buscar la copia sola; añadir a Steam automático; primera entrega solo builds de Linux con copia sin comprimir.
+- Visto con datos reales: casi ningún juego del catálogo trae huella o serial, así que la copia se reconoce por nombre y la confirma la persona.
+- Sin confirmar: `games.new` contra el servicio en marcha, una instalación real y el acceso de Steam al terminar.
+- Falta: la pantalla en QAM Rail (maqueta en qam-rail/docs/maquetas/instalar.html).
+
 ## 16-dic-2026 (rama `dev`, v3.63)
 - `hub/trabajos.py`: forgeinatord instala una versión (`games.install`, `games.jobs`). Ensayo en seco con los juegos reales: 14 instalables, 13 sin otra versión de Linux guardada, 1 en Windows.
 - Sin probar una instalación real. Falta: botón y progreso en la página de QAM Rail; comprobar en `ping` que el servicio en marcha tiene `games.install` (puede ser uno antiguo).

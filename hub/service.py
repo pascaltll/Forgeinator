@@ -6,7 +6,7 @@ Las descargas de las bibliotecas remotas viven aquí y no en la interfaz: siguen
 Socket UNIX $XDG_RUNTIME_DIR/forgeinator.sock (FORGEINATOR_SOCK lo sustituye), permisos 600. Una línea JSON por mensaje:
   → {"v":1,"id":…,"method":"downloads.add","params":{…}}      ← {"v":1,"id":…,"ok":true,"result":…} | {"ok":false,"error","detail"}
 Métodos: ping · sources.list · sources.test · browse · downloads.add · downloads.list · downloads.pause · downloads.resume ·
-downloads.cancel · downloads.clear · games.install {id, tag, clean} · games.jobs · events.subscribe (la conexión queda abierta y recibe {"event":…} por línea) · shutdown.
+downloads.cancel · downloads.clear · games.install {id, tag, clean} · games.new {id, tag} · games.jobs · events.subscribe (la conexión queda abierta y recibe {"event":…} por línea) · shutdown.
 Se arranca solo cuando un cliente lo necesita (start_detached) y se apaga tras IDLE_EXIT s sin descargas ni clientes.
 Contrato completo: claude/forgeinator-servicio-protocolo.md. Solo biblioteca estándar (+ rclone para las descargas)."""
 import json
@@ -207,6 +207,11 @@ class Service:
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", lid) or not 0 < len(tag) <= 80:
                 raise ValueError("juego o versión no válidos")
             return {"job": self.jobs.start(lid, tag, p.get("clean"))}
+        if m == "games.new":
+            eid, tag = str(p["id"]), str(p["tag"])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", eid) or not 0 < len(tag) <= 80:
+                raise ValueError("juego o versión no válidos")
+            return {"job": self.jobs.start_new(eid, tag)}
         if m == "games.jobs":
             return self.jobs.list()
         if m == "sources.list":
@@ -321,7 +326,7 @@ class Service:
 
 METHODS = ("ping", "sources.list", "sources.test", "browse", "downloads.add", "downloads.list", "downloads.pause", "downloads.resume",
            "downloads.cancel", "downloads.clear", "events.subscribe", "shutdown",
-           "games.install", "games.jobs",
+           "games.install", "games.new", "games.jobs",
            "plugins.list", "plugins.inspect", "plugins.install", "plugins.enable", "plugins.disable", "plugins.remove")
 
 

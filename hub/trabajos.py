@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import catalog, config, downloads, github, install, instalar, juegos, osver, srcbuild, versiones
+from . import catalog, config, downloads, github, install, instalar, juegos, nuevo, osver, srcbuild, versiones
 
 ACTIVE = ("queued", "downloading", "installing")
 
@@ -82,7 +82,9 @@ def refusal(f: dict, tag: str, clean) -> str:
 
 
 class Jobs:
-    def __init__(self, resolve=resolve, manager=None, finish=instalar.finish, publish=juegos.publish, wait=time.sleep):
+    def __init__(self, resolve=resolve, manager=None, finish=instalar.finish, publish=juegos.publish, wait=time.sleep,
+                 new_facts=nuevo.facts, to_steam=nuevo.to_steam):
+        self.new_facts, self.to_steam = new_facts, to_steam
         self.resolve, self.finish, self.publish, self.wait = resolve, finish, publish, wait
         self._new_manager = manager or (lambda: downloads.Manager(state_file=config.DATA / "service-games.json", max_active=1))
         self._mgr = None
@@ -99,17 +101,24 @@ class Jobs:
 
     def start(self, lid: str, tag: str, clean) -> str:
         """Comprueba y arranca. ValueError con el motivo si no se puede."""
+        return self._begin(lid, tag, clean, lambda: self.resolve(lid, tag), lambda f: refusal(f, tag, clean))
+
+    def start_new(self, eid: str, tag: str) -> str:
+        """Lo mismo para un juego del catálogo sin instalar; al terminar se añade a Steam."""
+        return self._begin(eid, tag, False, lambda: {**self.new_facts(eid, tag), "new": True}, lambda f: nuevo.refusal(f, tag))
+
+    def _begin(self, ident: str, tag: str, clean, resolve_, refuse) -> str:
         with self._lock:                                  # dos peticiones seguidas no pueden instalar el mismo juego a la vez
-            if any(j["id"] == lid and j["state"] in ACTIVE for j in self._jobs.values()):
+            if any(j["id"] == ident and j["state"] in ACTIVE for j in self._jobs.values()):
                 raise ValueError("ya se está instalando")
-            facts = self.resolve(lid, tag)
-            why = refusal(facts, tag, clean)
+            facts = resolve_()
+            why = refuse(facts)
             if why:
                 raise ValueError(why)
             if self._mgr is None:
                 self._mgr = self._new_manager()
             jid = f"g{next(self._ids)}"
-            job = self._jobs[jid] = {"job": jid, "id": lid, "tag": tag, "state": "queued", "progress": 0.0, "message": ""}
+            job = self._jobs[jid] = {"job": jid, "id": ident, "tag": tag, "title": str(facts["entry"].get("name") or ident), "state": "queued", "progress": 0.0, "message": ""}
         threading.Thread(target=self._run, args=(job, facts, tag, clean), daemon=True).start()
         return jid
 
@@ -126,10 +135,14 @@ class Jobs:
                 self.wait(0.5)
             if d.state != "done":
                 raise ValueError(d.error or f"descarga {d.state}")
-            if running(facts["inf"]["dir"]):                # pudo abrirse mientras bajaba
+            new = facts.get("new")
+            if not new and running(facts["inf"]["dir"]):    # pudo abrirse mientras bajaba
                 raise ValueError("el juego se abrió: ciérralo y vuelve a intentarlo")
             job.update(state="installing", progress=1.0)
-            _res, msg = self.finish(e, d.path, d.meta, config.settings(), lambda: facts["inf"]["launcher_id"])
+            res, msg = self.finish(e, d.path, d.meta, config.settings(), lambda: facts["inf"].get("launcher_id") or e.get("launcher_id") or e["id"])
+            if new:                                         # instalado queda aunque Steam falle: se dice y se puede reintentar en la app
+                why = self.to_steam(e, (res or {}).get("launcher_id") or e.get("launcher_id") or e["id"])
+                msg += f" · no se pudo añadir a Steam: {why}" if why else " · añadido a Steam"
             job.update(state="done", message=msg)
             self.publish()
         except Exception as ex:  # noqa: BLE001
@@ -140,7 +153,7 @@ class Jobs:
 
 
 def command(args: list) -> dict:
-    """La orden que usa QAM Rail: `install <id> <versión> clean|over` o `jobs`. Habla con forgeinatord."""
+    """La orden que usa QAM Rail: `install <id> <versión> clean|over`, `new <id-catálogo> <versión>` o `jobs`. Habla con forgeinatord."""
     from . import service
     try:
         if args[:1] == ["jobs"]:
@@ -148,13 +161,16 @@ def command(args: list) -> dict:
                 return {"ok": True, "jobs": service.call("games.jobs", start=False)}
             except service.ServiceError:
                 return {"ok": True, "jobs": []}               # sin servicio, o uno antiguo: no hay trabajos
-        if args[:1] != ["install"] or len(args) != 4 or args[3] not in ("clean", "over"):
+        new = args[:1] == ["new"] and len(args) == 3
+        if not new and (args[:1] != ["install"] or len(args) != 4 or args[3] not in ("clean", "over")):
             return {"ok": False, "error": "orden no válida"}
-        if "games.install" not in service.call("ping").get("methods", []):
+        if ("games.new" if new else "games.install") not in service.call("ping").get("methods", []):
             if any(d.get("state") in ("queued", "active") for d in service.call("downloads.list")):
                 return {"ok": False, "error": "el servicio de descargas es antiguo y está ocupado: inténtalo al terminar"}
             service.call("shutdown")                          # libre: se apaga y la siguiente llamada arranca el nuevo
             time.sleep(1.5)
+        if new:
+            return {"ok": True, **service.call("games.new", {"id": args[1], "tag": args[2]}, timeout=60)}
         return {"ok": True, **service.call("games.install", {"id": args[1], "tag": args[2], "clean": args[3] == "clean"}, timeout=60)}
     except OSError as ex:
         return {"ok": False, "error": str(ex)}
