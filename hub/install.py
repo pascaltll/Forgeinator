@@ -668,7 +668,10 @@ def launcher_games() -> list:
         except (OSError, ValueError):
             continue
         up = t.get("update") or {}
+        env = (t.get("run") or {}).get("env") or {}
         rec = {"id": t.get("id", f.stem), "repo": (up.get("repo") or "").lower(), "name": t.get("name", ""),
+               "preserve": [str(x) for x in (t.get("preserve") or [])],
+               "portable": "INSTALL_DIR" in str(env.get("XDG_DATA_HOME", "")) and str(env.get("XDG_DATA_HOME", "")).rstrip("/").endswith("/data"),
                "dir": Path(os.path.expandvars(str(t.get("install_dir", "")))).expanduser(),
                "version_file": up.get("version_file", ".release_version")}
         _LG_CACHE[str(f)] = (key, rec)

@@ -1,5 +1,11 @@
 # Estado y pendientes
 
+## 19-12-2026 · 3.73 · partidas en la ficha compartida
+- `juegos.json` lleva `saves` por juego ({portable, paths} relativos a su carpeta); `juegos.saves_of`, `install.launcher_games` ahora trae `preserve` y `portable`. 5 de 30 juegos lo declaran hoy.
+- Contrato completo en `gamefix/docs/contrato-partidas.md`. Siguiente: GameFix lee `saves` antes que el `.toml` (paso 2), luego «Partidas» en Steam para los juegos de Forge (paso 3) y copia previa al actualizar (paso 4).
+- 3.72 ya está publicada (v3.72); 3.73 está en `dev`, sin publicar.
+
+
 ## 16-12-2026 · 3.72 + dev.258
 - Forge › juego instalado › Versiones: fila «Tu copia» (hub.nuevo mio/usar; ForgeCopy.tsx). Enlaza y coloca en la carpeta.
 - Visto en la Ally con A Link Between Screens (sin copia en sus carpetas). Sin confirmar: que ese lanzador tome el archivo solo.

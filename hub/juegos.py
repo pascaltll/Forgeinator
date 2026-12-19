@@ -2,7 +2,8 @@
 
 Forgeinator es el único que escribe el archivo; QAM Rail solo lo lee (docs del diseño: qam-rail/docs/integracion-forgeinator.md).
 Contrato v1: ~/.local/share/forgeinator/juegos.json = {"v":1,"games":[{key, steam_appid, title, variant, kind,
-installed_version, available_version, state}], "channel"}. QAM Rail pide abrir un juego dejando abrir.json al lado
+installed_version, available_version, state, saves?}], "channel"}. `saves` (v3.73, opcional) = {portable, paths:[rutas relativas
+a la carpeta del juego donde están las partidas]}: para que GameFix las copie y sincronice (gamefix/docs/contrato-partidas.md). QAM Rail pide abrir un juego dejando abrir.json al lado
 ({"v":1,"key":…,"t":segundos}). Sin rutas de tus archivos ni nada privado. `python3 -m hub.juegos` lo publica a mano."""
 import json
 import os
@@ -13,6 +14,8 @@ from pathlib import Path
 
 from . import install, qamlink, steamlib, config
 
+_SAVE_LIKE = re.compile(r"(save|memcard|user_?data|profile)", re.I)
+_NOT_SAVE = re.compile(r"(backup|\.bak|cache|shader|log)", re.I)
 _PROJECT = re.compile(r"recomp|decomp|port|windows|linux|-pc\b", re.I)
 _KINDS = (("decomp", "decomp"), ("recomp", "recomp"), ("windows", "windows"))
 
@@ -42,6 +45,19 @@ def clean(name: str) -> tuple:
     return title.strip(), variant.strip(), kind
 
 
+def saves_of(preserve: list, portable: bool):
+    """Puro (probado). Dónde están las partidas de un juego, en rutas RELATIVAS a su carpeta (sin tu usuario): lo que el
+    actualizador conserva (`preserve`) y que parece de partidas, más config/ y data/ en modo portátil. None si no se sabe."""
+    out = []
+    for item in preserve:
+        p = str(item).strip().rstrip("/")
+        if p and not p.startswith("/") and ".." not in p.split("/") and _SAVE_LIKE.search(p) and not _NOT_SAVE.search(p) and p not in out:
+            out.append(p)
+    if portable:
+        out += [d for d in ("config", "data") if d not in out]
+    return {"portable": bool(portable), "paths": out} if out else None
+
+
 def cards(games: list) -> list:
     """Puro (probado). games: [{id, name, version, installed, repo, appid, steam_name}]. Solo instalados y con acceso de Steam;
     un acceso aparece una sola vez."""
@@ -61,7 +77,8 @@ def cards(games: list) -> list:
         out.append({"key": f"forgeinator:{g['id']}", "steam_appid": appid, "title": title, "variant": variant,
                     "kind": kind or steam_kind or _kind(g.get("repo") or "") or "port",
                     "installed_version": g.get("version") or "",
-                    "available_version": g["available"] if g.get("available") not in (None, "", g.get("version")) else "", "state": "ready"})
+                    "available_version": g["available"] if g.get("available") not in (None, "", g.get("version")) else "", "state": "ready"}
+                   | ({"saves": g["saves"]} if g.get("saves") else {}))
     return out
 
 
@@ -76,7 +93,8 @@ def collect() -> list:
         except (OSError, UnicodeDecodeError):
             version = ""
         out.append({"id": g["id"], "name": g["name"], "repo": g["repo"], "version": version, "installed": g["dir"].is_dir(),
-                    "appid": sc["appid"] if sc and sc["appid"] is not None else known.get(g["id"]), "steam_name": sc["name"] if sc else ""})
+                    "appid": sc["appid"] if sc and sc["appid"] is not None else known.get(g["id"]), "steam_name": sc["name"] if sc else "",
+                    "saves": saves_of(g.get("preserve") or [], bool(g.get("portable")))})
     return out
 
 

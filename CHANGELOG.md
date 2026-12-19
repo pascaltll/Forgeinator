@@ -2,6 +2,10 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.73
+- La ficha compartida de juegos (`juegos.json`) dice **dónde están las partidas** de cada juego (campo opcional `saves`: `portable` y `paths`, rutas relativas a su carpeta, sin tu usuario). Sale de lo que el actualizador ya conserva (`preserve`: solo lo que parece de partidas) y, en modo portátil, `config/` y `data/`. Es la primera parte del contrato con GameFix (copias y nube de las partidas de todos los juegos; ver `gamefix/docs/contrato-partidas.md`): Forgeinator sabe dónde están y las conserva, GameFix las copia.
+- Con tus 30 juegos instalados, 5 declaran partidas hoy (Dragon Ball Z, Crash Team Racing, God of War III); el resto no tiene `preserve` ni modo portátil, así que no se sabe dónde guardan (activar «portátil» en su ficha lo resuelve). Sin confirmar: que GameFix las lea (siguiente paso).
+
 ## 3.72
 - Desde Forge se puede enlazar tu copia en un juego ya instalado; además se coloca en su carpeta, como hace la app. Si el juego tiene selector propio, puede pedirla igualmente.
 
