@@ -5,7 +5,7 @@ changelog. **«Disco»** = lo vi en archivos reales; **«README»** = lo dice el
 **«?»** = no se sabe todavía. `<dir>` = la carpeta del juego (`install_dir`), `~` = tu carpeta personal.
 
 ## Resumen
-- 28 de 30 juegos tienen sitio conocido o razonable. Solo **3 quedan sin saber** (Pokémon Recompiled, GoW PC port, y las partidas de Downhill Revived/GoW PSP dentro de su prefijo).
+- De 30 juegos, **27 tienen sitio conocido** (19 comprobados en el disco o con README claro y 8 por README sin partidas todavía, como FIFA Street y GoW 2 HD, que no se han jugado). **3 quedan sin saber**: Ghost of Sparta PC, GoW PC port y Pokémon Recompiled.
 - Las partidas están en **cuatro sitios distintos**, no solo dentro del juego: (1) en `<dir>/…`, (2) en `~/.config/<juego>` o `~/.local/share/<juego>`, (3) dentro de un **prefijo de Proton/Wine** (`proton-prefix/drive_c/users/steamuser/AppData/Local/…`), que puede estar **fuera** de `<dir>` (junto a él), y (4) dentro de un archivo del propio juego.
 - Un mismo juego cambia de sitio según corra **nativo o con Proton** (Quest 64: README dice `~/.config/Quest64Recompiled/saves`; aquí corre con Proton y vive en su prefijo).
 - Por eso las rutas relativas a `<dir>` (contrato 3.73) no bastan: hacen falta también `~/…` y el prefijo.
