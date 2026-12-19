@@ -33,6 +33,10 @@ def card(lid: str, dest) -> dict:
                            juegos.known_exclude(lid))
 
 
+def _lista(v) -> list:
+    return list(v) if isinstance(v, (list, tuple)) else []
+
+
 def _prefix(c: dict, dest) -> str:
     mp = c.get("prefix")
     if isinstance(mp, str) and re.match(r"^<dir>(/\.\.)?/proton-prefix$", mp):
@@ -79,7 +83,7 @@ def _marker(p: str, dest, pfx: str, home: str):
 def expand(c: dict, dest) -> list:
     """[(ruta real, marcador)] de los archivos de partidas que existen ahora. Sin enlaces simbólicos ni nada excluido."""
     pfx, home, out, seen = _prefix(c, dest), os.path.expanduser("~"), [], set()
-    for pat in c.get("paths") or []:
+    for pat in _lista(c.get("paths")):
         real = _real(pat, dest, pfx, home)
         if not real:
             continue
@@ -125,6 +129,8 @@ def list_snapshots(lid: str) -> list:
         try:
             m = json.loads((s / "meta.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            continue
+        if not isinstance(m, dict):                      # copia dañada o ajena: se ignora
             continue
         m["id"] = s.name
         out.append(m)
@@ -179,10 +185,12 @@ def restore(lid: str, dest, sid: str) -> dict:
     if not meta:
         return {"ok": False, "msg": "No encuentro esa copia"}
     snapshot(lid, dest, "antes-de-restaurar")
-    c = {"prefix": meta.get("prefix") or ""}
+    c = {"prefix": meta.get("prefix") if isinstance(meta.get("prefix"), str) else ""}
     pfx, home, n = _prefix(c, dest), os.path.expanduser("~"), 0
-    for f in meta.get("files") or []:
-        m = f.get("m", "")
+    for f in meta.get("files") if isinstance(meta.get("files"), list) else []:
+        m = f.get("m", "") if isinstance(f, dict) else ""
+        if not isinstance(m, str) or not m:
+            continue
         real = _real(m, dest, pfx, home)
         src = store(lid) / sid / "f" / _sub(m) if _sub(m) else None
         if not real or not src or ".." in _sub(m).split("/") or not src.is_file() or os.path.islink(real) or any(ch in real for ch in "*?["):
@@ -198,13 +206,14 @@ def protect(lid: str, dest) -> list:
     dest = Path(dest)
     c = card(lid, dest)
     rels = set()
-    for pat in (c or {}).get("paths") or []:
+    for pat in _lista((c or {}).get("paths")):
         if not pat.startswith("<dir>/"):
             continue
         real = _real(pat, dest, "", "")
         for hit in glob.glob(real or ""):
             if not os.path.islink(hit):
                 rels.add(os.path.relpath(hit, dest))
+    rels = {r for r in rels if r not in (".", "") and not r.startswith("..")}      # nunca «todo» ni algo fuera de la carpeta
     return sorted(r for r in rels if not any(r != o and r.startswith(o + "/") for o in rels))
 
 

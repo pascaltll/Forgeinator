@@ -56,7 +56,8 @@ ALWAYS_EXCLUDE = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*
 
 def is_excluded(rel: str, extra: list = ()) -> bool:
     """Puro (probado): ¿esta ruta (o alguna carpeta de ella) cae en las exclusiones? Se compara cada trozo, sin mayúsculas."""
-    pats = [p.lower() for p in list(ALWAYS_EXCLUDE) + list(extra)]
+    extra = extra if isinstance(extra, (list, tuple)) else []
+    pats = [p.lower() for p in list(ALWAYS_EXCLUDE) + [x for x in extra if isinstance(x, str)]]
     return any(fnmatch.fnmatch(part.lower(), p) for part in str(rel).replace("\\", "/").split("/") for p in pats)
 
 
@@ -91,6 +92,9 @@ def saves_of(preserve: list, portable: bool, known: list = None, prefix: str = N
     lo que el actualizador conserva (`preserve`: solo lo que parece de partidas), config/ y data/ en modo portátil y lo de la
     tabla de partidas conocidas. `exclude` = lo que nunca se copia. None si no se sabe nada."""
     out = []
+    preserve = preserve if isinstance(preserve, (list, tuple)) else []
+    known = [k for k in known if isinstance(k, str)] if isinstance(known, (list, tuple)) else []
+    extra_exclude = [x for x in extra_exclude if isinstance(x, str)] if isinstance(extra_exclude, (list, tuple)) else []
     for item in preserve:
         p = str(item).strip().rstrip("/")
         if p and not p.startswith("/") and ".." not in p.split("/") and _SAVE_LIKE.search(p) and not _NOT_SAVE.search(p) and f"<dir>/{p}" not in out:

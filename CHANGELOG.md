@@ -2,6 +2,13 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.77
+- **Simulación completa con la tabla real** (`tests/test_v377_simulacion.py`, 80 casos): para cada uno de los 21 juegos conocidos, con el prefijo de Proton dentro y junto a la carpeta, se construye el árbol exacto de partidas más «ruido» (cachés, `ryunet_online.key`) y se comprueba copiar → estropear → restaurar (nada de ruido, nada que falte) y actualizar por encima y en limpio con un zip que trae partidas «de fábrica» (las del usuario sobreviven). Prueba de mutación: sin la protección fallan 20 de 40.
+- **Forgeinator y GameFix ven lo mismo** (`tests/test_v377_cruce.py`, 40 casos): mismas partidas, archivo a archivo, en toda la tabla.
+- **Datos mal formados** (`tests/test_v377_basura.py`, fuzz): fichas con tipos raros, `meta.json` dañado o manipulado (con `..`, rutas absolutas, `//`), respuestas raras de LibertyCity. Fallos reales corregidos: `restore` se caía con un `meta.json` que no era un diccionario o con `files` de tipos raros; `saves_of`, `is_excluded` y `expand` se caían si `preserve`, `paths` o `exclude` no eran listas; ninguna escribió fuera de la carpeta (comprobado).
+- `protect` nunca devuelve «.» ni rutas fuera de la carpeta del juego.
+- Sin confirmar: nada de esto se ha probado aún sobre una actualización real en la Ally.
+
 ## 3.76
 - **Caza de errores en la copia de partidas (3.75)**, con pruebas que antes fallaban (13):
   - Si la carpeta del juego tenía **corchetes** en el nombre (`Juego [USA]`), no se copiaba ni se protegía **nada**, sin avisar: `glob` los trataba como un conjunto de letras. Ahora la carpeta base va «escapada».
