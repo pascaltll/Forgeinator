@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 20-12-2026 · 3.76–3.78 · caza de errores y revisión de juegos
+- 3.76: copia de partidas con carpetas con corchetes (antes no copiaba nada), rutas demasiado amplias rechazadas, más secretos excluidos. 3.77: simulación con la tabla real (`tests/test_v377_simulacion.py`, `_cruce.py` contra GameFix, `_basura.py` fuzz de lectores). 3.78: `_template.toml` ya no cuenta como juego.
+- Revisión juego por juego en `docs/revision-juegos-2026-12-20.md`. **Pendiente de decidir con el usuario:** `ctr-nitrofueled` (datos y partidas, sin Steam) frente a `octr-nitrofueled-pc` (nueva, vacía, con Steam).
+- Dev 3.78 instalada en la Ally (a mano, respaldo en `~/Games/QAM/backups/forgeinator-dev-antes-3.77`). Sin subir. Falta: probar una actualización real y la pantalla para restaurar copias.
+
 ## 19-12-2026 · 3.75 · copia de partidas antes de actualizar (paso 4 del contrato)
 - `hub/partidas.py`: `snapshot`, `restore`, `protect`, `put_back`, `list_snapshots`; enganchado en `install.install` (por encima y limpia) y `osver.install_windows`; `apply_update(protect=…)`. Copias en `<datos>/partidas-previas/<juego>/` (5 últimas). Pruebas: `tests/test_v375.py`.
 - Falta: una pantalla para ver/restaurar esas copias (hoy solo `python3 -m hub.partidas …`), y probarlo con una actualización real.
