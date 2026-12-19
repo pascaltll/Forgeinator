@@ -15,3 +15,15 @@ Ghost of Sparta (Windows, `Sparta.exe` presente), Final Bout, Toy Story 2, GoW 2
 | `ctr-nitrofueled` | Imagen de fondo del `.toml` apunta a un archivo que no existe. | Baja |
 | `ctrnative`, `gta-vcs-recomp`, `fifa-street-pc-port`… | Historial con muchos «fallo» («código desconocido»): el vigía marca fallo si el juego se cierra antes de 25 s de abrirse vía Steam; no distingue «se cerró solo» de «lo cerré yo». | Baja |
 | `_template.toml` | Contaba como juego (arreglado en 3.78). | Baja |
+
+## Prueba de arranque real (2026-12-20, por el acceso de Steam)
+Cada juego se lanzó como lo hace Forge (`steam://rungameid`), se dejó 25–60 s, se comprobó que seguía vivo y con CPU, y se cerró solo lo lanzado. **Los 30 juegos con acceso de Steam abrieron y aguantaron.** Esto no prueba que se pueda jugar (no vi la pantalla del juego: la captura sale negra), solo que arrancan y no se caen.
+
+| Resultado | Juegos |
+|---|---|
+| Corre el juego (CPU del propio ejecutable) | Banjo (Lighthouse), Ghost of Sparta, GoW PC port, ALBS, Bomberman 64, Ninja Gaiden, Dusklight (Twilight Princess), El Chavo Kart, Quest 64, NFSMW y NFSMW recompiled, GoW3, GoW PSP, Silent Hill, BT3 (original y latino), BT4, CTR (native y beta), LCS, Toy Story 2, Final Bout, GoW2 HD, Poké Recompiled |
+| Abre su **lanzador** y espera a que pulses jugar | FIFA Street (`restreet-launch`), GoW nativo (gow-launcher/distrobox), Downhill Revived, OCTR Nitro-Fueled |
+| **Pide el disco** y se queda esperando | Hercules: su `game.toml` apunta a `disc/Disneys Hercules Action-Spiel (Germany).cue` (disco alemán SCES-00893) y no existe la carpeta `disc/`; solo hay el disco USA. Sin el alemán no pasa de ese diálogo (`zenity`) |
+| Poco sospechoso | GTA VCS: solo hilo principal con 3 s de CPU en 25 s, parece parado en una pantalla de carga o menú (sin confirmar) |
+
+Datos que salieron de la prueba: Ghost of Sparta guarda en `AppData/Roaming/Sparta/UCES01401` del prefijo (README) y Poké Recompiled en `<dir>/partidas` (su script); ambos añadidos a la tabla en 3.79. Siguen sin ruta conocida GoW PC port y FIFA Street (hay que jugar y guardar).
