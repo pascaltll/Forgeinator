@@ -134,7 +134,35 @@ def use(eid: str, path: str, anyway: bool = False) -> dict:
     library.link_set(e["id"], p)
     library.adopt(p, e.get("platform") or "otros", "link")
     estado.note_file(e["id"], p, True, why if v == "si" else "elegido manualmente")
-    return {"ok": True, "name": p.name}
+    return {"ok": True, "name": p.name, "placed": _place(e, p)}
+
+
+def _place(e: dict, p: Path) -> bool:
+    """Si ya está instalado, lo pone donde el juego lo busca, como la app. Un fallo aquí no deshace el enlace."""
+    try:
+        inf = install.installed_info(e, install.launcher_games(), catalog.load())
+        if not inf["installed"]:
+            return False
+        done = [library.place(e, p, inf["dir"]), library.place_rom(e, p)]
+        if config.settings().get("link_in_project", True):
+            done.append(library.place_default(e, p, inf["dir"]))
+        return any(done)
+    except (OSError, ValueError, KeyError) as ex:
+        print(f"[forge] «{e['id']}»: enlazado, pero no se pudo colocar ({ex})", file=sys.stderr, flush=True)
+        return False
+
+
+def mine(lid: str) -> dict:
+    """De un juego ya instalado: su ficha de catálogo, si pide copia y cuál tiene enlazada."""
+    entries, games = catalog.load(), install.launcher_games()
+    hits = [e for e in entries if e["id"] == lid] + [e for e in entries if e["id"] != lid]
+    for e in hits:
+        inf = install.installed_info(e, games, entries)
+        if inf["installed"] and inf.get("launcher_id") == lid:
+            need, lk = need_of(e), library.link_get(e["id"])
+            return {"ok": True, "id": e["id"], "need": need["needed"], "need_line": need["line"],
+                    "copy_name": Path(lk).name if lk and Path(lk).is_file() else ""}
+    return {"ok": False, "error": "no encuentro la ficha de ese juego"}
 
 
 def to_steam(e: dict, lid: str) -> str:
@@ -164,6 +192,8 @@ def to_steam(e: dict, lid: str) -> str:
 def main(args: list) -> dict:
     if args[:1] == ["plan"] and len(args) in (2, 3):
         return plan(*args[1:])
+    if args[:1] == ["mio"] and len(args) == 2:
+        return mine(args[1])
     if args[:1] == ["copias"] and len(args) == 2:
         return found(args[1])
     if args[:1] == ["usar"] and len(args) in (3, 4):

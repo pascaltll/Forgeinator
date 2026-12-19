@@ -51,7 +51,7 @@ def test_usar_copia_enlaza_sin_mover(sandbox, monkeypatch):
     rom.write_bytes(b"R" * 64)
     good = {"id": "j", "name": "Juego", "platform": "Nintendo 64", "requires": {"sha1": [hashlib.sha1(b"R" * 64).hexdigest()]}}
     monkeypatch.setattr(nuevo.catalog, "load", lambda: [good])
-    assert nuevo.use("j", str(rom)) == {"ok": True, "name": "juego.z64"}
+    assert nuevo.use("j", str(rom)) == {"ok": True, "name": "juego.z64", "placed": False}
     assert rom.read_bytes() == b"R" * 64 and nuevo.linked_copy(good) == str(rom)
     good["requires"] = {"sha1": ["0" * 40]}
     assert nuevo.use("j", str(rom))["ok"] is False

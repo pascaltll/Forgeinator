@@ -2,6 +2,9 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.72
+- Desde Forge se puede enlazar tu copia en un juego ya instalado; además se coloca en su carpeta, como hace la app. Si el juego tiene selector propio, puede pedirla igualmente.
+
 ## 3.71
 - Los recomps y ports de consola que la lista anotaba como «PC» vuelven a pedir tu copia (p. ej. A Link Between Worlds, de 3DS): la consola sale de awesome, y todo recomp o decomp la pide.
 - Puede pasar al revés: un proyecto con «recomp» en la descripción que no la necesite la pedirá igualmente.

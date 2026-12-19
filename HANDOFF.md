@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 16-12-2026 · 3.72 + dev.258
+- Forge › juego instalado › Versiones: fila «Tu copia» (hub.nuevo mio/usar; ForgeCopy.tsx). Enlaza y coloca en la carpeta.
+- Visto en la Ally con A Link Between Screens (sin copia en sus carpetas). Sin confirmar: que ese lanzador tome el archivo solo.
+- Siguiente: arte completo al instalar desde Forge.
+
 ## 16-12-2026 · 3.71
 - Los recomps/decomps y ports de consola anotados como «PC» piden copia (agrupar.fix_copy, desde catalog.load). Caso: A Link Between Worlds (3DS).
 - Pendiente: desde Forge no se puede enlazar la copia de un juego ya instalado (solo desde la ficha de la app).
