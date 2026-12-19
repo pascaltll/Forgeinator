@@ -37,10 +37,10 @@ changelog. **«Disco»** = lo vi en archivos reales; **«README»** = lo dice el
 | GoW PSP recompilado (`gow-psp-recomp`) | `<dir>/GoW_PSP_data/build/ms0` (memoria de PSP; el README dice que todo va en `GoW_PSP_data`) | README + disco |
 | GoW 2 HD (`…gow2hd-windows`) | `%LOCALAPPDATA%\GoW2-Windows` = `<prefijo>/drive_c/users/steamuser/AppData/Local/GoW2-Windows`, con el prefijo **junto** a `<dir>` (`../proton-prefix`) | README (aún sin jugar) |
 | Downhill Revived (`downhill-revived`) | `~/.local/share/downhill-revived/saves/card1` | disco |
-| Ghost of Sparta PC (`…ghost-of-sparta-pc`) | ? (`~/.local/share/spartanport` solo tiene compilados y `gow3.ini`) | ? |
+| Ghost of Sparta PC (`…ghost-of-sparta-pc`) | Prefijo de Proton: `AppData/Roaming/Sparta/UCES01401/ms0` y `settings.ini` (README del juego); el juego ya hace sus propias copias en `backups/` | **sí** (README) |
 | CTR Nitro-Fueled PC (`octr-nitrofueled-pc`) | `~/.local/share/CTR-NitroFueled-PC` | disco: **sin partidas; lleva claves** (ver abajo) |
 | GoW PC port (`gow-pc-port`) | ? | ? |
-| Pokémon Recompiled (`…pokerecomp`) | ? (el README no lo dice; `emerald.pkmn` es el contenido del juego) | ? |
+| Pokémon Recompiled (`…pokerecomp`) | `<dir>/partidas` (el `hub-run.sh` pasa `--data-dir` y `--save-file` ahí) | **sí** (script; sin partida guardada aún) |
 
 ## Cuidados (importan para copiar y subir a la nube)
 - **Nunca copiar claves ni identidades:** `~/.local/share/CTR-NitroFueled-PC/ryunet_online*.key` y `ryunet_online_keys.txt`, `~/.local/share/ReStreet/player-key.json`. Son secretos de cuenta en línea; una regla de partidas debe nombrar solo carpetas de partidas, no el directorio entero.

@@ -115,6 +115,25 @@
     "~/.local/share/downhill-revived/saves"
    ],
    "note": "Solo se ve playtime y card1; las partidas reales pueden estar en su prefijo (por confirmar)."
+  },
+  "ad-arnaldolima1-gow-ghost-of-sparta-pc": {
+   "paths": [
+    "<prefix>/drive_c/users/steamuser/AppData/Roaming/Sparta/UCES01401/ms0",
+    "<prefix>/drive_c/users/steamuser/AppData/Roaming/Sparta/UCES01401/settings.ini"
+   ],
+   "exclude": [
+    "backups",
+    "save-backups",
+    "pipeline_*",
+    "EBOOT.ELF"
+   ],
+   "note": "README del juego («Where your data lives»): %APPDATA%\\Sparta\\UCES01401\\ms0\\PSP\\SAVEDATA\\… y settings.ini. El propio juego hace sus copias en backups/ y save-backups/ (no se duplican)."
+  },
+  "ad-sonsegajp-pokerecomp": {
+   "paths": [
+    "<dir>/partidas"
+   ],
+   "note": "El hub-run.sh arranca el juego con --data-dir y --save-file dentro de <dir>/partidas (probado el arranque; sin partida guardada aún)."
   }
  }
 }

@@ -2,6 +2,10 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.79
+- Tabla de partidas: dos juegos más. **Ghost of Sparta PC**: README del juego (`AppData/Roaming/Sparta/UCES01401/ms0` y `settings.ini` en el prefijo; sin sus copias propias ni cachés); con tus datos reales entran 7 archivos (71 KB). **Pokémon Recompiled**: su `hub-run.sh` lo arranca con `--data-dir`/`--save-file` en `<dir>/partidas`. Ya son 23 de 31 juegos con la ruta conocida.
+- Prueba de arranque real por Steam (Banjo, Sparta, Poké): abren, aguantan 40–60 s y se cierran limpios.
+
 ## 3.78
 - Fallo: `launcher_games` contaba como juego la plantilla `_template.toml` («mi-juego», sin carpeta), aunque la propia plantilla dice que los archivos que empiezan por «_» se ignoran (y `autofix` ya los saltaba). Aparecía en recuentos, en la actualización y en las copias de partidas. Prueba: `tests/test_v378.py`.
 - Pruebas: los «fallos conocidos» `test_v310`, `test_v292`, `test_v201` y dos de desplazamiento **no eran de la interfaz**: en la Ally (Modo Juego) `_gs_over()` lee el gamescope real («menú de Steam encima») e `in_game_mode()` es cierto, y la interfaz ignora o retrasa toques y mando a propósito (v3.18/v3.21). Los fixtures de `test_ui_flow.py` y `test_temas_y_fuzz.py` y `test_v310` ahora fijan `_gs_over`/`_gm`. 127 pasan en la Ally (antes 3 fallaban).

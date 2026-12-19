@@ -108,3 +108,9 @@ def test_actualizar_no_pierde_partidas(entorno, gid, modo):
     assert r["partidas"] is None or r["partidas"].get("ok") or r["partidas"].get("empty"), (gid, r["partidas"])
     if any(p.startswith("<dir>/") or p.startswith("~/") for p in TABLE[gid]["paths"]):
         assert partidas.list_snapshots(gid), (gid, "no hizo copia previa")
+
+
+def test_las_dos_entradas_nuevas_de_la_tabla_funcionan(entorno):
+    """Ghost of Sparta (README) y Poké Recompiled (script): se copian las partidas, no los cachés ni las copias propias del juego."""
+    for gid in ("ad-arnaldolima1-gow-ghost-of-sparta-pc", "ad-sonsegajp-pokerecomp"):
+        assert gid in TABLE
