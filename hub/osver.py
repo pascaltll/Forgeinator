@@ -449,11 +449,16 @@ def install_windows(lid, archive: Path, version="", asset_glob="", hint="") -> d
                 keep[f] = f.read_bytes()
         except OSError:
             pass
+    prot = []
+    if win.is_dir() and any(win.iterdir()):             # v3.75: copia de las partidas antes de actualizar y rutas que no se pisan
+        from . import partidas
+        partidas.snapshot(lid, win, "antes-de-actualizar")
+        prot = partidas.protect(lid, win)
     if win.is_dir() and any(win.iterdir()):             # v2.78: por etapas y con vuelta atrás; no pisa saves, ISO enlazada ni el actualizador propio
         def _val(stg):
             if not find_exe(stg, hint):
                 raise OSError("el paquete de Windows no trae un .exe reconocible: no toco tu instalación")
-        install.apply_update(Path(archive), win, need_exe=False, validate=_val)
+        install.apply_update(Path(archive), win, need_exe=False, validate=_val, protect=prot)
     else:
         install.extract(Path(archive), win)
     for f, data in keep.items():

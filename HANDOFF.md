@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 19-12-2026 · 3.75 · copia de partidas antes de actualizar (paso 4 del contrato)
+- `hub/partidas.py`: `snapshot`, `restore`, `protect`, `put_back`, `list_snapshots`; enganchado en `install.install` (por encima y limpia) y `osver.install_windows`; `apply_update(protect=…)`. Copias en `<datos>/partidas-previas/<juego>/` (5 últimas). Pruebas: `tests/test_v375.py`.
+- Falta: una pantalla para ver/restaurar esas copias (hoy solo `python3 -m hub.partidas …`), y probarlo con una actualización real.
+
+
 ## 19-12-2026 · 3.74 · tabla de partidas conocidas
 - `hub/partidas_conocidas.json` (21 juegos) + `juegos.saves_of(…, known, prefix, extra_exclude)`: la ficha declara 25 de 30 juegos con marcadores `<dir>`, `<prefix>`, `~` y `exclude` (secretos fuera siempre). Pruebas: `tests/test_v374.py`. Informe: `docs/donde-guardan.md`.
 - Falta: Ghost of Sparta PC, Poké Recompiled, GoW PC port, FIFA Street. Siguiente: GameFix lee `saves` (paso 2 del contrato).

@@ -2,6 +2,12 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.75
+- **Copia de las partidas antes de actualizar.** Al actualizar un juego por encima, cambiar de versión (instalación limpia) o actualizar el build de Windows, Forgeinator copia antes sus partidas (las de `partidas_conocidas.json`, su `preserve` y el modo portátil) a `~/.local/share/forgeinator/partidas-previas/<juego>/<fecha>/` y guarda las 5 últimas; si no hay cambios desde la última, no repite. Nunca copia lo excluido (claves, cachés, registros, ISO…). Una copia que falla no impide actualizar, pero queda dicha en la salida.
+- **Esas rutas ya no se pisan.** La actualización por encima respeta ahora las partidas declaradas del juego (antes solo unos nombres fijos de carpeta: `saves`, `gamedata`, `user_data`…; no `memcards`, `savedata`, `data/save`, `userdata` ni `user`). En una versión limpia, tus partidas vuelven encima de las «de fábrica» de la versión nueva.
+- **Restaurar** (sin interfaz todavía): `python3 -m hub.partidas list|snap <juego>` y `restore <juego> <copia>` (antes guarda lo de ahora como otra copia; solo escribe en rutas válidas: sin «..», sin enlaces, sin lo excluido).
+- Pruebas: `tests/test_v375.py` (11) y las 271 de instalación/actualización existentes siguen pasando. Sin confirmar: una actualización real de un juego tuyo (no la hice).
+
 ## 3.74
 - **Tabla de partidas conocidas** (`hub/partidas_conocidas.json`): dónde guarda cada juego, averiguado en tu equipo y en sus README (`docs/donde-guardan.md`). La ficha compartida (`juegos.json`) ya declara las partidas de **25 de tus 30 juegos** (antes 5); 22 tienen ya archivos y los demás son juegos aún sin jugar (GoW 2 HD, Hercules, Quest 64).
 - El campo `saves` ahora usa marcadores, sin rutas absolutas ni tu usuario: `<dir>` (carpeta del juego), `<prefix>` (prefijo de Proton, dentro de la carpeta o junto a ella; se declara en `prefix`) y `~` (tu carpeta personal). Admite `*` y `?`. Además lleva `exclude`: lo que **nunca** se copia ni se sube a una nube (claves y identidades en línea como `ryunet_online*` y `player-key.json`, cachés, registros, imágenes `Partition*.img`, ISO y ROM), más exclusiones propias de algún juego (ALBS: `mods`).

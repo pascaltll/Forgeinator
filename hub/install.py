@@ -451,7 +451,7 @@ def target_dir(entry: dict) -> Path:
     return dest
 
 
-def apply_update(archive: Path, dest: Path, progress=None, need_exe=True, validate=None) -> dict:
+def apply_update(archive: Path, dest: Path, progress=None, need_exe=True, validate=None, protect=()) -> dict:
     """Actualiza `dest` ENCIMA sin riesgo: extrae a una carpeta temporal, valida, y solo entonces mueve archivo a archivo.
     Lo reemplazado va a «dest/.hub-replaced/upd-<fecha>/» (rename: sin copiar ni tocar la copia .prev por enlaces duros).
     No pisa: datos del jugador (_KEEP), `update/` y actualizadores propios, enlaces simbólicos (tu ISO), hub-run.sh y .hub-versions.json.
@@ -484,6 +484,8 @@ def apply_update(archive: Path, dest: Path, progress=None, need_exe=True, valida
                 return True                                   # su actualizador: no lo sustituyo
             if top in _KEEP and (tgt.exists() or tgt.is_symlink()):
                 return True                                   # datos del jugador
+            if tgt.exists() and any(rel == Path(p) or Path(p) in rel.parents for p in protect):
+                return True                                   # v3.75: partidas declaradas del juego (partidas_conocidas.json)
             if tgt.is_symlink():
                 return True                                   # p. ej. el enlace a tu ISO
             return False
@@ -568,6 +570,11 @@ def install(entry: dict, archive: Path, asset_name: str = "", version: str = "",
     extrae en una carpeta vacía (sin archivos viejos mezclados, sin choques archivo/carpeta) y después se recupera de la apartada lo que falte."""
     dest = Path(dest) if dest else target_dir(entry)      # v2.78: la carpeta REAL del juego (p. ej. «…/linux»), no siempre la raíz
     backup, restored, upd = None, 0, None
+    snap, prot, lid = None, [], entry.get("launcher_id") or entry["id"]
+    if dest.is_dir() and any(dest.iterdir()):                # v3.75: copia de las partidas ANTES de tocar nada, y rutas que no se pisan
+        from . import partidas
+        snap = partidas.snapshot(lid, dest, "antes-de-actualizar")
+        prot = partidas.protect(lid, dest)
     if clean and dest.exists() and any(dest.iterdir()):
         backup = _backup_name(dest)
         dest.rename(backup)
@@ -578,8 +585,10 @@ def install(entry: dict, archive: Path, asset_name: str = "", version: str = "",
             backup.rename(dest)
             raise
         restored = restore_missing(backup, dest)
+        from . import partidas
+        partidas.put_back(lid, dest, backup)                  # v3.75: tus partidas, no las de fábrica de la versión nueva
     elif dest.is_dir() and any(dest.iterdir()) and not str(archive).lower().endswith(".run"):
-        upd = apply_update(archive, dest, progress)             # por encima, por etapas y con vuelta atrás
+        upd = apply_update(archive, dest, progress, protect=prot)    # por encima, por etapas y con vuelta atrás
     else:
         extract(archive, dest, progress)
     exe = (upd or {}).get("exe") or find_executable(dest, entry.get("name", "").split(":")[0].split()[0] if entry.get("name") else "")
@@ -587,7 +596,7 @@ def install(entry: dict, archive: Path, asset_name: str = "", version: str = "",
     toml = register(entry, dest, exe or "", asset_name, version, (entry.get("requires") or {}).get("files"))
     fixed = repair_run(entry.get("launcher_id") or entry["id"], dest, exe or "") if str(toml).endswith(".new") else None
     selfupd.marcar(dest, version)      # v3.37: huella de lo que Hub dejó; si el juego se actualiza solo, cambiará
-    return {"dir": str(dest), "exe": exe, "toml": str(toml), "repaired": fixed, "backup": str(backup) if backup else None, "restored": restored, "update": upd,
+    return {"dir": str(dest), "exe": exe, "toml": str(toml), "repaired": fixed, "backup": str(backup) if backup else None, "restored": restored, "update": upd, "partidas": snap,
             "own_updater": own_updater(dest)}
 
 
