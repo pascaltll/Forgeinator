@@ -1,0 +1,120 @@
+{
+ "v": 1,
+ "note": "Dónde guarda cada juego (ver docs/donde-guardan.md). Marcadores: <dir> = carpeta del juego, <prefix> = prefijo de Proton, ~ = tu carpeta personal. Se admiten * y ?.",
+ "games": {
+  "ad-novapowers0-db-final-bout-recomp": {
+   "paths": [
+    "<dir>/saves"
+   ]
+  },
+  "ad-periblugaming-toystory2recomp": {
+   "paths": [
+    "<dir>/saves"
+   ]
+  },
+  "hercules-recompiled": {
+   "paths": [
+    "<dir>/saves"
+   ]
+  },
+  "dbz-bt4-tag-team-decomp": {
+   "paths": [
+    "<dir>/saves"
+   ]
+  },
+  "el-chavo-kart-recompiled": {
+   "paths": [
+    "<dir>/user_data/*/profile"
+   ]
+  },
+  "nfsmw-recompiled": {
+   "paths": [
+    "<dir>/data/saves"
+   ]
+  },
+  "nfsmw": {
+   "paths": [
+    "<dir>/data/save"
+   ]
+  },
+  "silenthill-silenthillnativepcport": {
+   "paths": [
+    "<dir>/gamedata/save"
+   ]
+  },
+  "ngbrecomp": {
+   "paths": [
+    "<dir>/userdata/game/SaveData",
+    "<dir>/userdata/UserData"
+   ],
+   "note": "No Partition*.img (contenido, 750 MB)."
+  },
+  "lcs": {
+   "paths": [
+    "<dir>/lcs/game/PSP/SAVEDATA"
+   ],
+   "note": "Ya está dentro de su preserve."
+  },
+  "albs": {
+   "paths": [
+    "<dir>/user"
+   ],
+   "note": "user/ trae partidas, ajustes y mods; los mods y registros se excluyen.",
+   "exclude": [
+    "mods"
+   ]
+  },
+  "gow-native-pc": {
+   "paths": [
+    "<dir>/data/gow1/discs/*/Mcd*.ps2"
+   ]
+  },
+  "banjokazooie-lighthouse": {
+   "paths": [
+    "~/.local/share/lighthouse/saves"
+   ]
+  },
+  "bomberman64-bomberman64recompiled": {
+   "paths": [
+    "~/.config/BM64Recompiled/saves"
+   ]
+  },
+  "quest64-quest64recompiled": {
+   "paths": [
+    "<prefix>/drive_c/users/steamuser/AppData/Local/Quest64Recompiled/saves",
+    "~/.config/Quest64Recompiled/saves"
+   ],
+   "note": "Con Proton vive en el prefijo; nativo, en ~/.config. Se declaran las dos y el lector salta la que no exista."
+  },
+  "thelegendofzeldatwilightprincess-dusklight": {
+   "paths": [
+    "~/.local/share/TwilitRealm/Dusklight/*/Card*",
+    "~/.local/share/TwilitRealm/Dusklight/achievements.json"
+   ]
+  },
+  "gta-vcs-recomp": {
+   "paths": [
+    "~/.local/share/VCSRecomp/mc0",
+    "~/.local/share/VCSRecomp/mc1"
+   ],
+   "note": "Su lanzador ya hace copias propias."
+  },
+  "gow-psp-recomp": {
+   "paths": [
+    "<dir>/GoW_PSP_data/build/ms0"
+   ]
+  },
+  "ad-sethlikepie-gow2hd-windows": {
+   "paths": [
+    "<prefix>/drive_c/users/steamuser/AppData/Local/GoW2-Windows"
+   ],
+   "note": "README: %LOCALAPPDATA%\\GoW2-Windows; sin jugar todavía."
+  },
+  "downhill-revived": {
+   "paths": [
+    "~/.local/share/downhill-revived/saves"
+   ],
+   "note": "Solo se ve playtime y card1; las partidas reales pueden estar en su prefijo (por confirmar)."
+  }
+ }
+}

@@ -1,5 +1,10 @@
 # Estado y pendientes
 
+## 19-12-2026 · 3.74 · tabla de partidas conocidas
+- `hub/partidas_conocidas.json` (21 juegos) + `juegos.saves_of(…, known, prefix, extra_exclude)`: la ficha declara 25 de 30 juegos con marcadores `<dir>`, `<prefix>`, `~` y `exclude` (secretos fuera siempre). Pruebas: `tests/test_v374.py`. Informe: `docs/donde-guardan.md`.
+- Falta: Ghost of Sparta PC, Poké Recompiled, GoW PC port, FIFA Street. Siguiente: GameFix lee `saves` (paso 2 del contrato).
+
+
 ## 19-12-2026 · 3.73 · partidas en la ficha compartida
 - `juegos.json` lleva `saves` por juego ({portable, paths} relativos a su carpeta); `juegos.saves_of`, `install.launcher_games` ahora trae `preserve` y `portable`. 5 de 30 juegos lo declaran hoy.
 - Contrato completo en `gamefix/docs/contrato-partidas.md`. Siguiente: GameFix lee `saves` antes que el `.toml` (paso 2), luego «Partidas» en Steam para los juegos de Forge (paso 3) y copia previa al actualizar (paso 4).

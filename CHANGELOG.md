@@ -2,6 +2,11 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.74
+- **Tabla de partidas conocidas** (`hub/partidas_conocidas.json`): dónde guarda cada juego, averiguado en tu equipo y en sus README (`docs/donde-guardan.md`). La ficha compartida (`juegos.json`) ya declara las partidas de **25 de tus 30 juegos** (antes 5); 22 tienen ya archivos y los demás son juegos aún sin jugar (GoW 2 HD, Hercules, Quest 64).
+- El campo `saves` ahora usa marcadores, sin rutas absolutas ni tu usuario: `<dir>` (carpeta del juego), `<prefix>` (prefijo de Proton, dentro de la carpeta o junto a ella; se declara en `prefix`) y `~` (tu carpeta personal). Admite `*` y `?`. Además lleva `exclude`: lo que **nunca** se copia ni se sube a una nube (claves y identidades en línea como `ryunet_online*` y `player-key.json`, cachés, registros, imágenes `Partition*.img`, ISO y ROM), más exclusiones propias de algún juego (ALBS: `mods`).
+- Sin declarar todavía: Ghost of Sparta PC, Poké Recompiled, FIFA Street (la partida estará en su prefijo de Wine), GoW PC port; CTR Nitro-Fueled PC no tiene partidas (solo claves). Sin confirmar: que GameFix lea el campo (siguiente paso del contrato).
+
 ## 3.73
 - La ficha compartida de juegos (`juegos.json`) dice **dónde están las partidas** de cada juego (campo opcional `saves`: `portable` y `paths`, rutas relativas a su carpeta, sin tu usuario). Sale de lo que el actualizador ya conserva (`preserve`: solo lo que parece de partidas) y, en modo portátil, `config/` y `data/`. Es la primera parte del contrato con GameFix (copias y nube de las partidas de todos los juegos; ver `gamefix/docs/contrato-partidas.md`): Forgeinator sabe dónde están y las conserva, GameFix las copia.
 - Con tus 30 juegos instalados, 5 declaran partidas hoy (Dragon Ball Z, Crash Team Racing, God of War III); el resto no tiene `preserve` ni modo portátil, así que no se sabe dónde guardan (activar «portátil» en su ficha lo resuelve). Sin confirmar: que GameFix las lea (siguiente paso).

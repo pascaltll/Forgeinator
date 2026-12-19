@@ -1,1 +1,1 @@
-__version__ = "3.73"   # igual que VERSION (lo lee el QAM Rail; una prueba comprueba que coinciden)
+__version__ = "3.74"   # igual que VERSION (lo lee el QAM Rail; una prueba comprueba que coinciden)

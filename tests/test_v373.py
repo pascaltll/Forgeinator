@@ -4,12 +4,12 @@ from hub import install, juegos
 
 def test_rutas_de_partidas_solo_lo_que_parece_partida():
     pre = ["saves/", "gamedata/", "textures/", "memcards", "bt3_settings.txt", "saves.bak/", "../fuera/saves", "/abs/saves/"]
-    assert juegos.saves_of(pre, False) == {"portable": False, "paths": ["saves", "memcards"]}
+    assert juegos.saves_of(pre, False) == {"portable": False, "paths": ["<dir>/saves", "<dir>/memcards"], "exclude": juegos.ALWAYS_EXCLUDE}
 
 
 def test_modo_portatil_cuenta_config_y_data():
-    assert juegos.saves_of(["config/", "data/", "cache/"], True) == {"portable": True, "paths": ["config", "data"]}
-    assert juegos.saves_of([], True) == {"portable": True, "paths": ["config", "data"]}
+    assert juegos.saves_of(["config/", "data/", "cache/"], True) == {"portable": True, "paths": ["<dir>/config", "<dir>/data"], "exclude": juegos.ALWAYS_EXCLUDE}
+    assert juegos.saves_of([], True) == {"portable": True, "paths": ["<dir>/config", "<dir>/data"], "exclude": juegos.ALWAYS_EXCLUDE}
 
 
 def test_sin_partidas_conocidas_no_hay_campo():
@@ -19,15 +19,15 @@ def test_sin_partidas_conocidas_no_hay_campo():
 
 def test_sin_rutas_absolutas_ni_de_tu_usuario():
     s = juegos.saves_of(["saves/", "/home/bazzite/x/saves"], False)
-    assert all(not p.startswith("/") and ".." not in p and "bazzite" not in p for p in s["paths"])
+    assert all(p.startswith("<dir>/") and ".." not in p and "bazzite" not in p for p in s["paths"])
 
 
 def test_la_ficha_lleva_saves_si_hay():
     games = [{"id": "a", "name": "Juego", "version": "v1", "installed": True, "repo": "", "appid": 5, "steam_name": "",
-              "saves": {"portable": False, "paths": ["saves"]}},
+              "saves": {"portable": False, "paths": ["<dir>/saves"]}},
              {"id": "b", "name": "Otro", "version": "v1", "installed": True, "repo": "", "appid": 6, "steam_name": ""}]
     a, b = juegos.cards(games)
-    assert a["saves"] == {"portable": False, "paths": ["saves"]} and "saves" not in b
+    assert a["saves"] == {"portable": False, "paths": ["<dir>/saves"]} and "saves" not in b
 
 
 def test_lector_del_launcher_trae_preserve_y_portatil(tmp_path, monkeypatch):

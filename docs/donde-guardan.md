@@ -48,7 +48,7 @@ changelog. **«Disco»** = lo vi en archivos reales; **«README»** = lo dice el
 - Una **tarjeta de memoria** es un solo archivo (`Mcd001.ps2`, `card1.mcd`, `*.MCD`): copiar completo, no por trozos. Los `*.pst` (estados) pesan 1,7 MB cada uno.
 - La carpeta `preserve` del actualizador no siempre coincide con las partidas (LCS conserva `lcs/game/` entero; Silent Hill, ALBS y otros tienen `preserve = []`, así que **una actualización podría pisarlas**).
 
-## Qué sigue (propuesta)
-1. Una **tabla de reglas conocidas** en Forgeinator (`hub/partidas_conocidas.json`), por id o repositorio, con rutas con marcadores `<dir>`, `~` y `<prefijo>`, y lista de exclusiones. La ficha compartida las declara para los 27 juegos con ruta conocida.
-2. Ampliar el contrato (ficha `saves`) con esos marcadores, sin rutas absolutas ni tu usuario.
-3. Los 3 sin saber: jugar cinco minutos y crear una partida, y mirar qué carpeta cambia (se puede hacer con una foto del disco antes y después).
+## Qué sigue
+1. ✔ (3.74) Tabla de reglas conocidas `hub/partidas_conocidas.json` y ficha con marcadores y exclusiones: 25 de 30 juegos.
+2. Los que faltan: Ghost of Sparta PC, Poké Recompiled, GoW PC port y FIFA Street (jugar cinco minutos y mirar qué carpeta cambia), y confirmar Downhill Revived.
+3. GameFix lee el campo `saves` (paso 2 del contrato) y respeta `exclude`.

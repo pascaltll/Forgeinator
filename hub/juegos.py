@@ -2,9 +2,10 @@
 
 Forgeinator es el único que escribe el archivo; QAM Rail solo lo lee (docs del diseño: qam-rail/docs/integracion-forgeinator.md).
 Contrato v1: ~/.local/share/forgeinator/juegos.json = {"v":1,"games":[{key, steam_appid, title, variant, kind,
-installed_version, available_version, state, saves?}], "channel"}. `saves` (v3.73, opcional) = {portable, paths:[rutas relativas
-a la carpeta del juego donde están las partidas]}: para que GameFix las copie y sincronice (gamefix/docs/contrato-partidas.md). QAM Rail pide abrir un juego dejando abrir.json al lado
+installed_version, available_version, state, saves?}], "channel"}. `saves` (v3.73/3.74, opcional) = {portable, paths:[con marcadores <dir>, <prefix>, ~],
+exclude:[lo que nunca se copia], prefix?}: para que GameFix las copie y sincronice (gamefix/docs/contrato-partidas.md). QAM Rail pide abrir un juego dejando abrir.json al lado
 ({"v":1,"key":…,"t":segundos}). Sin rutas de tus archivos ni nada privado. `python3 -m hub.juegos` lo publica a mano."""
+import fnmatch
 import json
 import os
 import re
@@ -45,17 +46,61 @@ def clean(name: str) -> tuple:
     return title.strip(), variant.strip(), kind
 
 
-def saves_of(preserve: list, portable: bool):
-    """Puro (probado). Dónde están las partidas de un juego, en rutas RELATIVAS a su carpeta (sin tu usuario): lo que el
-    actualizador conserva (`preserve`) y que parece de partidas, más config/ y data/ en modo portátil. None si no se sabe."""
+# Nunca se copia (ni a una nube): claves y identidades en línea, cachés, registros y contenido pesado regenerable.
+ALWAYS_EXCLUDE = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*token*", "cache", "shaders", "logs", "*.log",
+                  "Partition*.img", "*.iso", "*.z64", "*.o2r"]
+
+
+def is_excluded(rel: str, extra: list = ()) -> bool:
+    """Puro (probado): ¿esta ruta (o alguna carpeta de ella) cae en las exclusiones? Se compara cada trozo, sin mayúsculas."""
+    pats = [p.lower() for p in list(ALWAYS_EXCLUDE) + list(extra)]
+    return any(fnmatch.fnmatch(part.lower(), p) for part in str(rel).replace("\\", "/").split("/") for p in pats)
+
+
+def _known() -> dict:
+    try:
+        return json.loads(Path(__file__).with_name("partidas_conocidas.json").read_text(encoding="utf-8")).get("games", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def known_exclude(lid: str) -> list:
+    return list((_known().get(lid) or {}).get("exclude") or [])
+
+
+def known_paths(lid: str) -> list:
+    """Rutas de partidas de un juego según la tabla `partidas_conocidas.json` (marcadores <dir>, <prefix> y ~)."""
+    return list((_known().get(lid) or {}).get("paths") or [])
+
+
+def prefix_marker(game_dir):
+    """Puro con el disco (probado): dónde está el prefijo de Proton de un juego, como marcador: dentro de su carpeta
+    (`<dir>/proton-prefix`) o junto a ella (`<dir>/../proton-prefix`); None si no hay."""
+    d = Path(game_dir)
+    for rel, mark in (("proton-prefix", "<dir>/proton-prefix"), ("../proton-prefix", "<dir>/../proton-prefix")):
+        if (d / rel).is_dir():
+            return mark
+    return None
+
+
+def saves_of(preserve: list, portable: bool, known: list = None, prefix: str = None, extra_exclude: list = ()):
+    """Puro (probado). Dónde están las partidas de un juego, SIN rutas absolutas ni tu usuario (marcadores `<dir>`, `<prefix>`, `~`):
+    lo que el actualizador conserva (`preserve`: solo lo que parece de partidas), config/ y data/ en modo portátil y lo de la
+    tabla de partidas conocidas. `exclude` = lo que nunca se copia. None si no se sabe nada."""
     out = []
     for item in preserve:
         p = str(item).strip().rstrip("/")
-        if p and not p.startswith("/") and ".." not in p.split("/") and _SAVE_LIKE.search(p) and not _NOT_SAVE.search(p) and p not in out:
-            out.append(p)
+        if p and not p.startswith("/") and ".." not in p.split("/") and _SAVE_LIKE.search(p) and not _NOT_SAVE.search(p) and f"<dir>/{p}" not in out:
+            out.append(f"<dir>/{p}")
     if portable:
-        out += [d for d in ("config", "data") if d not in out]
-    return {"portable": bool(portable), "paths": out} if out else None
+        out += [f"<dir>/{d}" for d in ("config", "data") if f"<dir>/{d}" not in out]
+    out += [p for p in (known or []) if p not in out]
+    if not out:
+        return None
+    res = {"portable": bool(portable), "paths": out, "exclude": list(ALWAYS_EXCLUDE) + [x for x in extra_exclude if x not in ALWAYS_EXCLUDE]}
+    if prefix and any(p.startswith("<prefix>/") for p in out):
+        res["prefix"] = prefix
+    return res
 
 
 def cards(games: list) -> list:
@@ -94,7 +139,7 @@ def collect() -> list:
             version = ""
         out.append({"id": g["id"], "name": g["name"], "repo": g["repo"], "version": version, "installed": g["dir"].is_dir(),
                     "appid": sc["appid"] if sc and sc["appid"] is not None else known.get(g["id"]), "steam_name": sc["name"] if sc else "",
-                    "saves": saves_of(g.get("preserve") or [], bool(g.get("portable")))})
+                    "saves": saves_of(g.get("preserve") or [], bool(g.get("portable")), known_paths(g["id"]), prefix_marker(g["dir"]), known_exclude(g["id"]))})
     return out
 
 
