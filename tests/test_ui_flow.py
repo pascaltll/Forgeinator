@@ -19,6 +19,8 @@ def ui(request):
     import hub.ui as H
     u = H.UI()
     u.size_name = request.param
+    u._gm = False
+    u._gs_over = lambda: False      # aislada del gamescope real de la Ally (si no, un toque se ignora por «menú de Steam encima»)
     yield u
     try:
         u.running = False

@@ -4,6 +4,7 @@
 
 ## 3.78
 - Fallo: `launcher_games` contaba como juego la plantilla `_template.toml` («mi-juego», sin carpeta), aunque la propia plantilla dice que los archivos que empiezan por «_» se ignoran (y `autofix` ya los saltaba). Aparecía en recuentos, en la actualización y en las copias de partidas. Prueba: `tests/test_v378.py`.
+- Pruebas: los «fallos conocidos» `test_v310`, `test_v292`, `test_v201` y dos de desplazamiento **no eran de la interfaz**: en la Ally (Modo Juego) `_gs_over()` lee el gamescope real («menú de Steam encima») e `in_game_mode()` es cierto, y la interfaz ignora o retrasa toques y mando a propósito (v3.18/v3.21). Los fixtures de `test_ui_flow.py` y `test_temas_y_fuzz.py` y `test_v310` ahora fijan `_gs_over`/`_gm`. 127 pasan en la Ally (antes 3 fallaban).
 - Revisión juego por juego (solo lectura, 31 juegos): ver `docs/revision-juegos-2026-12-20.md`.
 
 ## 3.77

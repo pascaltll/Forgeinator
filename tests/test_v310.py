@@ -147,6 +147,10 @@ def test_un_toque_normal_sigue_funcionando(ui):
     ui.set_look(theme="limpio", fx="perf")
     ui.go_tab("settings")
     run(ui, 3)
+    # Aislada del equipo real: en el Modo Juego de la Ally `_gs_over()` mira el gamescope de verdad («menú de Steam encima») y la
+    # interfaz ignora el toque a propósito (v3.18); aquí se prueba el toque normal, no esa guarda.
+    ui._gs_over = lambda: False
+    ui.mute_until = 0
     w = next(x for x in ui.widgets if str(x.key).startswith("cat:"))
     pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=w.rect.center, button=1))
     run(ui, 1)

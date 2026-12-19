@@ -43,6 +43,10 @@ def H():
 @pytest.fixture(scope="module")
 def ui(H):
     u = H.UI()
+    # Aislada del equipo real: en la Ally (Modo Juego) `_gs_over()` mira el gamescope de verdad y `in_game_mode()` es cierto, y la
+    # interfaz ignora o retrasa a propósito mando y toques (v3.18/v3.21). Estas pruebas miden la interfaz, no esas guardas.
+    u._gs_over = lambda: False
+    u._gm = False
     yield u
     u.running = False
 
