@@ -54,6 +54,10 @@ class _Fake:
         self.calls += 1
         return {"installed": e["id"] in ("j1", "j2"), "version": "1"}
 
+    def _juegos(self):                                      # v3.68: los recuentos son por juego
+        from hub import ui_explore
+        return ui_explore.ExploreMixin._juegos(self)
+
     def rk(self, e):
         return e["id"]
 

@@ -43,6 +43,34 @@ def zip_members(path):
         return [(i.filename, i.file_size, i.CRC) for i in z.infolist() if not i.is_dir()]
 
 
+GOD_DATA = re.compile(r"\.data[/\\]Data\d{4}$", re.I)
+GOD_NOTE = ("Viene en formato GOD (Games on Demand de Xbox 360), no es una imagen de disco: este juego no lo podrá usar. "
+            "Hace falta el .iso de tu disco o la carpeta del juego ya extraída.")
+
+
+def member_names(path) -> list:
+    """v3.43: nombres de lo que trae un .zip/.7z/.rar, sin extraer nada. [] si no se puede leer."""
+    p = Path(path)
+    try:
+        if p.suffix.lower() == ".zip":
+            return [x[0] for x in zip_members(p)]
+        t = sevenz()
+        if not t or p.suffix.lower() not in (".7z", ".rar"):
+            return []
+        if "bsdtar" in Path(t).name:
+            rc, txt = _run([t, "-tf", p])
+            return [] if rc else txt.splitlines()
+        rc, txt = _run([t, "l", "-slt", "-ba", "--", p])
+        return [] if rc else [x[7:] for x in txt.splitlines() if x.startswith("Path = ")]
+    except (OSError, UnicodeError, zipfile.BadZipFile):
+        return []
+
+
+def problem(path) -> str:
+    """v3.43: por qué este archivo no le va a servir a un port («» si no se ve ningún motivo)."""
+    return GOD_NOTE if any(GOD_DATA.search(n) for n in member_names(path)) else ""
+
+
 def peek_zip(path, req) -> dict:
     """Mira DENTRO de un .zip sin extraerlo: CRC32 (gratis en el índice), y serial en los primeros MiB."""
     out = {"ok": False, "how": "", "member": ""}
@@ -92,6 +120,9 @@ def _pick(names, want):
     if cues:
         stems = {Path(c).stem for c in cues}
         ok = [n for n in names if Path(n).stem in stems or n in cues] or ok
+    clone = {Path(n).with_suffix("") for n in names if n.lower().endswith(".ccd")}
+    if clone:                                     # CloneCD: .ccd, .img, .sub y .cue van juntos
+        ok += [n for n in names if Path(n).with_suffix("") in clone and Path(n).suffix.lower() in (".ccd", ".img", ".sub", ".cue") and n not in ok]
     return ok
 
 
@@ -104,15 +135,24 @@ def resolve(path, req, cb=None) -> dict:
         return {"path": p, "how": "", "note": "", "need": ""}
     if k == "proprietary":
         return {"path": None, "how": "", "need": "", "note": f"{p.suffix.lower()}: {PROPRIETARY[p.suffix.lower()]}. Hub no lo descifra ni lo convierte: usa tu propio volcado en formato estándar (iso/bin/chd…)."}
+    bad = problem(p) if k == "archive" else ""
+    if bad:                                   # v3.43: se avisa antes de gastar gigas extrayendo
+        return {"path": None, "how": "", "need": "", "note": bad}
     out = work_dir() / re.sub(r"[^\w.-]+", "_", p.stem)
+    fresh = not out.is_dir() or not any(out.iterdir())   # v3.44: solo se quita lo que se extraiga ahora
     out.mkdir(parents=True, exist_ok=True)
+
+    def nothing(why):                        # v3.44: sin juego dentro no se dejan gigas sueltos; el comprimido se conserva
+        if fresh:
+            shutil.rmtree(out, ignore_errors=True)
+        return {"path": None, "how": "", "need": "", "note": f"{why} El archivo descargado sigue en {p}"}
     try:
         if p.suffix.lower() == ".zip":
             with zipfile.ZipFile(p) as z:
                 names = [i.filename for i in z.infolist() if not i.is_dir()]
                 sel = _pick(names, want)
                 if not sel:
-                    return {"path": None, "how": "", "need": "", "note": "El zip no contiene ningún iso/bin/cue/rom reconocible."}
+                    return nothing("El zip no contiene ningún iso/bin/cue/rom reconocible.")
                 _need_space(p, 4)
                 for n in sel:
                     dest = out / Path(n).name
@@ -120,6 +160,8 @@ def resolve(path, req, cb=None) -> dict:
                         with z.open(n) as src, open(dest, "wb") as dst:
                             shutil.copyfileobj(src, dst, 1 << 20)
             main = next((out / Path(n).name for n in sel if Path(n).suffix.lower() in want), out / Path(sel[0]).name)
+            if main.suffix.lower() == ".ccd":     # nunca el índice solo como archivo principal
+                main = next((main.with_suffix(x) for x in (".cue", ".img") if main.with_suffix(x).is_file()), main)
             return {"path": main, "how": "extraído del zip", "note": "", "need": ""}
         if p.suffix.lower() in (".7z", ".rar"):
             t = sevenz()
@@ -129,10 +171,12 @@ def resolve(path, req, cb=None) -> dict:
             argv = [t, "x", "-y", f"-o{out}", str(p)] if "bsdtar" not in t else [t, "-xf", str(p), "-C", str(out)]
             rc, txt = _run(argv)
             if rc:
-                return {"path": None, "how": "", "need": "", "note": "No pude extraer: " + txt.strip()[-200:]}
+                return nothing("No pude extraer: " + txt.strip()[-200:] + ".")
             found = [x for x in out.rglob("*") if x.is_file()]
             sel = _pick([str(x) for x in found], want)
-            return {"path": Path(sel[0]) if sel else None, "how": "extraído del archivo", "note": "" if sel else "El archivo no contiene un iso/bin/cue reconocible.", "need": ""}
+            if not sel:
+                return nothing("El archivo no contiene un iso/bin/cue reconocible.")
+            return {"path": Path(sel[0]), "how": "extraído del archivo", "note": "", "need": ""}
         if p.suffix.lower() == ".chd":
             t = tool("chdman")
             if not t:

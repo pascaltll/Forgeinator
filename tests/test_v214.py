@@ -55,6 +55,6 @@ def test_enlace_al_juego_dentro_de_windows(juego, ui, tmp_path, monkeypatch):
     monkeypatch.setattr(ui, "inst", lambda e: {"launcher_id": "sh"})
     ui._osv.clear()
     t = ui.link_game_win(e)
-    assert t and t.is_symlink() and t.resolve() == rom.resolve()
+    assert t and library.is_link(t) and t.samefile(rom)
     assert t.parent == d / "windows"
     assert not (exe.parent / "juego.iso").exists(), "no escribe en la carpeta del juego del usuario"

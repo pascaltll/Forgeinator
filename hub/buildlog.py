@@ -14,6 +14,12 @@ def _f():
 def record(entry, container, cmd, jobs, ok, secs, error=""):
     row = {"t": int(time.time()), "id": entry.get("id"), "name": entry.get("name"), "container": container or "",
            "cmd": cmd or "", "jobs": jobs, "ok": bool(ok), "secs": round(secs, 1), "error": error[:200]}
+    if ok:
+        try:                                              # v3.48: con qué archivo quedó compilado
+            from . import estado, library
+            estado.note_build(entry.get("id"), library.link_get(entry.get("id")))
+        except Exception:  # noqa: BLE001
+            pass
     try:
         _f().parent.mkdir(parents=True, exist_ok=True)
         with open(_f(), "a", encoding="utf-8") as f:

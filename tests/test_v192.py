@@ -97,9 +97,10 @@ def test_ajustes_dibuja_solo_lo_visible_y_baja_los_fps_en_reposo(H, ui):
     ui.set_look(theme="prototipo", fx="perf")
     ui.go_tab("settings")
     ui.adv_open = True
+    ui.set_page = "maint"                       # v3.39: lo avanzado está dentro de su categoría
     run(ui, 4)
     claves = {w.key for w in ui.widgets}
-    assert {"launchlogs", "doctor", "covers"} <= claves, "las filas fuera de pantalla deben seguir registradas para la cruceta"
+    assert {"launchlogs", "doctor", "report"} <= claves, "las filas fuera de pantalla deben seguir registradas para la cruceta"
     ui.t_act = 0
     ui.toast_t = 0
     assert ui.target_fps() == 20, dict(modal=(ui.modal or {}).get("title"), perf=ui.perf.on, held=ui.held, tab=ui.tab)

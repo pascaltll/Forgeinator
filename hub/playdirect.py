@@ -21,6 +21,23 @@ def _fallback(lid, extra, why):
     return 3
 
 
+def offer_disc(cwd):
+    """v3.51: si Forgeinator dejó anotado el disco de este juego, su «elige el archivo» se contesta solo (hub/selector/zenity)."""
+    try:
+        disc = (Path(cwd) / ".hub-disc").read_text(encoding="utf-8").strip()
+        shim = Path(__file__).resolve().parent / "selector"
+        if not disc or not Path(disc).is_file() or not (shim / "zenity").is_file():
+            return
+        if not os.access(shim / "zenity", os.X_OK):      # un zip puede perder el permiso de ejecución
+            os.chmod(shim / "zenity", 0o755)
+        once = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / f"forgeinator-disco-{os.getpid()}"
+        once.unlink(missing_ok=True)
+        os.environ.update(HUB_DISC=disc, HUB_DISC_ONCE=str(once), SDL_FILE_DIALOG_DRIVER="zenity",
+                          PATH=f"{shim}{os.pathsep}{os.environ.get('PATH', '/usr/bin')}")
+    except OSError:
+        pass
+
+
 def main(argv):
     global LAUNCHER
     if argv[:1] == ["--root"] and len(argv) >= 2:
@@ -41,6 +58,8 @@ def main(argv):
         if miss:
             return _fallback(lid, extra, f"faltan archivos del juego ({miss[0]})")
         launch = runner.build(game, extra)
+        offer_disc(getattr(launch, "cwd", None) or ".")
+        launch = runner.build(game, extra)          # el entorno del juego ya con el selector
         try:
             from core.log import setup             # mismo registro que el launcher: state/<id>.log
             setup(game.id).info("arranque directo desde Recomp Hub (sin pantalla del launcher): %s", launch.cmd)
@@ -48,6 +67,18 @@ def main(argv):
             pass
     except Exception as ex:  # noqa: BLE001
         return _fallback(lid, extra, f"{type(ex).__name__}: {ex}")
+    try:                                                       # v3.46: el contenedor del juego, listo antes de abrirlo
+        import despierta                                       # vive junto a este archivo
+        despierta.prepare(launch.cmd, getattr(launch, "cwd", None))
+    except Exception as ex:  # noqa: BLE001
+        print(f"[arranque directo] {lid}: no pude preparar el contenedor: {ex}", file=sys.stderr, flush=True)
+    try:                                                       # v3.53: SacredFire sin carpeta del juego → la tuya
+        import sacred
+        found = sacred.prepare(launch.cmd if isinstance(launch.cmd, (list, tuple)) else [launch.cmd])
+        if found:
+            print(f"[arranque directo] {lid}: carpeta del juego anotada: {found}", file=sys.stderr, flush=True)
+    except Exception as ex:  # noqa: BLE001
+        print(f"[arranque directo] {lid}: no pude anotar la carpeta del juego: {ex}", file=sys.stderr, flush=True)
     print(f"[arranque directo] {lid}: {launch.cmd}", file=sys.stderr, flush=True)
     launch.exec()                                  # no vuelve
     return 0

@@ -1,6 +1,10 @@
 {
  "_nota": "Diccionario proyecto → juego. Cada entrada: repos (owner/repo, sin mayúsculas importa), ids (id de tarjeta) o names (trozos del nombre) + game (nombre del juego) + aliases (cómo lo busca la gente). Tus propias entradas van en data/games.local.json con el mismo formato.",
  "games": [
+  {"ids": ["ad-periblugaming-toystory2recomp"], "game": "Toy Story 2", "art": "Toy Story 2: Buzz Lightyear to the Rescue!"},
+  {"ids": ["gow2hd-windows", "ad-sethlikepie-gow2hd-windows"], "game": "God of War II", "aliases": ["gow2", "kratos"]},
+  {"ids": ["hercules-recompiled"], "game": "Hercules", "art": "Disney's Hercules: Action Game"},
+  {"ids": ["fifa-street-pc-port"], "game": "FIFA Street", "art_year": 2012, "aliases": ["restreet", "fifa"]},
   {"repos": ["HarbourMasters/Shipwright"], "game": "The Legend of Zelda: Ocarina of Time", "aliases": ["ship", "soh", "harkinian", "oot", "ocarina", "zelda 64"]},
   {"repos": ["HarbourMasters/2ship2harkinian"], "game": "The Legend of Zelda: Majora's Mask", "aliases": ["2ship", "2s2h", "majora", "mm", "harkinian"]},
   {"repos": ["Mr-Wiseguy/Zelda64Recomp"], "game": "The Legend of Zelda: Majora's Mask", "aliases": ["majora", "mm", "zelda 64 recomp"]},
@@ -37,7 +41,7 @@
   {"repos": ["z3xox/Tenkaichi3Decomp"], "game": "Dragon Ball Z: Budokai Tenkaichi 3", "aliases": ["bt3", "dbz", "dragon ball", "budokai", "tenkaichi"]},
   {"ids": ["dbz-bt4-tag-team-decomp"], "names": ["tenkaichi 4"], "game": "Dragon Ball Z: Budokai Tenkaichi 4", "aliases": ["bt4", "dbz", "dragon ball", "budokai", "tenkaichi"]},
   {"repos": ["CameronRedmore/Crash-Team-Racing-Turbocharged"], "game": "Crash Team Racing", "aliases": ["ctr", "crash", "turbocharged"]},
-  {"repos": ["Ryu7w7/OCTR-NitroFueled-PC"], "game": "Crash Team Racing Nitro-Fueled", "aliases": ["ctr", "crash", "nitro fueled", "octr"]},
+  {"repos": ["Ryu7w7/OCTR-NitroFueled-PC"], "game": "Crash Team Racing Nitro-Fueled", "art": "CTR: Crash Team Racing - Nitro-Fueled", "aliases": ["ctr", "crash", "nitro fueled", "octr"]},
   {"repos": ["FelipePrado0/SpartanPort"], "game": "God of War III", "aliases": ["gow", "gow3", "kratos", "spartan"]},
   {"repos": ["SpeedBreakerProject/speedbreaker"], "game": "Need for Speed: Most Wanted", "aliases": ["nfs", "mw", "most wanted", "speedbreaker"]},
   {"repos": ["elmasas/lcs-recomp"], "game": "Grand Theft Auto: Liberty City Stories", "aliases": ["gta", "lcs", "liberty city"]}

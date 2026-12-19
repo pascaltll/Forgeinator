@@ -24,7 +24,7 @@ def test_enlace_en_carpeta_de_linux_y_cwd(ui, tmp_path, monkeypatch):
     monkeypatch.setattr(ui, "os_state", lambda lid: {"split": False, "root": None})
     monkeypatch.setattr(osver, "folders", lambda lid: {"dir": str(proj), "cwd": str(cwd)})
     made = ui.link_game_linux(e)
-    assert (proj / "mi.iso").is_symlink() and (cwd / "mi.iso").is_symlink() and len(made) == 2
+    assert library.is_link((proj / "mi.iso")) and library.is_link((cwd / "mi.iso")) and len(made) == 2
     assert ui.link_game_linux(e)                      # idempotente
     (cwd / "mi.iso").unlink()
     (cwd / "mi.iso").write_text("real")

@@ -64,7 +64,7 @@ def _get(path, params=None, raw=False, timeout=20):
 def search(term):
     """[{id, name}] candidatos para el nombre."""
     d = _get("/search/autocomplete/" + urllib.parse.quote(term, safe=""))
-    return [{"id": g["id"], "name": g.get("name", "?")} for g in (d.get("data") or [])][:12]
+    return [{"id": g["id"], "name": g.get("name", "?"), "date": g.get("release_date") or 0} for g in (d.get("data") or [])][:12]
 
 
 def images(kind, game_id, limit=12):

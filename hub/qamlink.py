@@ -72,12 +72,12 @@ def ping(timeout: float = 1.0) -> dict:
 
 
 def game_request(lid: str, name: str, exe: str, start_dir: str = "", launch_options: str = "", art: dict = None, appid=None,
-                 run_delay_ms: int = 0) -> dict:
+                 run_delay_ms: int = 0, collection: str = "Forgeinator") -> dict:
     """La parte «game» de la petición. key es estable (el mismo juego siempre da el mismo atajo). run_delay_ms: QAM Rail espera eso
     antes de RunGame (si Hub es a su vez un juego de Steam, Steam no abre otro hasta que Hub se cierra)."""
     g = {"key": f"forgeinator:{lid}", "name": name, "exe": exe, "start_dir": start_dir or str(Path(exe).parent),
          "launch_options": launch_options, "art": {k: str(v) for k, v in (art or {}).items() if k in ART_KEYS and v and Path(v).is_file()},
-         "run_delay_ms": int(run_delay_ms)}
+         "run_delay_ms": int(run_delay_ms), "collection": collection or ""}      # v3.36: colección de Steam (QAM Rail dev.178)
     if appid:
         g["appid"] = int(appid)
     return g

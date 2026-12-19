@@ -21,7 +21,20 @@ import urllib.parse
 
 from . import themes as hubthemes
 from . import a11y as a11ymod
+from . import autofix
 from . import directplay
+from . import juegos
+from . import instalar
+from . import telon
+from . import estado
+from . import copias
+from . import sacred
+from . import ready
+from . import rejected
+from . import srcbuild
+from . import fondo
+from .ui_downloads import download_hints, plain_error
+from .ui_homes import short_title, variant_of
 from . import channel as chan
 from . import qamlink
 from . import remote
@@ -29,7 +42,7 @@ from . import service
 from . import report
 from . import plugins
 from . import crt, pixel, sketch
-from . import selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview
+from . import selfupd, selfupdate, gamedict, buildplan, sfx, auth, build, catalog, config, downloads, gamepad, ghapi, github, install, dlwatch, esde, formats, library, port, roms, hubbrowser, received, gamecfg, cmdjob, artgen, steamsetup, sgdb, artsrc, recompsite, gsfocus, catalogservice, catalogjobs, quiversrc, trash, perf, covers, buildlog, doctor, ghcookies, ghstats, platformart, icons, launchlog, osver, steamlib, power, recipes, peek, discid, fonts, launchwatch, themes_fam, ownwine, lcheck, nethttp, history, diag, haptic, logview, steamart
 
 BG = (10, 10, 12)            # estilo Apple oscuro: negro casi puro, capas de gris «sistema»
 PANEL = (28, 28, 30)
@@ -164,6 +177,9 @@ def _gamescope_running():
 TAP_WAIT = 0.25                                        # v3.18: espera de un clic «instantáneo» (posible atajo de Steam)
 CHORD_WIN = 0.12                                       # v3.17: ventana para reconocer «guía + botón» (atajos de Steam)
 _MOTION_EV = (pygame.MOUSEMOTION, pygame.FINGERMOTION, pygame.MOUSEWHEEL)
+_USER_EV = {getattr(pygame, n) for n in ("KEYDOWN", "KEYUP", "TEXTINPUT", "MOUSEBUTTONDOWN", "MOUSEBUTTONUP", "MOUSEMOTION", "MOUSEWHEEL", "FINGERDOWN",
+                                         "FINGERUP", "FINGERMOTION", "JOYBUTTONDOWN", "JOYBUTTONUP", "JOYAXISMOTION", "JOYHATMOTION",
+                                         "CONTROLLERBUTTONDOWN", "CONTROLLERBUTTONUP", "CONTROLLERAXISMOTION") if hasattr(pygame, n)}
 ANIM = None                                                # fondo animado del tema: "aurora" · "stars" · "embers"
 FONTK = 1.0                                                # la monoespaciada es más ancha: el tema la encoge para que quepa
 FONT = PATTERN = None                                      # tipografía ("serif"/"mono") y trama del fondo ("grid"/"scan") del tema
@@ -290,6 +306,7 @@ class UI(*_PARTS):
         self._fonts, self._tc = {}, {}
         self._glyph_ok, self.glyph_subs, self._sane_c, self._fit_c = {}, {}, {}, {}
         threading.Thread(target=lambda: launchlog.scan_orphans(), daemon=True).start()
+        threading.Thread(target=lambda: autofix.scan(), daemon=True).start()          # v3.46: reparaciones automáticas
         self._font_path = pygame.font.match_font("notosans,dejavusans,liberationsans,arial") or None
         self._font_bold = pygame.font.match_font("notosans,dejavusans,liberationsans,arial", bold=True) or self._font_path
         # estado
@@ -1156,18 +1173,22 @@ class UI(*_PARTS):
             if self.cfg.get("check_on_start", False):
                 print("[inicio] comprobando versiones nuevas de lo instalado (Ajustes › Comprobar al arrancar)", file=sys.stderr, flush=True)
                 self.check_all()
+        self._repaso_tick(now)
+        self._juegos_tick(now)
         sw = getattr(self, "steam_wait", None)
         if sw and not self.exit_at:
             age = now - sw["t"]
             if now - sw["chk"] >= 0.25:
                 sw["chk"] = now
-                up = bool(sw["nd"]) and launchwatch.alive(sw["lid"], sw["nd"])
+                sw["acc"] = sw.get("acc") or steamlib.launched(sw["appid"])
+                up = sw["acc"] or (bool(sw["nd"]) and launchwatch.alive(sw["lid"], sw["nd"]))
                 if up:
                     print(f"[jugar] {sw['lid']}: el juego apareció a los {age:.1f}s con Hub abierto (Steam sí lo abre con Hub en marcha); Hub se cierra", file=sys.stderr, flush=True)
                     self.steam_wait, self.exit_at = None, now + self.STEAM_COVER
-                    self.steam_cover = {"lid": sw["lid"], "nd": sw["nd"], "chk": now, "bad": 0, "t0": now, "w0": sw["t"]}
+                    self.steam_cover = {"lid": sw["lid"], "nd": sw["nd"], "appid": sw["appid"], "chk": now, "bad": 0, "t0": now, "w0": sw["t"]}
                 elif age >= self.STEAM_WAIT_MAX:
                     print(f"[jugar] {sw['lid']}: no apareció en {age:.0f}s con Hub abierto; Hub se cierra y vuelvo a pedírselo a Steam", file=sys.stderr, flush=True)
+                    telon.drop(getattr(self, "telon_tk", {}))
                     steamlib.launch_later(sw["appid"], delay=2)
                     self.steam_wait, self.exit_at = None, now + 0.4
         sc = getattr(self, "steam_cover", None)
@@ -1182,10 +1203,12 @@ class UI(*_PARTS):
                     self.exit_at = max(self.exit_at, now + 0.6)
             if now - sc["chk"] >= 0.25:
                 sc["chk"] = now
-                sc["bad"] = 0 if launchwatch.alive(sc["lid"], sc["nd"]) else sc["bad"] + 1
+                alive_ = launchwatch.alive(sc["lid"], sc["nd"]) or (sc.get("appid") is not None and steamlib.launched(sc["appid"]))
+                sc["bad"] = 0 if alive_ else sc["bad"] + 1
                 if sc["bad"] >= 3:       # v2.41: el proceso desapareció mientras Hub tapaba: no es que el juego abriera, se cerró
                     print(f"[jugar] {sc['lid']}: el juego se cerró nada más abrir; Hub NO se cierra (mira hub-run.sh / su registro)", file=sys.stderr, flush=True)
                     self.exit_at, self.steam_cover = None, None
+                    telon.drop(getattr(self, "telon_tk", {}))
                     self.toast("El juego se cerró nada más abrir. Ejecuta su hub-run.sh en un terminal para ver el motivo")
         elif sc:
             self.steam_cover = None
@@ -1244,7 +1267,7 @@ class UI(*_PARTS):
             if b not in DIRS and b != "MODE" and now - ts < CHORD_WIN and not any(qb == "MODE" for qb, _ in self.pad_q):
                 break                                  # aún puede llegar la guía: se decide en el siguiente fotograma
             self.pad_q.popleft()
-            self.t_act = now                           # el mando por evdev también cuenta como actividad (Ajustes no baja a 20 fps mientras navegas)
+            self.t_act = self.t_user = now             # el mando por evdev también cuenta como actividad (Ajustes no baja a 20 fps mientras navegas)
             # Hub lee el mando directo de /dev/input (no pasa por Steam): si hay un menú de Steam/QAM encima, ese mando también
             # le llega a Hub. Se ignora mientras Hub no tiene el foco, justo después de recuperarlo y si el evento ya es viejo.
             if b == "MODE":   # botón Steam/guía: probablemente abre un menú encima
@@ -1263,6 +1286,8 @@ class UI(*_PARTS):
             self.press(b, hold=b in DIRS, now=now)
         for e in pygame.event.get():
             self.t_act = now
+            if e.type in _USER_EV:
+                self.t_user = now                      # v3.35: solo lo que hace la persona (los eventos de ventana no cuentan)
             if e.type not in _MOTION_EV:
                 self._io_gen += 1                      # v3.14: arrastrar o mover el ratón no obliga a releer lo cacheado con memo()
             if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.FINGERDOWN, pygame.JOYBUTTONDOWN, pygame.CONTROLLERBUTTONDOWN):
@@ -1576,6 +1601,7 @@ class UI(*_PARTS):
 
     def update(self, dt):
         now = time.time()
+        self._art_sync_tick(now)
         for a, st in list(self.stick.items()):   # un stick "empujado" que no varía nada durante 3 s = deriva: se ignora hasta que vuelva al centro
             if not st["blocked"] and now - st["t"] > 3.0:
                 st["blocked"] = True
@@ -1653,6 +1679,8 @@ class UI(*_PARTS):
         if e["id"] not in c[1]:
             t0 = time.perf_counter()
             c[1][e["id"]] = install.installed_info(e, c[1]["_lg"], self.entries, c[1].get("_ix"))
+            if c[1][e["id"]]["installed"]:
+                c[1][e["id"]]["selfupd"] = selfupd.estado(c[1][e["id"]]["dir"])      # v3.37: ¿el juego se actualiza solo?
             if self.perf.on:
                 self.perf.note("installed_info", 1000 * (time.perf_counter() - t0))
         return c[1][e["id"]]
@@ -1697,8 +1725,52 @@ class UI(*_PARTS):
                     pass
                 time.sleep(0.25)
             print(f"[gh] comprobación: {n} repos instalados · {ghstats.summary()}", file=sys.stderr, flush=True)
-            self.toast(stop or f"Comprobación terminada: {n} repos instalados · {ghstats.S['notmod']} sin cambios")
+            self._inst_c = None                       # v3.41: contar con lo recién consultado
+            self.toast(stop or self._resumen_check(n))
         threading.Thread(target=job, daemon=True).start()
+
+    def _resumen_check(self, n: int) -> str:
+        """v3.41: al terminar de comprobar, decir lo que importa: cuántos juegos tienen versión nueva (y cuántos congelados se saltan)."""
+        try:
+            k = len(self.pendientes())
+        except Exception:  # noqa: BLE001
+            return f"Comprobación terminada: {n} juegos"
+        fz = len(self.cfg.get("frozen") or {})
+        cola = f" · {fz} congelado{'s' if fz != 1 else ''} sin tocar" if fz else ""
+        if k:
+            return f"{k} con versión nueva: pulsa «Actualizar todo»{cola}"
+        return f"Todo al día ({n} comprobados){cola}"
+
+    def pendientes(self) -> list:
+        """v3.38: juegos instalados con una versión posterior ya conocida, sin los congelados ni los que se actualizaron solos ni los que ya se descargan."""
+        out = []
+        for e, i, upd, rel in self._home_installed():
+            if not upd or self.frozen(e) or not ((rel or {}).get("assets") or (rel or {}).get("win_assets")):
+                continue
+            if any(d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused") for d in self.mgr.list()):
+                continue
+            out.append((e, i, rel))
+        return out
+
+    def update_all(self):
+        """v3.38: ACTUALIZAR TODO. Instala por encima (sin tocar partidas ni ajustes; lo reemplazado queda en .hub-replaced/) todo lo que tenga
+        una versión nueva, salvo lo congelado. Las descargas van a la cola de DESCARGAS y se instalan solas."""
+        todo = self.pendientes()
+        if not todo:
+            self.check_all()
+            return
+        lista = "\n".join(f"• {e['name']}: {i['version']} → {rel['tag']}" for e, i, rel in todo[:12]) + (f"\n…y {len(todo) - 12} más" if len(todo) > 12 else "")
+
+        def go():
+            n = 0
+            for e, _i, _rel in todo:
+                try:
+                    self.do_install(e, False)
+                    n += 1
+                except Exception as ex:  # noqa: BLE001
+                    print(f"[actualizar todo] {e['id']}: {ex}", file=sys.stderr, flush=True)
+            self.toast(f"Actualizando {n} juego(s): mira DESCARGAS")
+        self.confirm(f"Actualizar {len(todo)} juego(s)", lista + "\n\nSe instala por encima: tus partidas y ajustes no se tocan. Los congelados se saltan.", go)
 
     def open_detail(self, e):
         """v2.64: primero lo guardado en disco (0 llamadas). Se consulta GitHub solo si no hay nada guardado, o si hay datos y «consultar al abrir» está en SÍ
@@ -1718,6 +1790,49 @@ class UI(*_PARTS):
         if e.get("repo"):
             self.open_url(f"https://github.com/{e['repo']}")
 
+    def _wrong_disc(self, e) -> bool:
+        """v3.51: avisa ANTES de lanzar si el disco enlazado es de otra versión que la que pide el port (se puede lanzar igual)."""
+        req = e.get("requires") or {}
+        try:
+            link = library.link_get(e["id"])
+            part = library.missing_part(link) if link else ""
+            found = library.wrong_disc(link, req) if link else ""
+        except OSError:
+            return False
+        if part:
+            print(f"[jugar] «{e['id']}»: a {Path(link).name} le falta {part}", file=sys.stderr, flush=True)
+            self.toast(f"El disco está incompleto: falta «{part}» junto a «{Path(link).name}»")
+            return True
+        if not found or e["id"] in self.__dict__.get("_disc_ok", set()):
+            return False
+
+        def igual():
+            self.__dict__.setdefault("_disc_ok", set()).add(e["id"])
+            self.modal = None
+            self.play(e)
+        print(f"[jugar] «{e['id']}»: el disco es {found} y el port pide {', '.join(req['serials'])}", file=sys.stderr, flush=True)
+        self.confirm("Este disco no le sirve al juego",
+                     f"El tuyo es {found}. {req.get('note') or 'El port pide ' + ', '.join(req['serials']) + '.'}\n¿Lanzar de todos modos?", igual)
+        return True
+
+    def _ask_source(self, e, lid) -> bool:
+        """v3.58: un juego que se compila aquí y tiene cambios nuevos: preguntar antes de abrirlo (una vez por sesión)."""
+        asked = self.__dict__.setdefault("_src_asked", set())
+        if lid in asked or any(b.entry["id"] == e["id"] and b.state in ("queued", "running") for b in self.builds):
+            return False
+        n = srcbuild.news(lid)
+        if not n:
+            return False
+
+        def now():
+            asked.add(lid)
+            self.play(e)
+        self.modal = {"kind": "choice", "title": f"Hay {n} cambio{'s' if n > 1 else ''} nuevo{'s' if n > 1 else ''}", "prev": self.focus,
+                      "msg": "Puedes jugar ya con lo que tienes, o actualizar y compilar (tarda; tu juego no cambia hasta que salga bien).",
+                      "options": [("JUGAR AHORA", now), ("ACTUALIZAR Y COMPILAR", lambda: (asked.add(lid), self.src_update(e)))]}
+        self.focus = None
+        return True
+
     def play(self, e):
         exe = config.LAUNCHER / "bin" / "play"
         if not exe.exists():
@@ -1726,6 +1841,13 @@ class UI(*_PARTS):
         if self.exit_at or self.play_pr or getattr(self, "steam_wait", None):
             return
         lid = self.inst(e)["launcher_id"]
+        if self._ask_source(e, lid):
+            return
+        fixed = autofix.before_play(lid)          # v3.46: lo que se puede arreglar solo, antes de abrirlo
+        if fixed:
+            self._inst_c = None
+            self._lay_c = {}
+            self.toast("Arreglado: " + fixed[0])
         blk = self.own_block(e, lid)
         if blk:
             print(f"[jugar] «{lid}»: {blk}", file=sys.stderr, flush=True)
@@ -1741,6 +1863,8 @@ class UI(*_PARTS):
         except (OSError, ValueError, KeyError):
             pass
         if self._exe_missing(e, lid):
+            return
+        if self._wrong_disc(e):
             return
         chk = launchlog.libs_check(lid)
         miss = chk["miss"]
@@ -1803,6 +1927,7 @@ class UI(*_PARTS):
                     # (hipótesis de v1.96), se cierra Hub y se vuelve a pedir: queda en el registro qué pasó.
                     self.play_eid, self.play_id, self.play_name = e["id"], lid, e["name"]
                     self.steam_wait = {"t": time.time(), "appid": sc["appid"], "lid": lid, "nd": launchwatch.needles(lid), "chk": 0.0}
+                    self.telon_tk = telon.put() if self.gs_base is not None else {}      # v3.48: tapar el logo de Steam hasta que salga el juego
                     return
                 self.toast(f"Abriendo «{sc['name']}» con su acceso de Steam… Hub se cierra")
                 self.exit_at = time.time() + 0.4    # Steam solo abre el juego cuando Hub (otra app) ya no está en marcha
@@ -1945,6 +2070,13 @@ class UI(*_PARTS):
                 self._sc_items = []
             self._sc_t = now
         return steamlib.find(lid, name, self._sc_items)
+
+    def toggle_art_sync(self):
+        """v3.36: carátulas Steam ⇄ Forgeinator (`_art_sync_tick`)."""
+        on = self.cfg["steam_art_sync"] = not self.cfg.get("steam_art_sync", True)
+        config.save_settings(self.cfg)
+        self._as_t = 0.0 if on else time.time()                           # al encender, pasada en el siguiente fotograma
+        self.toast("Carátulas sincronizadas con Steam" if on else "Las carátulas ya no se sincronizan con Steam")
 
     def toggle_direct_play(self):
         """v3.10: abrir los juegos sin la pantalla previa del launcher (Hub ya se encarga de actualizar)."""
@@ -2393,6 +2525,7 @@ class UI(*_PARTS):
             try:
                 library.place(e, lk, d)
                 t = library.place_default(e, lk, d)
+                (d / ".hub-disc").write_text(str(t or lk) + "\n", encoding="utf-8")   # v3.51: con esto el selector del juego se contesta solo
                 if t:
                     made.append(str(t))
                 for p in library.disc_links(e["id"]).values():      # v2.42: los demás discos del port, al lado
@@ -2516,7 +2649,7 @@ class UI(*_PARTS):
     def _note_disc_link(self, e, path):
         """Si el port pide varios discos (serials) y este es uno de ellos por su ID, lo guarda para ese juego. Devuelve el ID o None."""
         sers = (e.get("requires") or {}).get("serials") or []
-        if len(sers) < 2:
+        if len(sers) < 2 or e["requires"].get("any_serial"):
             return None
         try:
             r = discid.read_id(path)
@@ -2643,6 +2776,7 @@ class UI(*_PARTS):
             sc = self.steam_shortcut(lid, e["name"])
             appid = sc["appid"] if sc else qamlink.known_appids(config.DATA).get(lid)
             games.append((lid, qamlink.game_request(lid, e["name"], str(exe), art=art, appid=appid and appid & 0xFFFFFFFF)))
+            self.__dict__.setdefault("_as_dirs", {})[lid] = Path(self.inst(e)["dir"]) / "art"
         if not games:
             self.toast("No hay juegos instalados que añadir")
             return
@@ -2656,13 +2790,156 @@ class UI(*_PARTS):
             ui_q.append(lambda: self._add_all_done(r))
         threading.Thread(target=job, daemon=True).start()
 
+    def _juegos_tick(self, now):
+        """v3.60: atiende «abre este juego» de QAM Rail y mantiene al día su ficha (a los 20 s y cuando cambian las versiones)."""
+        if os.environ.get("HUB_NOUPDATE") and not os.environ.get("HUB_WRAPPER"):
+            return                                           # pruebas y herramientas: ni leer ni escribir en la sesión real
+        if now - self.__dict__.get("_jg_t", 0) < 1.0:
+            return
+        self._jg_t = now
+        lid = juegos.take_request()
+        if lid:
+            self._jg_open = (lid, now + 30)
+        want = self.__dict__.get("_jg_open")
+        if want and not self.modal and not getattr(self, "steam_wait", None):
+            if want[0].startswith("cat:"):            # v3.65: desde Explorar de Steam, un juego del catálogo sin instalar
+                e = next((e for e in self.entries if e["id"] == want[0][4:]), None)
+            else:
+                e = next((e for e, i, *_ in self._home_installed() if i.get("launcher_id") == want[0]), None)
+            if e:
+                self._jg_open, self.rview = None, None
+                self.open_detail(e)
+            elif now > want[1]:
+                self._jg_open = None
+                self.toast("No encuentro ese juego")
+        if now - self.__dict__.setdefault("_jg_start", now) < 20:
+            return
+        found = {i["launcher_id"]: str(rel.get("tag") or "") for _e, i, upd, rel in self._home_installed() if upd and i.get("launcher_id")}
+        if found != self.__dict__.get("_jg_seen"):
+            self._jg_seen = found
+            threading.Thread(target=juegos.publish, args=(found,), daemon=True).start()
+
+    def _repaso_tick(self, now):
+        """v3.49: una vez por sesión, a los 20 s: verifica archivos enlazados y baja el arte que falta (hub/fondo.py)."""
+        if self.__dict__.get("_rp_done") or os.environ.get("HUB_NOUPDATE"):
+            return
+        if now - self.__dict__.setdefault("_rp_t", now) < 20:
+            return
+        self._rp_done = True
+        threading.Thread(target=srcbuild.warm, daemon=True).start()
+        entries = list(self.entries)
+        inst = [(e, i) for e, i, *_ in self._home_installed() if i.get("launcher_id") and i.get("dir")]
+        ids = {e["id"]: self.steam_shortcut(i["launcher_id"], e["name"]) for e, i in inst}
+        q = self.__dict__.setdefault("_uiq", [])
+
+        def pause():                       # nada de leer gigas mientras se abre un juego
+            while getattr(self, "steam_wait", None) or getattr(self, "exit_at", 0):
+                time.sleep(1.0)
+
+        def job():
+            try:
+                checked = fondo.verify_links(entries, pause)
+                grids, got = steamart.grid_dirs(), []
+                for e, i in inst:
+                    sc = ids.get(e["id"])
+                    if not sc:
+                        continue
+                    pause()
+                    d = Path(i["dir"]) / "art"
+                    year = (gamedict.info(e) or {}).get("art_year", 0)
+                    if fondo.fill_art(e["id"], fondo.titles(e, self.search_name(e)), d, fondo.missing_art(d, grids, sc["appid"]), year=year):
+                        got.append(i["launcher_id"])
+                q.append(lambda: self._repaso_done(checked, got))
+            except Exception as ex:  # noqa: BLE001 — el repaso nunca tumba la interfaz
+                print(f"[repaso] {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
+        threading.Thread(target=job, daemon=True).start()
+
+    def _repaso_done(self, checked, got):
+        for lid in got:
+            inf = next((i for e, i, *_ in self._home_installed() if i.get("launcher_id") == lid), None)
+            if inf:
+                files = {k: str(f) for k, f in self._art_scan(Path(inf["dir"]) / "art").items() if k in ("icon", "portrait", "banner", "hero", "logo")}
+                try:
+                    gamecfg.set_art(lid, files)
+                except (OSError, ValueError, KeyError) as ex:
+                    print(f"[repaso] {lid}: {ex}", file=sys.stderr, flush=True)
+        self.__dict__.pop("_artf", None)
+        self.__dict__.pop("_st_c", None)
+        self._cov, self._as_t = {}, 0.0            # la sincronización de carátulas las envía a Steam en la siguiente pasada
+        print(f"[repaso] terminado: {checked} archivo(s) verificado(s), arte nuevo en {len(got)} juego(s)", file=sys.stderr, flush=True)
+        if checked or got:
+            self.toast(f"Repaso: {checked} archivo(s) verificado(s) · arte nuevo en {len(got)} juego(s)")
+
+    ART_SYNC_EVERY = 60.0        # v3.36: s entre pasadas de la sincronización de carátulas con Steam
+    ART_PUSH_AGAIN = 1800.0      # s antes de reintentar el envío de un juego que no llegó
+
+    def _art_sync_tick(self, now):
+        """v3.36: cada minuto, en segundo plano, carátulas de Steam ⇄ Forgeinator (`hub/steamart.py`) de los juegos que ya están en Steam."""
+        if not self.cfg.get("steam_art_sync", True) or self.__dict__.get("_as_busy"):
+            return
+        if now - self.__dict__.setdefault("_as_t", now - self.ART_SYNC_EVERY + 20) < self.ART_SYNC_EVERY:
+            return
+        self._as_t = now
+        cands, by_lid = [], {}
+        for e, i, *_ in self._home_installed():
+            lid = i.get("launcher_id")
+            if lid and i.get("dir"):
+                cands.append((lid, e["name"], Path(i["dir"]) / "art"))
+                by_lid[lid] = e
+        if not cands:
+            return
+        self._as_busy = True
+        q = self.__dict__.setdefault("_uiq", [])
+
+        def job():
+            try:
+                ids = qamlink.known_appids(config.DATA)
+                items = steamlib.shortcuts()                                # el appid recordado o, si no, el acceso que ya está en Steam
+                games = []
+                for lid, name, d in cands:
+                    sc = steamlib.find(lid, name, items)
+                    a = (sc["appid"] if sc else None) or ids.get(lid)
+                    if a:
+                        games.append((lid, int(a) & 0xFFFFFFFF, d))
+                r = steamart.sync(games, config.DATA / "steam-art-sync.json")
+                r["qam"] = bool(r["push"]) and bool(qamlink.ping().get("ok"))     # aquí, no en la interfaz: puede tardar 1 s
+            except Exception as ex:  # noqa: BLE001 — una pasada fallida no puede tumbar la interfaz; se reintenta al minuto
+                r = {"pulled": [], "push": [], "errors": [f"{type(ex).__name__}: {ex}"]}
+            q.append(lambda: self._art_sync_done(r, by_lid))
+        threading.Thread(target=job, daemon=True).start()
+
+    def _art_sync_done(self, r, by_lid):
+        self._as_busy = False
+        for err in r["errors"][:5]:
+            print(f"[carátulas] {err}", file=sys.stderr, flush=True)
+        if r["pulled"]:
+            names = sorted({by_lid[lid]["name"] for lid, _k in r["pulled"] if lid in by_lid})
+            print(f"[carátulas] de Steam: {', '.join(f'{lid}/{k}' for lid, k in r['pulled'])}", file=sys.stderr, flush=True)
+            self.__dict__.pop("_artf", None)
+            self._cov = {}
+            self.toast(f"Carátula de Steam: {', '.join(names[:2])}{'…' if len(names) > 2 else ''}")
+        last = self.__dict__.setdefault("_as_push_t", {})
+        now = time.time()
+        push = [lid for lid in r["push"] if lid in by_lid and now - last.get(lid, 0) > self.ART_PUSH_AGAIN]
+        if push and not getattr(self, "_qam_busy", False) and r.get("qam"):
+            for lid in push:
+                last[lid] = now
+            print(f"[carátulas] a Steam: {', '.join(push)}", file=sys.stderr, flush=True)
+            self.steam_add_all([by_lid[lid] for lid in push])
+
     def _add_all_done(self, r):
+        self._jg_seen = None                                              # v3.59: los accesos nuevos entran en la ficha
         self._qam_busy = False
         if not r["ok"]:
             self.toast(f"No pude añadirlos: {r['error']}")
         else:
             for lid, appid in r["appids"].items():
                 qamlink.remember_appid(config.DATA, lid, appid)
+            try:
+                steamart.mark_pushed(config.DATA / "steam-art-sync.json",
+                                     [(lid, d) for lid, d in self.__dict__.get("_as_dirs", {}).items() if lid in r["appids"]])
+            except OSError as ex:
+                print(f"[carátulas] no pude anotar el envío: {ex}", file=sys.stderr, flush=True)
             self._sc_t = 0
             self.toast(f"Steam: {r['created']} nuevo(s), {r['updated']} actualizado(s)" + (f", {len(r['failed'])} con error" if r["failed"] else ""))
         print(f"[steam] añadir todos por QAM: ok={r['ok']} nuevos={r['created']} actualizados={r['updated']} errores={r['failed'][:5]} {r['error']}",
@@ -3006,6 +3283,8 @@ class UI(*_PARTS):
     def art_game(self, g):
         a = self.art
         a["gid"], a["gname"], a["step"] = g["id"], g["name"], "kind"
+        if a.get("src") == "sgdb":
+            fondo.remember(a["e"]["id"], g["name"])
         self.focus, self.reveal = None, True
         self.art_kind(a["kind"])
 
@@ -3321,15 +3600,15 @@ class UI(*_PARTS):
                     yy += self.n(25)
             return p, yy + self.n(12)
 
-        p, yy = panel("PARTIDAS Y CONFIGURACIÓN", [
-            ("Partidas y ajustes del juego: " + ("dentro de su carpeta (config/ y data/), se mueven con el juego" if st["portable"]
-                                                  else "en ~/.config y ~/.local/share (lo normal en Linux)"), TXT if st["portable"] else DIM),
-            ("El juego arranca en: " + ("tu carpeta de ROMs. Su diálogo «abrir archivo» empieza ahí, pero también guardará ahí su configuración"
-                                        if st["libcwd"] else "su propia carpeta (recomendado: su configuración se queda con el juego)"), WARN if st["libcwd"] else DIM)], 2)
-        self.button("sport", (px, yy, inner, self.n(72)), ("GUARDAR PARTIDAS FUERA DE LA CARPETA DEL JUEGO" if st["portable"] else "GUARDAR PARTIDAS DENTRO DE LA CARPETA DEL JUEGO"),
-                    lambda: self.toggle_portable(e), size=18, enabled=reg)
+        own = bool(inf["installed"]) and (Path(inf["dir"]) / "portable.txt").is_file()      # modo portátil del propio juego
+        lines = [("Se guardan dentro de la carpeta del juego." if st["portable"] or own else "Se guardan en ~/.config y ~/.local/share.", TXT)]
+        if st["libcwd"]:
+            lines.append(("El juego arranca en tu carpeta de ROMs.", WARN))
+        p, yy = panel("PARTIDAS", lines, 2)
+        self.button("sport", (px, yy, inner, self.n(72)), ("GUARDAR FUERA DEL JUEGO" if st["portable"] else "GUARDAR CON EL JUEGO"),
+                    lambda: self.toggle_portable(e), size=18, enabled=reg and not own)
         yy += self.n(86)
-        self.button("scwd", (px, yy, inner, self.n(72)), ("QUE ARRANQUE EN SU CARPETA (RECOMENDADO)" if st["libcwd"] else "QUE ARRANQUE EN TU CARPETA DE ROMS"),
+        self.button("scwd", (px, yy, inner, self.n(72)), ("ARRANCAR EN SU CARPETA" if st["libcwd"] else "ARRANCAR EN MIS ROMS"),
                     lambda: self.toggle_libcwd(e), "primary" if st["libcwd"] else "normal", 17, enabled=reg and bool(st["libcwd"] or lk))
         y = p.bottom + self.n(24)
 
@@ -3338,61 +3617,97 @@ class UI(*_PARTS):
         names = {"icon": "icono", "portrait": "portada", "banner": "banner", "hero": "fondo", "logo": "logo"}
         have_ = [v for k, v in names.items() if k in af]
         miss_ = [v for k, v in names.items() if k not in af]
-        key_ok = bool(sgdb.key())
-        lines_ = [("Tiene: " + (", ".join(have_) if have_ else "ninguna imagen propia todavía") + (".  Faltan: " + ", ".join(miss_) + "." if have_ and miss_ else "."), OK if have_ else DIM),
-                  ("Se guardan en " + str(Path(inf["dir"]) / "art") + ". " + ("SteamGridDB: clave guardada." if key_ok else "SteamGridDB: falta la clave (se pide al elegir arte)."), DIM)]
+        lines_ = [("Tiene: " + (", ".join(have_) if have_ else "ninguna imagen propia todavía") + (".  Faltan: " + ", ".join(miss_) + "." if have_ and miss_ else "."), OK if have_ else DIM)]
         p, yy = panel("ARTE DEL JUEGO", lines_, 1)
         hb = (inner - 2 * self.n(14)) // 3
         self.button("sartg", (px, yy, hb, self.n(72)), "ELEGIR ARTE", lambda: self.art_open(e), "primary", 19, enabled=reg)
-        self.button("sartc", (px + hb + self.n(14), yy, hb, self.n(72)), "USAR MI IMAGEN", lambda: self.custom_art(e), size=18, enabled=reg)
-        self.button("sartx", (px + 2 * (hb + self.n(14)), yy, hb, self.n(72)), "QUITAR ARTE PROPIO",
+        self.button("sartc", (px + hb + self.n(14), yy, hb, self.n(72)), "MI IMAGEN", lambda: self.custom_art(e), size=18, enabled=reg)
+        self.button("sartx", (px + 2 * (hb + self.n(14)), yy, hb, self.n(72)), "QUITAR",
                     lambda: self.confirm("¿Quitar el arte propio?", "El juego dejará de usar estas imágenes en el launcher y en Steam. Los archivos de art/ no se borran.", lambda: self.clear_art(e)),
                     "ghost", 16, enabled=reg and st.get("art", False))
         y = p.bottom + self.n(24)
-        p, yy = panel("STEAM", [("Crea el acceso (.sh) del juego y, desde el modo escritorio, añádelo a Steam con su icono y arte.", DIM)], 1)
+        p, yy = panel("STEAM", [("Acceso del juego con su icono y arte.", DIM)], 1)
         bw = (inner - self.n(14)) // 2
         self.button("sart", (px, yy, bw, self.n(72)), "GENERAR ACCESO (.sh)", lambda: self.steam_art(e), size=18, enabled=reg)
         self.button("sapp", (px + bw + self.n(14), yy, bw, self.n(72)), "AÑADIR A STEAM", lambda: self.steam_apply(e), size=18, enabled=reg)
         return p.bottom + self.n(24)
 
+    def src_update(self, e):
+        """v3.57: trae los cambios y compila aparte; el juego solo cambia si sale bien."""
+        r = srcbuild.recipe(self.inst(e)["launcher_id"])
+        if not r:
+            return
+        if any(b.entry["id"] == e["id"] and b.state in ("queued", "running") for b in self.builds):
+            self.toast("Ya se está compilando")
+            return
+
+        def go():
+            job = srcbuild.Job(e, r)
+            self.builds.append(job)
+            job.start()
+            self.toast("Compilando… mira DESCARGAS")
+        self.confirm("¿Actualizar y compilar?", "Puede tardar bastantes minutos. El juego que tienes no cambia hasta que la compilación salga bien.", go)
+
+    def source_card(self, e, lid, x0, y, colw):
+        """Ficha → Versión de un juego que se compila aquí."""
+        st = srcbuild.status(lid)
+        h = self.n(268)
+        self.rr((x0, self.cy(y), colw, h), PANEL, 22)
+        px, iw = x0 + self.n(24), colw - self.n(48)
+        self.text("SE COMPILA EN TU EQUIPO", px, self.cy(y + self.n(18)), 18, DIM, True)
+        if st is None:
+            head, col, sub_ = "Mirando si hay cambios…", DIM, ""
+        else:
+            when = time.strftime("%d/%m", time.localtime(st["built"])) if st["built"] else "?"
+            sub_ = f"Compilado el {when}" + (f" · {st['commit']}" if st["commit"] else "")
+            n = st["news"]
+            head, col = (f"{n} cambio{'s' if n > 1 else ''} nuevo{'s' if n > 1 else ''}", WARN) if n else ("Al día", OK)
+        self.text(head, px, self.cy(y + self.n(52)), 26, col, True, iw)
+        self.text(sub_, px, self.cy(y + self.n(92)), 18, TXT, False, iw)
+        self.button("srcupd", (px, y + self.n(128), iw, self.n(72)), "Actualizar y compilar", lambda: self.src_update(e),
+                    "primary" if st and st["news"] else "normal", 19, enabled=bool(st and st["news"]))
+        self.button("srccheck", (px, y + self.n(206), iw, self.n(52)), "Buscar cambios", lambda: srcbuild.status(lid, force=True), "ghost", 16)
+        return y + h + self.n(16)
+
     def do_install(self, e, clean=None):
+        inf = self.inst(e)
         rel = self.rel_for(e) or {}
         assets = rel.get("assets") or []
         wa = rel.get("win_assets") or []
         # v3.10: INSTALAR/ACTUALIZAR desde cualquier sitio (X, Inicio, menú de pulsación larga) sigue a la versión que toca: si la release
         # solo trae Windows, o en la ficha se eligió Windows, se instala la de Windows con Proton (antes: «no hay build compatible»)
-        if wa and self.asset_view(e, self.inst(e), assets, wa) == "windows":
-            return self.install_windows_dl(e, fresh=not self.inst(e)["installed"])
-        if not assets:
+        view = self.asset_view(e, inf, assets, wa) if wa else "linux"
+        step = instalar.decide(inf, rel, view, bool(inf["installed"] and srcbuild.recipe(inf["launcher_id"])), clean)
+        if step == "compiled":                           # v3.57: nunca pisar lo compilado con una release
+            return self.src_update(e)
+        if step == "windows":
+            return self.install_windows_dl(e, fresh=not inf["installed"])
+        if step == "nobuild":
             self.toast("No hay un build compatible para descargar" + (" (ni para Linux ni para Windows)" if rel.get("tag") else ""))
             return
-        cur = self.inst(e)
-        if clean is None and cur["installed"] and cur["version"] and rel.get("tag") and rel["tag"] != cur["version"]:
+        if step == "ask":
             # v2.43: cambiar de versión (sobre todo bajar a una anterior) por encima mezcla archivos viejos y nuevos; el proyecto de BT3 avisa de ello
-            self.modal = {"kind": "choice", "title": f"Instalar {rel['tag']} (ahora tienes {cur['version']})", "prev": self.focus,
+            self.modal = {"kind": "choice", "title": f"Instalar {rel['tag']} (ahora tienes {inf['version']})", "prev": self.focus,
                           "msg": "LIMPIA (recomendada): aparta tu copia actual a «.prev», instala esta versión en una carpeta vacía y recupera de la apartada tus partidas, "
-                                 "ajustes y datos (sin pisar nada de lo nuevo).\nPOR ENCIMA: actualiza los archivos del programa por etapas (si algo falla, todo vuelve a su sitio; lo reemplazado queda en .hub-replaced/) y no toca tus datos." + self._own_upd_note(cur),
+                                 "ajustes y datos (sin pisar nada de lo nuevo).\nPOR ENCIMA: actualiza los archivos del programa por etapas (si algo falla, todo vuelve a su sitio; lo reemplazado queda en .hub-replaced/) y no toca tus datos." + self._own_upd_note(inf),
                           "options": [("INSTALAR LIMPIA (guarda la actual en .prev)", lambda: self.do_install(e, True)),
                                       ("INSTALAR POR ENCIMA", lambda: self.do_install(e, False))]}
             self.focus = None
             return
         a = assets[min(self.sel_asset.get(e["id"], 0), len(assets) - 1)]
         try:
-            lid0 = self.inst(e)["launcher_id"]
-            st0 = self.os_state(lid0)
-            if st0.get("split") and st0.get("active") == "windows":
-                if not st0.get("linux"):
-                    self.toast("La carpeta del juego solo tiene la versión de Windows: no instalo Linux encima")
-                    return
-                osver.set_active(lid0, "linux")      # el .toml apuntaba a windows/: sin esto el build de Linux se extraía ahí dentro
+            lid0 = inf["launcher_id"]
+            error, changed = instalar.prepare_linux(lid0, self.os_state(lid0))
+            if error:
+                self.toast(error)
+                return
+            if changed:
                 self._osv.pop(lid0, None)
         except (OSError, ValueError, KeyError):
             pass
-        if any(d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused") for d in self.mgr.list()):
+        if not instalar.queue(self.mgr, e, rel, a, clean):
             self.toast("Ya se está descargando")
             return
-        self.mgr.add(a["url"], config.path("downloads_dir"), name=a["name"], sha256=a.get("sha256"),
-                     meta={"install": e["id"], "version": rel.get("tag", ""), "asset": a["name"], "title": e["name"], "clean": bool(clean)})
         self.dl_pulse = time.time()
         self.toast("Añadida a DESCARGAS; se instalará sola al terminar")
 
@@ -3402,7 +3717,10 @@ class UI(*_PARTS):
             u = install.own_updater(Path(inf["dir"]))
         except (OSError, KeyError, TypeError):
             return ""
-        return ("\nEste juego trae su propio actualizador (" + ", ".join(u[:3]) + "): Hub no lo toca.") if u else ""
+        txt = ("\nEste juego trae su propio actualizador (" + ", ".join(u[:3]) + "): Hub no lo toca.") if u else ""
+        if (inf.get("selfupd") or {}).get("changed"):
+            txt += "\nOJO: el juego se actualizó solo desde que Hub lo instaló; instalar por encima puede devolverlo a una versión anterior."
+        return txt
 
     def use_hub_script(self, e):
         try:
@@ -3466,29 +3784,16 @@ class UI(*_PARTS):
         if not e:
             return
         d.meta["phase"] = "Instalando…"
+
+        def refresh():
+            self._inst_c = None
         try:
-            res = install.install(e, d.path, d.meta.get("asset", ""), d.meta.get("version", ""), clean=bool(d.meta.get("clean")))
+            res, msg = instalar.finish(e, d.path, d.meta, self.cfg, lambda: self.inst(e)["launcher_id"], refresh, lambda: self._auto_libcwd(e))
             d.meta["phase"] = "Instalado" + ("" if res["exe"] else " (sin ejecutable detectado: revisa el .toml)")
             d.meta["result"] = res
-            if res.get("repaired"):
-                print(f"[instalar] {e['id']}: la versión nueva cambió de ejecutable ({res['repaired']} → {res['exe']}); .toml del launcher corregido", file=sys.stderr, flush=True)
-            self._inst_c = None
-            lk = library.link_get(e["id"])
-            if lk:
-                library.place(e, lk, res["dir"])
-                library.place_rom(e, lk)
-                if self.cfg.get("link_in_project", True):
-                    library.place_default(e, lk, res["dir"])
-                self._inst_c = None
-                self._auto_libcwd(e)
-            up = res.get("update") or {}
-            extra = (f" · {up['replaced']} archivos reemplazados (copia en .hub-replaced)" if up.get("replaced") else "") + (f" · {len(up['skipped'])} respetados" if up.get("skipped") else "")
-            history.record(res.get("launcher_id") or self.inst(e)["launcher_id"], "actualizar" if up else "instalar", True, d.meta.get("version", ""), version=d.meta.get("version", ""))
-            self.toast(f"{e['name']}: instalado" + extra + (f" · tu copia anterior está en {Path(res['backup']).name} ({res['restored']} archivos recuperados)" if res.get("backup") else ""))
+            self.toast(msg)
         except Exception as ex:  # noqa: BLE001
             d.meta["phase"] = f"Error al instalar: {type(ex).__name__}: {ex}"
-            print(f"[instalar] {e['id']} {d.meta.get('version', '')}: FALLÓ ({type(ex).__name__}: {ex}); archivo {d.path}", file=sys.stderr, flush=True)
-            history.record(e.get("launcher_id") or e["id"], "instalar", False, f"{type(ex).__name__}: {ex}", version=d.meta.get("version", ""))
             self.toast(f"Falló la instalación ({type(ex).__name__}): {ex}")
 
     # ── buscar repos dentro de la app / añadir por tarjeta ──
@@ -4115,7 +4420,9 @@ class UI(*_PARTS):
     @staticmethod
     def search_name(e):
         n = e.get("group") or e["name"]
-        return re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", n).split(" — ")[0].strip() or n
+        n2 = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", n).split(" — ")[0].strip() or n
+        # v3.42: «Recomp», «Decomp», «Native PC»… describen el port, no el juego: no se mandan al buscar
+        return re.sub(r"(?i)(?:[\s:\-]+(?:recompiled|recomp|decompiled|decompilation|decomp|native|pc|port))+$", "", n2).strip() or n2
 
     def open_url(self, url):
         """Abre el navegador elegido en AJUSTES (auto = el de Steam dentro de Big Picture, si no el del sistema). Con un navegador propio, al cerrarlo vuelve a Hub."""
@@ -5058,6 +5365,31 @@ class UI(*_PARTS):
         catalog.add_local(dict(e, requires=keep))
         self.reload()
 
+    def show_copies(self, e, rows):
+        """v3.51: tus copias de este juego, cada una con su veredicto. Si solo hay una que sirve, se usa sin preguntar."""
+        req = e.get("requires") or {}
+        good = [r for r in rows if r[0] == "si"]
+        cur = library.link_get(e["id"])
+        usable = bool(cur) and Path(cur).exists() and not copias.problem(cur, req)
+        self.roms_msg.pop(e["id"], None)
+        if len(good) == 1 and not usable:          # con una copia que ya sirve, cambiarla la decides tú
+            p = Path(good[0][2])
+            return self._accept(e, p, good[0][1]) if formats.kind(p) == "plain" else self.check_file(e, p)
+        need = req.get("note") or ("Necesita " + ", ".join(req["serials"]) if req.get("serials") else "")
+        found = "Estas son las tuyas:" if rows else "No encontré ninguna en tus carpetas."
+
+        def use(r):
+            if r[0] == "no":
+                self.toast(f"Esa no sirve: {r[1]}")
+                return self.show_copies(e, rows)
+            self.check_file(e, Path(r[2]))
+        if not good and not (self.watch and self.watch["eid"] == e["id"]):
+            self.toggle_watch(e)                    # si llega una buena a Descargas, se reconoce sola
+        opts = [(copias.label(r) + ("  (en uso)" if cur and Path(r[2]) == Path(cur) else ""), lambda r=r: use(r)) for r in rows]
+        opts.append(("Elegir el archivo a mano…", lambda: self.pick_file(e)))
+        self.modal = {"kind": "choice", "title": "¿Cuál es tu copia?", "msg": f"{need}\n{found}".strip(), "prev": None, "options": opts}
+        self.focus = None
+
     def rom_search(self, e):
         rs = self.roms_roots()
         if not rs:
@@ -5073,25 +5405,12 @@ class UI(*_PARTS):
                     self.rom_index = idx
                     self.rom_scanned.add(e["id"])
                 self.roms_msg[e["id"]] = f"{len(idx)} archivos indexados. Comparando…"
-                res = roms.find(e, idx, cb=lambda d, t: self.roms_msg.__setitem__(e["id"], f"Comparando {d}/{t}…"))
+                extra = list(self.cfg.get("watch_dirs") or []) + [config.DATA / "downloads"]
+                rows = copias.collect(e, idx, extra)
             except Exception as ex:  # noqa: BLE001
                 self.roms_msg[e["id"]] = f"Error: {ex}"
                 return
-            if not res:
-                self.roms_msg[e["id"]] = f"{len(idx)} archivos indexados; ninguno coincide. Prueba LEER DATOS DEL README o ELEGIR ARCHIVO."
-                return
-            best = res[0]
-            self.roms_msg[e["id"]] = f"{len(res)} candidato(s); mejor: {Path(best['path']).name} ({best['how']})"
-            plain = formats.kind(best["path"]) == "plain"
-            if best["strong"] and plain:
-                self._accept(e, Path(best["path"]), best["how"])
-            elif best["strong"]:
-                self.roms_msg[e["id"]] += " · preparando…"
-                self.check_file(e, Path(best["path"]))
-            else:
-                self.modal = {"kind": "confirm", "title": Path(best["path"]).name,
-                              "msg": f"Parece ser el de tu colección ({best['how']}), pero no hay hash para verificarlo.\n{best['path']}\n¿Usarlo?",
-                              "cb": (lambda: self._accept(e, Path(best["path"]), "elegido de tu biblioteca")) if plain else (lambda: self.check_file(e, Path(best["path"]))), "prev": None}
+            self.__dict__.setdefault("_uiq", []).append(lambda: self.show_copies(e, rows))
         threading.Thread(target=job, daemon=True).start()
 
     # ── catálogo local (daemon JSON-RPC propio) ──
@@ -5134,8 +5453,13 @@ class UI(*_PARTS):
                 self.cat_hb = False
         threading.Thread(target=job, daemon=True).start()
 
-    def cat_open(self, e):
-        self.toast("Buscando en tu servidor…")
+    def cat_ask(self, e, q):
+        """v3.42: escribir a mano el nombre que se manda a tu servidor."""
+        self.osk("Nombre para buscar en tu servidor", lambda t: t.strip() and self.cat_open(e, t.strip()), q)
+
+    def cat_open(self, e, query=None):
+        q = query or self.search_name(e)
+        self.toast(f"Buscando «{q}» en tu servidor…")
 
         def job():
             try:
@@ -5144,7 +5468,8 @@ class UI(*_PARTS):
                     print(f"[catalogo] health devolvió {type(hl).__name__} (se esperaba lista): {hl!r}"[:200], file=sys.stderr, flush=True)
                     hl = []
                 self.cat_health = {h.get("source", "?"): h.get("status", "OK") for h in hl if isinstance(h, dict)}
-                res = catalogservice.search(self.search_name(e), system=e.get("platform") or None, requires=e.get("requires") or None)
+                print(f"[catalogo] buscando {q!r} sistema={e.get('platform') or '-'}", file=sys.stderr, flush=True)
+                res = catalogservice.search(q, system=e.get("platform") or None, requires=e.get("requires") or None)
             except catalogservice.CatalogError as ex:
                 print(f"[catalogo] {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
                 self.toast(self.cat_err(ex))
@@ -5156,7 +5481,10 @@ class UI(*_PARTS):
                 self.toast(f"Respuesta inesperada del servicio: {type(ex).__name__}: {ex}")
                 return
             if not res:
-                self.toast("Tu servidor no encontró nada con ese nombre")
+                self.toast(f"Tu servidor no encontró nada con «{q}»")
+                self.modal = {"kind": "choice", "title": "Sin resultados en tu servidor", "msg": f"Se buscó: «{q}»", "prev": None,
+                              "options": [("Buscar con otro nombre…", lambda: self.cat_ask(e, q))]}
+                self.focus = None
                 return
             opts = []
             for r in res:
@@ -5166,7 +5494,8 @@ class UI(*_PARTS):
                     opts.append(("(caída) " + lab, lambda src=src: self.toast(f"La fuente «{src}» está caída ahora mismo")))
                 else:
                     opts.append((lab + ("  (aviso)" if st == "WARN" else ""), lambda r=r: self.cat_variants(e, r)))
-            self.modal = {"kind": "choice", "title": "Resultados en tu servidor", "msg": f"Para: {e['name']}", "prev": None, "options": opts}
+            opts.append(("Buscar con otro nombre…", lambda: self.cat_ask(e, q)))
+            self.modal = {"kind": "choice", "title": "Resultados en tu servidor", "msg": f"Se buscó: «{q}»", "prev": None, "options": opts}
             self.focus = None
         threading.Thread(target=job, daemon=True).start()
 
@@ -5286,7 +5615,18 @@ class UI(*_PARTS):
             self.toast(f"El servicio terminó pero el archivo no existe: {Path(job.path).name}. Revisa el servicio (service.py)")
             return
         self.toast(f"Descargado: {Path(job.path).name}. Comprobando…")
-        self.check_file(e, Path(job.path))
+
+        def look():
+            bad = formats.problem(job.path)
+            if bad:                                    # v3.43: aviso claro, no solo una línea en la ficha
+                print(f"[catalogo] formato no válido: {Path(job.path).name}", file=sys.stderr, flush=True)
+                self.roms_msg[e["id"]] = bad
+                self.modal = {"kind": "choice", "title": "Ese archivo no sirve para este juego", "msg": f"{Path(job.path).name}\n{bad}", "prev": None,
+                              "options": [("Entendido", lambda: None)]}
+                self.focus = None
+                return
+            self.check_file(e, Path(job.path))
+        threading.Thread(target=look, daemon=True).start()
 
     def rom_dir_for(self, plat):
         """Carpeta de ROMs de esa plataforma bajo tus raíces de ROMs (p. ej. …/roms/n64); None si no existe."""
@@ -5556,8 +5896,8 @@ class UI(*_PARTS):
 
     def screen_x(self):
         if self.detail:
-            e = self.entry(self.detail)
-            e and self.do_install(e)
+            x_ = getattr(self, "detail_x", None)          # v3.47: lo mismo que el botón grande, nunca reinstalar sin querer
+            x_ and x_[1]()
         elif self.tab in ("games", "home"):
             self.check_all()
         elif self.tab == "search" and not self.rview:
@@ -5864,7 +6204,8 @@ class UI(*_PARTS):
             hints = [("A", "Elegir"), ("B", "Atrás")]
         elif self.detail and self.entry(self.detail):
             self.draw_detail(body)
-            hints = [("A", "Elegir"), ("X", "Instalar"), ("Y", "Página del proyecto"), ("B", "Atrás")]
+            x_, repo_ = getattr(self, "detail_x", None), self.entry(self.detail).get("repo")
+            hints = [h for h in (("A", "Elegir"), x_ and ("X", x_[0]), repo_ and ("Y", "Página del proyecto"), ("B", "Atrás")) if h]
         elif self.tab == "art":
             self.draw_art(body)
             hints = ([("A", "Usar esta"), ("◀ ▶", "Ver otra opción"), ("B", "Volver a la lista")] if (self.art or {}).get("pv") is not None
@@ -5889,7 +6230,8 @@ class UI(*_PARTS):
             hints = [("A", "Elegir"), ("B", "Atrás"), ("X", "Abrir en el navegador"), ("Y", "Escribir nombre")]
         elif self.tab == "downloads":
             self.draw_downloads(body)
-            hints = [("A", "Pausar / reanudar"), ("X", "Cancelar / quitar"), ("Y", "Limpiar terminadas"), ("LB/RB", "Pestañas")]
+            hints = download_hints(self.__dict__.get("_lp_actions", {}).get(self.focus) or [],
+                                   any(d.state in ("done", "cancelled") for d in self.mgr.list() + self.cjobs.list()))
         else:
             self.draw_settings(body)
             hints = [("A", "Elegir"), ("◀ ▶", "Ajustar"), ("LB/RB", "Pestañas")]
@@ -5958,6 +6300,7 @@ class UI(*_PARTS):
             self.focus = min(cands, key=lambda w: (w.rect.y, w.rect.x)).key if cands else None
 
     t_act = 0.0
+    t_user = 0.0
     _io_gen = 0
 
     def memo(self, key, fn, ttl=2.0):
@@ -5978,7 +6321,7 @@ class UI(*_PARTS):
     def memo_clear(self):
         self.__dict__.get("_memo_c", {}).clear()
     STEAM_WAIT_MAX = 5.0
-    STEAM_COVER_MAX = 12.0    # v2.49: tope de espera a que otra ventana tome el foco
+    STEAM_COVER_MAX = 45.0    # tope de espera a que el juego tome la pantalla (BT3 o Proton tardan; el telón se va antes si ya salió)
     STEAM_COVER_GRACE = 1.5   # margen tras ver la ventana del launcher/juego
     STEAM_COVER = 4.0      # tras detectar el juego, Hub tapa la pantalla unos segundos más: así no se ve la interfaz de Steam hasta que sale la ventana del juego
 
@@ -6029,13 +6372,44 @@ class UI(*_PARTS):
 
     def frame(self, dt=1 / 45):
         self.t += dt
+        library.frame_tick()
         self._cov_collect()
         if self.perf.on:
             self.perf.frame(self, dt)
+        else:
+            self.pump()
+            self.update(dt)
+            self.draw()
+        self._prewarm()
+
+    PREWARM_IDLE = 1.0           # v3.35: s sin tocar nada antes de preparar lo de otras pestañas
+    PREWARM_BUDGET = 0.006       # s por fotograma, como mucho
+
+    def _prewarm_tasks(self):
+        """Lo caro del PRIMER fotograma de cada pestaña es preparar datos (recuentos de Explorar, juegos de Inicio, logos de consola).
+        Se hace aquí, en trozos pequeños y solo con la interfaz quieta; al entrar en la pestaña ya está hecho."""
+        yield self._home_installed
+        yield self._explore_counts
+        for p in sorted({e["platform"] for e in self.entries if e.get("platform")}):
+            yield lambda p=p: platformart.logo(p, self.n(44), self.n(170))
+        yield lambda: (self.visible_entries() if hasattr(self, "visible_entries") else None)
+
+    def _prewarm(self):
+        key = (getattr(self, "_inst_c", None), len(self.rel), id(self.entries), len(self.entries), self.cfg.get("theme"), PAL, self.W, self.H)
+        st = self.__dict__.get("_prewarm_st")
+        if st is None or st[0] != key:
+            st = self._prewarm_st = [key, self._prewarm_tasks(), False]
+        if st[2] or self.modal or time.time() - max(self.t_user, getattr(self, "last_input", 0) or 0) < self.PREWARM_IDLE:
             return
-        self.pump()
-        self.update(dt)
-        self.draw()
+        end = time.perf_counter() + self.PREWARM_BUDGET
+        try:
+            while time.perf_counter() < end:
+                next(st[1])()
+        except StopIteration:
+            st[2] = True
+        except Exception as ex:  # noqa: BLE001 — preparar es opcional: un fallo aquí no puede tumbar la interfaz
+            st[2] = True
+            print(f"[rendimiento] preparar pestañas: {type(ex).__name__}: {ex}", file=sys.stderr, flush=True)
 
     _idx_busy = False
 
@@ -6132,13 +6506,13 @@ class UI(*_PARTS):
         opts = [("JUGAR", lambda: self.play(e))] if installed else [("INSTALAR", lambda: self.do_install(e))]
         lat = self.rel.get(self.rk(e)) if hasattr(self, "rel") else None
         inf = self.inst(e) or {}
-        if installed and lat and lat.get("tag") and inf.get("version") and lat["tag"] != inf["version"] and not self.frozen(e):
+        if installed and lat and lat.get("tag") and inf.get("version") and selfupd.hay_actualizacion(inf, lat["tag"]) and not self.frozen(e):
             opts.append((f"ACTUALIZAR A {lat['tag']}", lambda: self.do_install(e)))
         opts.append(("ABRIR LA FICHA", lambda: self.open_detail(e)))
-        if installed:
-            opts += [("HISTORIAL", lambda: self.show_history(e)), ("EXPORTAR DIAGNÓSTICO", lambda: self.export_diag(e))]
-        if e.get("repo"):
-            opts.append(("PÁGINA DEL PROYECTO", lambda: self.open_page(e)))
+        if installed:                                             # v3.47: historial, diagnóstico y página están en la ficha
+            if e.get("repo"):
+                opts.append(("DESCONGELAR" if self.frozen(e) else "CONGELAR VERSIÓN", lambda: self.toggle_freeze(e)))
+            opts.append(("BORRAR…", lambda: self.open_delete(e)))
         return opts
 
     def long_press_menu(self, title, opts, pos=None):

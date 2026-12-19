@@ -66,7 +66,7 @@ def test_ajustes_trae_las_tres_opciones_y_se_aplican(ui):
     ui.set_look(theme="limpio", pal="oscuro", fx="glass")
     k0 = Hm.FONTK
     ui.go_tab("settings")
-    ui.settings_open("look")
+    ui.settings_open("access")
     run(ui, 2)
     keys = {w.key for w in ui.widgets}
     assert {"a11y_rm", "a11y_hc", "a11y_lt"} <= keys

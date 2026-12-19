@@ -82,11 +82,15 @@ def test_ajustes_esenciales_y_avanzado(ui):
 
 def test_ajustes_avanzado_abierto_muestra_lo_ocasional(ui):
     ui.adv_open = True
-    ui.go_tab("settings")
-    for _ in range(3):
-        ui.frame()
-    ks = {getattr(w, "key", None) for w in ui.widgets}
-    assert {"go_search", "doctor", "covers", "blog"} <= ks
+    ks = set()
+    for c in ("catalog", "files", "build", "maint"):          # v3.39: lo ocasional está en sus categorías, no en una lista aparte
+        ui.go_tab("settings")
+        ui.settings_open(c)
+        for _ in range(3):
+            ui.frame()
+        ks |= {getattr(w, "key", None) for w in ui.widgets}
+    ui.settings_back()
+    assert {"go_search", "doctor", "covers", "blog", "tests_run"} <= ks
     ui.adv_open = False
     ui.go_tab("home")
 

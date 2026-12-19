@@ -2,6 +2,29 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.72
+- Desde Forge se puede enlazar tu copia en un juego ya instalado; además se coloca en su carpeta, como hace la app. Si el juego tiene selector propio, puede pedirla igualmente.
+
+## 3.71
+- Los recomps y ports de consola que la lista anotaba como «PC» vuelven a pedir tu copia (p. ej. A Link Between Worlds, de 3DS): la consola sale de awesome, y todo recomp o decomp la pide.
+- Puede pasar al revés: un proyecto con «recomp» en la descripción que no la necesite la pedirá igualmente.
+
+## 3.70
+- Un repositorio que cambió de dueño ya no sale dos veces (se sabe por lo guardado de GitHub).
+- Las copias con el mismo nombre de port y la misma versión pasan a «otros»; queda a la vista la de más estrellas.
+- Lo que muevas a «otros» (o devuelvas) se guarda en `grouping.local.json` y las actualizaciones no lo tocan.
+
+## 3.69
+- Dentro de un juego, los proyectos salen por apartados: recomendado, en tu consola, sin comprobar y otros aparatos y mods (plegado).
+- Para saber qué trae cada uno se miran sus releases al abrir el juego (como mucho 12 sin guardar cada vez). Lo guardado no gasta consultas.
+- «Otros aparatos y mods» se decide también por el nombre; un proyecto mal clasificado se ve al desplegarlo.
+
+## 3.68
+- Explorar enseña **una tarjeta por juego** en lugar de una por proyecto; dentro se elige el proyecto. No cambia ids, carpetas ni listas.
+- La consola sale de la lista más fiable (antes RecompLauncher podía anotar como consola el aparato donde corre el port).
+- Al actualizar la lista de awesome-decomp-games se guardan estrellas, versión e identificador de juego de todos los repositorios, también de los que ya tenías.
+- La agrupación es por nombre: dos proyectos con nombres muy distintos pueden seguir separados.
+
 ## Documentación original (Recomp Hub)
 
 Catálogo de ports/recomps + gestor de descargas + instalador que registra cada juego en el **launcher unificado**
@@ -1599,3 +1622,143 @@ Medido en 17 pantallas × 6 temas × calidad alta/rendimiento, a 1280×800 y 192
 - **JUGAR congelaba la interfaz ~300 ms (`hub/history.py`):** el historial lanzaba `distrobox list` en el hilo de la interfaz al caducar su caché; ahora se renueva en segundo plano.
 - En total (5 temas, tu catálogo): fotogramas por encima de 22 ms, 1349 → 146. Medido en la Ally sin pantalla (CPU); sin confirmar a ojo.
 - Las cachés de Inicio y Explorar también se renuevan si se sustituye la función de instalados (lo hacían las pruebas con juegos instalados: Inicio no los mostraba). Pruebas de temas retirados actualizadas.
+
+## v3.35 · Sin tirón al abrir una pestaña
+- **Lo de otras pestañas se prepara con la interfaz quieta (`hub/ui.py`, `_prewarm`).** Tras 1 s sin tocar nada se calculan los recuentos de Explorar, los juegos de Inicio y los logos de cada consola, en trozos de 6 ms por fotograma; en cuanto pulsas algo se detiene. Primer fotograma de Explorar: 65 → 15 ms; Biblioteca 18 → 10 ms (medido en la Ally sin pantalla, tu catálogo).
+- **links.json se comprobaba una vez por juego y fotograma (`hub/library.py`):** miles de consultas al disco al dibujar Explorar. Ahora una por fotograma (`library.frame_tick`); fuera de la interfaz, como antes.
+- Los eventos de ventana ya no cuentan como «estás usando la interfaz» (`t_user`); solo mando, teclado, ratón y táctil.
+
+## v3.36 · Carátulas sincronizadas con Steam (en los dos sentidos)
+- **`hub/steamart.py`.** Cada minuto, en segundo plano, se comparan las carátulas de los juegos que están en Steam (portrait, banner, hero, logo, icon) con las de `userdata/*/config/grid/`. Lo cambiado en Steam (a mano o con el plugin SteamGridDB) se copia a la carpeta `art/` del juego, apartando la anterior en `art/.steam-anterior/` (nunca se borra). Lo cambiado en Forgeinator se envía a Steam por QAM Rail. Si cambian los dos, gana el más reciente. El eco del propio envío no vuelve. Registro en `steam-art-sync.json`; se apaga en Ajustes › «Carátulas sincronizadas con Steam».
+- El acceso se reconoce también leyendo `shortcuts.vdf` (no solo el appid recordado).
+- Las peticiones a QAM Rail llevan `collection: "Forgeinator"`: con QAM Rail dev.178, cada juego entra en esa colección de Steam.
+- Simulado con copias de tus datos: 28 juegos, 65 carátulas que solo tenía Steam, ninguna en conflicto. Sin confirmar en la Ally.
+
+
+## v3.37 · Juegos que se actualizan solos
+- **Caso real: BT4 Tag Team.** Su propio actualizador baja la release a `update/` (118 MB, 11-dic) y la aplica al reiniciar el juego. Hub solo miraba su `.release_version`: no notaba la descarga ni los cambios del propio juego, y comparaba etiquetas con «distinta» (ofrecía «actualizar» incluso a una versión más antigua).
+- **`hub/selfupd.py`.** Al instalar, Hub guarda una huella (ejecutables y ficheros *VERSION*) en `.hub-installed.json`. Si el juego trae actualizador propio y la huella cambia, la ficha dice «Se actualizó solo» y deja de ofrecer ACTUALIZAR a ciegas; si hay una release ya bajada y sin aplicar, avisa «Se aplica al reiniciar el juego». Las instalaciones anteriores se adoptan si nada es posterior al sello de Hub.
+- **ACTUALIZAR solo si la etiqueta es posterior** (compara los números: `v0.1.40.0-R4.6` > `v0.1.39.6-R1.17`); en Inicio, ficha y menú.
+- Instalar por encima un juego que se actualizó solo avisa de que puede volver a una versión anterior.
+- Sin confirmar en la Ally (probado con la carpeta real de BT4: detecta la release bajada y sin aplicar).
+
+## v3.38 · Actualizar todo
+- **Inicio → «Actualizar todo (N)»** (antes «Actualizaciones», que solo buscaba) y **Ajustes → «ACTUALIZAR TODO LO QUE TENGA VERSIÓN NUEVA»**: lista los juegos con versión posterior, pide confirmar y los manda a DESCARGAS para instalarse por encima, uno tras otro, sin preguntar «limpia o por encima» en cada uno. Se saltan los congelados, los que ya se descargan y los que se actualizaron solos. Sin nada pendiente, busca versiones nuevas como antes.
+- Sin confirmar en la Ally.
+
+## v3.39 · Ajustes más simples (fase 1 del análisis, `docs/ANALISIS-OPCIONES.md`)
+- **«Opciones avanzadas: SÍ/NO»** sustituye a «Todos los ajustes (lista completa)». Las categorías son siempre las mismas; con el interruptor en SÍ aparecen además, dentro de cada una, las herramientas de depuración: consultas de la sesión, token, cookies y comprobar límites de GitHub, navegador de Hub (instalar, compatibilidad, zoom), cambiar de canal, pruebas de Hub y su resultado, registros de arranque, registro de Hub, rendimiento, la categoría **Compilar**, y en la ficha el panel «Portar a Linux con IA», el registro de Proton y «Preparar contenedor».
+- **La ficha ya no repite dos ajustes globales** («Consultar GitHub al abrir» y «El launcher comprueba al jugar»): parecían de ese juego y eran de todos; siguen en Ajustes → GitHub y actualizaciones.
+- Descripciones que faltaban: volumen de sonidos, stick izquierdo, zoom del navegador.
+- Pruebas ajustadas a esta regla (`test_v200`: las avanzadas solo salen con el interruptor). Sin confirmar a ojo en la Ally.
+
+## v3.40 · Modo automático al jugar y Ajustes reagrupados (fase 2)
+- **Al jugar, automático:** a la vista solo queda «Hub al empezar a jugar» (cerrarse o no). Arranque directo, cómo se abre y pantalla de carga pasan a «Opciones avanzadas»; el comportamiento no cambia (por Steam en Modo Juego, directo en escritorio, sin la pantalla del launcher).
+- **Aspecto y control** se parte en **Aspecto** y **Accesibilidad y controles**.
+- **Juegos y actualizaciones** (antes «Mis juegos y archivos»): junta comprobar, Actualizar todo, comprobar al arrancar y actualizar Hub, que estaban en GitHub y Mantenimiento.
+- **GitHub y navegador** queda con la sesión, cuándo se consulta y el navegador.
+- Sin confirmar a ojo en la Ally.
+
+## v3.41 · Lo visto al probar en la Ally
+- Al terminar de comprobar, el aviso dice cuántos juegos tienen versión nueva (o «Todo al día») y cuántos congelados se saltan; antes «Actualizar todo» sin nada pendiente parecía no hacer nada.
+- El texto de «Proton por defecto» ya no cita un apartado que no existe, y el título de cada categoría de Ajustes deja aire sobre la primera fila.
+- Probado en la Ally (3.40, por toques y capturas): categorías, «Al jugar», «Juegos y actualizaciones», comprobar (26 juegos) y la ficha de BT4 (instalado R4.6, al día).
+
+## 3.42
+- Buscar en tu servidor: se ve con qué nombre se busca y se puede cambiar. El nombre ya no lleva «Recomp», «Decomp» ni «Native PC».
+
+## 3.43
+- Si lo descargado viene en formato GOD (Xbox 360) se avisa al terminar, sin extraer gigas: no es una imagen de disco.
+
+## 3.44
+- Si el comprimido no trae un juego, se borra lo que se acaba de extraer, se conserva el comprimido y se dice dónde está.
+
+## 3.45
+- La ficha de un juego es una sola pantalla: nombre, una frase y un botón (elegir tu copia → instalar → jugar; actualizar o arreglar si hace falta). Lo demás está en «Ajustes del juego».
+
+## 3.46
+- Forgeinator arregla solo, al abrirse y antes de jugar: juego de Windows sin script de arranque, juego que quedó en una subcarpeta tras actualizar y contenedor que no arranca tras reiniciar (también al lanzar desde Steam con arranque directo). Se guarda copia de la configuración; nada se borra.
+
+## 3.47
+- Ajustes del juego: «Archivo» y «Versión» por separado, «Borrar juego…» aparte y en rojo, textos cortos.
+- Menú al mantener pulsado: jugar, actualizar, ficha, congelar y borrar.
+- Las ayudas de abajo de la ficha dicen lo que hacen: X solo instala o actualiza (antes reinstalaba un juego ya instalado).
+
+## 3.48
+- Al abrir un juego, la pantalla de carga de Forgeinator sigue hasta que el juego toma la pantalla: ya no la corta el logo de Steam (visto en la Ally con Crash Team Racing).
+- Estado de tu archivo guardado (`estado.json`): verificado, aceptado sin verificar, rechazado, cambiado o ausente. La ficha resume archivo, compilación, versión y arte.
+- Un archivo que ya no está en su sitio deja de darse por bueno.
+
+## 3.49
+- Juegos que tardan en aparecer (Dragon Ball Z BT3): ya no se piden dos veces a Steam (salía un aviso y se cortaba la pantalla de carga).
+- Repaso en segundo plano: verifica los archivos ya enlazados y descarga de SteamGridDB el arte que falta, sin sustituir el que hay.
+- El arte elige el juego más antiguo entre los del mismo nombre, se guarda tal como llega y se descarta si viene dañado.
+- El arte se busca por el nombre del juego (diccionario y, si lo eliges a mano, ese nombre se recuerda), no por el del repositorio.
+
+## 3.50
+- Explorar: los logos de consola ya no tapan el texto.
+- Descargas: los fallos van aparte y en palabras normales; sin descargas en marcha no se muestran contadores a cero.
+- Descargas: el pie solo ofrece lo que se puede hacer con la tarjeta elegida.
+- Explorar: cada consola muestra solo su total.
+- Inicio: cuando hay varias versiones de un juego, debajo se indica cuál es cada una.
+
+## 3.51
+- Hercules Recompiled: se anota que solo admite los discos PAL (SCES-00891 a 00895).
+- Si el disco enlazado es de otra versión que la que pide el port, avisa antes de lanzar.
+- Juegos de Linux: cuando piden el disco, se les contesta con el que enlazaste; el explorador solo sale si no lo aceptan.
+- Un disco CloneCD (.ccd) o .cue sin su archivo de datos se avisa antes de lanzar; cambiar de formato ya no deja enlaces con el nombre equivocado.
+- «Buscar en mi equipo» muestra tus copias del juego y dice de cada una si sirve (serial equivocado, incompleta…).
+- Discos CloneCD: el .ccd, el .img, el .sub y el .cue se extraen y se guardan juntos.
+
+## 3.52
+- Archivo del juego en una sola pantalla: qué pide, cuál tienes (y si sirve) y «Cambiar copia».
+- Si la copia enlazada no sirve, la ficha lo dice y ofrece cambiarla.
+
+## 3.53
+- CTR Nitro-Fueled: si el lanzador de SacredFire no tiene carpeta del juego, se le anota la que encuentre en ~/Games (completa, 1.21). Forgeinator reconoce esa carpeta como tu copia.
+
+## 3.54
+- Juegos con sus datos dentro de la carpeta (Ninja Gaiden en modo portátil, ports de Xbox y 360): la ficha muestra «Jugar» y no pide el archivo.
+- Tu copia se enlaza con enlace duro cuando está en el mismo disco (antes, simbólico). Cambiar de copia y la versión de Windows lo tienen en cuenta. Sin confirmar en el equipo.
+
+## 3.55
+- Si el propio juego dice en su registro que tu copia no le sirve, queda marcada como rechazada, con el motivo, en la ficha y en «Buscar en mi equipo».
+- Con los datos ya dentro del proyecto, la ficha dice «Datos listos» en vez de «Archivo aceptado». Sin confirmar en el equipo.
+
+## 3.56
+- Ajustes del juego: tres pestañas (Mi copia, Versión, Steam). «Jugar» y «Compilar» van dentro de Versión; «Diagnóstico» es el botón «Ver qué pasó». Textos de Steam más cortos.
+- Inicio en lista: dos instalaciones con el mismo nombre dicen cuál es (Latino, Inglés).
+
+## 3.57
+- Juegos que se compilan aquí (Liberty City Stories): Versión muestra cuándo se compiló, cuántos cambios hay y «Actualizar y compilar», en una copia aparte; no se ofrecen versiones publicadas.
+- Datos de PSP dentro del proyecto: la ficha ya no pide el archivo. Sin confirmar en el equipo.
+
+## 3.58
+- Al pulsar Jugar en un juego que se compila aquí y tiene cambios nuevos: «Jugar ahora» o «Actualizar y compilar». Sin confirmar en el equipo.
+
+## 3.59
+- Publica una ficha de los juegos instalados (`~/.local/share/forgeinator/juegos.json`): acceso de Steam, nombre limpio, variante, tipo y versión, para que el selector de QAM Rail los enseñe bien. Se actualiza al abrir Forgeinator y al añadir juegos a Steam; a mano, `python3 -m hub.juegos`.
+
+## 3.60
+- La ficha de juegos dice qué versión nueva hay (sin contar los congelados) y atiende «abre este juego» de QAM Rail (botón Y del Inicio): abre su ficha, también si Forgeinator ya estaba abierto. Sin confirmar en el equipo.
+
+## 3.61
+- `python3 -m hub.versiones <id>`: las versiones de un juego en JSON, leyendo solo lo guardado, para la página de prueba de QAM Rail dentro de Steam.
+
+## 3.62
+- Instalar una versión sale de la interfaz a `hub/instalar.py` (decidir qué toca, encolar la descarga, instalar y colocar tu copia), para poder usarlo desde QAM Rail. Mismo comportamiento, fijado con pruebas escritas antes de moverlo. Sin confirmar en el equipo.
+
+## 3.63
+- forgeinatord instala una versión concreta sin interfaz (`games.install`, `games.jobs`): descarga con SHA-256, instala y coloca tu copia. Se niega si el juego está abierto, compilado aquí, en su versión de Windows, ya descargándose o sin elegir limpia o por encima. Sin confirmar en el equipo.
+
+## 3.64
+- `python3 -m hub.trabajos install|jobs`: la orden con la que QAM Rail pide instalar una versión y sigue el progreso; si el servicio en marcha es antiguo y está libre, lo reinicia. Prueba de punta a punta con un juego de mentira (descarga, comprobación, instalación limpia).
+
+## 3.65
+- `python3 -m hub.explorar cats|list`: consolas, listas y búsqueda en JSON para Explorar dentro de Steam. Las peticiones «abre este juego» valen también para juegos del catálogo sin instalar.
+
+## 3.66
+- Instalar un juego nuevo sin interfaz (`hub.nuevo` y `games.new`): dice si Steam puede o hay que usar la app, busca y comprueba tu copia (solo la enlaza), instala el build de Linux y lo añade a Steam por QAM Rail. Instalación real sin probar.
+
+## 3.67
+- `hub.nuevo plan` acepta elegir versión y devuelve las que traen build de Linux: lo usa la pantalla de instalar de Forge.

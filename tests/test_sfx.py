@@ -229,7 +229,7 @@ def test_los_ajustes_de_sonido_se_guardan(ui, monkeypatch):
 @pytest.mark.ui
 def test_ajustes_muestra_las_filas_de_sonido(ui):
     ui.go_tab("settings")
-    ui.settings_open("look")          # v2.0: los sonidos están en «Aspecto y control»
+    ui.settings_open("access")        # v3.40: los sonidos están en «Accesibilidad y controles»
     frames(ui)
     keys = [w.key for w in ui.widgets]
     assert "sfx" in keys and "sfxv" in keys

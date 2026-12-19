@@ -130,6 +130,23 @@ def launch_later(appid: int, delay=2) -> tuple:
         return False, str(ex)
 
 
+def launched(appid: int, proc: str = "/proc") -> bool:
+    """¿Steam ya está abriendo (o tiene abierto) este acceso? Su «reaper» lleva AppId=<id> desde el primer momento."""
+    want = f"AppId={int(appid) & 0xFFFFFFFF}\0".encode()
+    try:
+        for d in os.listdir(proc):
+            if d.isdigit():
+                try:
+                    with open(os.path.join(proc, d, "cmdline"), "rb") as fh:
+                        if want in fh.read():
+                            return True
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return False
+
+
 def watch_launch(lid: str, name: str) -> str:
     """Deja un vigía aparte (hub.launchwatch) que escribe un informe si el juego pedido a Steam no abre o se cierra enseguida.
     Va en una unidad de systemd del usuario para sobrevivir al cierre de Hub. Devuelve cómo se lanzó ("" si no se pudo)."""

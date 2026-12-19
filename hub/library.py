@@ -63,6 +63,47 @@ def scan_serial(path, serials, window=4 << 20):
     return None
 
 
+def missing_part(path) -> str:
+    """v3.51: el archivo de datos que le falta a un índice de disco («IMAGE.ccd» sin «IMAGE.img», .cue sin su .bin); "" si está entero."""
+    p = Path(path)
+    try:
+        real = p.resolve()
+        if p.suffix.lower() == ".ccd":
+            want = [real.with_suffix(".img").name]
+        elif p.suffix.lower() == ".cue":
+            want = re.findall(r'FILE\s+"([^"]+)"', real.read_text(errors="ignore"))
+        else:
+            return ""
+        have = {x.name.lower() for x in real.parent.iterdir()}
+    except OSError:
+        return ""
+    return next((w for w in want if Path(w).name.lower() not in have), "")
+
+
+def wrong_disc(path, req: dict, window=4 << 20) -> str:
+    """El serial del disco de PlayStation si SEGURO no es ninguno de los que pide el port; "" si sirve o no se puede saber."""
+    wanted = (req or {}).get("serials") or []
+    p = Path(path)
+    if not wanted or not p.is_file():
+        return ""
+    if p.suffix.lower() == ".cue":
+        m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
+        p = p.parent / m.group(1) if m else p
+        if not p.is_file():
+            return ""
+    if p.suffix.lower() == ".ccd":
+        p = p.resolve().with_suffix(".img")
+        if not p.is_file():
+            return ""
+    with open(p, "rb") as fh:
+        m = re.search(rb"BOOT2?\s*=\s*cdrom0?:\\*([A-Z]{4})[_-]?(\d{3})\.?(\d{2})", fh.read(window))   # SYSTEM.CNF
+    if not m:
+        return ""
+    found = f"{m.group(1).decode()}-{m.group(2).decode()}{m.group(3).decode()}"
+    norm = lambda s: re.sub(r"[-_ .]", "", s.upper())                   # noqa: E731
+    return "" if norm(found) in {norm(w) for w in wanted} else found
+
+
 def match(path, req: dict, cb=None) -> dict:
     """¿Este archivo es el que pide el port? req={serials[], sha1[], crc32[], formats[], min_size, max_size}.
     Devuelve {ok, how, sha1, crc32}. 'ok' solo si hay coincidencia fuerte (hash o serial); si solo hay formato/tamaño → 'weak'."""
@@ -85,7 +126,11 @@ def match(path, req: dict, cb=None) -> dict:
         r.update(ok=True, how="md5")
         return r
     if req.get("serials"):
-        s = scan_serial(p, req["serials"])
+        data = p
+        if ext == ".cue":                       # el serial está en la pista de datos, no en el índice
+            m = re.search(r'FILE\s+"([^"]+)"', p.read_text(errors="ignore"))
+            data = p.parent / m.group(1) if m and (p.parent / m.group(1)).is_file() else p
+        s = scan_serial(data, req["serials"])
         if s:
             r.update(ok=True, how=f"serial {s}")
             return r
@@ -123,8 +168,47 @@ def stable(path, wait=1.0):
         return False
 
 
+def link(src, dst):
+    """v3.54: enlace DURO (mismo disco): el juego ve un archivo normal y la biblioteca conserva el suyo, sin ocupar más.
+    En otro disco no se puede, y queda el enlace simbólico de siempre."""
+    src, dst = Path(src).resolve(), Path(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        dst.symlink_to(src)
+
+
+def is_link(t) -> bool:
+    """¿Se puede quitar sin perder datos? Simbólico, o duro con otro nombre en otra parte. Un archivo único, nunca."""
+    t = Path(t)
+    try:
+        return t.is_symlink() or (t.is_file() and t.stat().st_nlink > 1)
+    except OSError:
+        return False
+
+
+def _points_to(t, target) -> bool:
+    try:
+        return os.path.samefile(t, target)
+    except OSError:
+        return False
+
+
+def _put(t, src):
+    """Deja en `t` el enlace a `src`. Un archivo real y único no se toca."""
+    src = Path(src).resolve()
+    if _points_to(t, src) and not t.is_symlink():
+        return t
+    if is_link(t):
+        t.unlink()
+    elif t.exists():
+        return t
+    link(src, t)
+    return t
+
+
 def adopt(path, platform, mode="link") -> Path:
-    """Coloca el archivo en la biblioteca: 'link' (enlace simbólico, no mueve nada), 'copy' o 'move'."""
+    """Coloca el archivo en la biblioteca: 'link' (enlace, no mueve nada), 'copy' o 'move'."""
     dest_dir = config.path("library_dir") / (re.sub(r"[^\w.-]+", "_", platform) or "otros")
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = dest_dir / Path(path).name
@@ -135,23 +219,34 @@ def adopt(path, platform, mode="link") -> Path:
     elif mode == "move":
         shutil.move(str(path), dest)
     else:
-        dest.symlink_to(Path(path).resolve())
+        link(path, dest)
     return dest
 
 
 LINKS = config.DATA / "links.json"
 
 
-_LINKS_C = [None, None]
+_LINKS_C = [None, None, -1]
+_FRAME = [0]                 # v3.35: la interfaz lo sube una vez por fotograma; dentro de un fotograma el archivo se comprueba una sola vez
+
+
+def frame_tick():
+    """Una comprobación de links.json por fotograma como mucho (antes, una por juego: miles de stat). Sin llamarla
+    (pruebas, otras herramientas) se comprueba en cada consulta, como siempre."""
+    _FRAME[0] += 1
 
 
 def _links():
     """v3.14: links.json leído una vez y reutilizado mientras no cambie (mismo tamaño y fecha en ns). La ficha lo consultaba en cada
     fotograma; ahora cuesta un stat. Lo escriba quien lo escriba (este proceso, un hilo u otro programa), el cambio se ve al momento."""
     import json
+    if _FRAME[0] and _LINKS_C[0] is not None and _LINKS_C[2] == _FRAME[0]:
+        return _LINKS_C[1]
+    _LINKS_C[2] = _FRAME[0]
     try:
         st = LINKS.stat()
     except OSError:
+        _LINKS_C[0], _LINKS_C[1] = ("", 0, 0), {}
         return {}
     sig = (str(LINKS), st.st_mtime_ns, st.st_size)
     if _LINKS_C[0] != sig:
@@ -213,7 +308,7 @@ def place(entry, src, install_dir):
     if t.exists() or t.is_symlink():
         return t
     t.parent.mkdir(parents=True, exist_ok=True)
-    t.symlink_to(Path(src).resolve())
+    link(src, t)
     if str(rel).endswith("/"):
         _companions(Path(src), t.parent)
     return t
@@ -230,14 +325,7 @@ def place_default(entry, src, install_dir):
     if not d.is_dir():
         return None
     t = d / Path(src).name
-    target = Path(src).resolve()
-    if t.is_symlink():
-        if Path(os.readlink(t)) == target:
-            return t
-        t.unlink()
-    elif t.exists():
-        return t
-    t.symlink_to(target)
+    _put(t, src)
     _companions(Path(src), d)
     return t
 
@@ -249,7 +337,7 @@ def _companions(src: Path, d: Path):
         for c in esde.companions(src):
             ct = d / c.name
             if not (ct.exists() or ct.is_symlink()):
-                ct.symlink_to(c.resolve())
+                link(c, ct)
     except OSError:
         pass
 
@@ -269,23 +357,17 @@ def place_rom(entry, src):
     if not d:
         return None
     d.mkdir(parents=True, exist_ok=True)
-    t = d / Path(src).name
-    if t.is_symlink():
-        if Path(os.readlink(t)) == Path(src).resolve():
-            return t
-        t.unlink()
-    elif t.exists():
-        return t
-    t.symlink_to(Path(src).resolve())
-    return t
+    return _put(d / Path(src).name, src)
 
 
 def relink(install_dir, old, new) -> int:
-    """Cambiar de archivo (v2.76): los enlaces simbólicos que apuntaban al archivo ANTERIOR (en la carpeta del juego, en linux/ y en windows/)
+    """Cambiar de archivo (v2.76): los enlaces (duros o simbólicos) al archivo ANTERIOR (en la carpeta del juego, en linux/ y en windows/)
     pasan a apuntar al nuevo, CONSERVANDO su nombre (el juego puede tenerlo configurado). Solo toca enlaces; nunca un archivo real.
     Devuelve cuántos reenlazó."""
     if not install_dir or not old or not new or Path(old) == Path(new):
         return 0
+    if Path(old).suffix.lower() != Path(new).suffix.lower():
+        return 0                     # v3.51: un enlace «….bin» no puede pasar a apuntar a un «….ccd»
     d = Path(install_dir)
     roots = {d}
     if d.name in ("linux", "windows"):
@@ -303,14 +385,15 @@ def relink(install_dir, old, new) -> int:
             except OSError:
                 continue
             for x in kids:
-                if not x.is_symlink():
-                    continue
                 try:
-                    cur = Path(os.readlink(x))
-                    if cur != Path(old) and (cur if cur.is_absolute() else x.parent / cur).resolve() != old_r:
-                        continue
+                    if x.is_symlink():
+                        cur = Path(os.readlink(x))
+                        if cur != Path(old) and (cur if cur.is_absolute() else x.parent / cur).resolve() != old_r:
+                            continue
+                    elif not (x.resolve() != old_r and is_link(x) and _points_to(x, old_r)):
+                        continue                  # el archivo anterior en sí, o uno que no es su enlace
                     x.unlink()
-                    x.symlink_to(new_r)
+                    link(new_r, x)
                     n += 1
                 except OSError:
                     continue

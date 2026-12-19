@@ -96,7 +96,7 @@ def test_busqueda_envia_nombre_y_plataforma_y_ordena(ui, silent_hill, daemon):
 def test_busqueda_sin_resultados(ui, silent_hill, daemon):
     daemon.results["search"] = []
     ui.cat_open(silent_hill[0])
-    assert pump_until(ui, lambda: "no encontró nada" in ui.toast_msg) and ui.modal is None
+    assert pump_until(ui, lambda: "no encontró nada" in ui.toast_msg) and pump_until(ui, lambda: ui.modal and ui.modal["title"] == "Sin resultados en tu servidor")
 
 
 @pytest.mark.parametrize("fallo,texto", [((-2, "No such file or directory", None), "código -2"), ((-32603, "interno", None), "código -32603")])

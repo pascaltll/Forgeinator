@@ -12,7 +12,7 @@ from . import config, esde, formats, library
 INDEX = config.DATA / "romindex.json"
 HASHES = config.DATA / "romhash.json"
 DEFAULT_ROOTS = ("~/Nextcloud/Emulation/roms", "~/Emulation/roms", "~/Nextcloud/Emulation/ROMs", "~/Nextcloud/Emulation")
-ROM_EXTS = library.EXTS | {".m3u", ".gdi", ".wad", ".dol", ".nsz", ".rpx", ".wua", ".pbp", ".a26", ".md", ".gen", ".smd", ".gg", ".sms", ".pce", ".ngp", ".ws"}
+ROM_EXTS = library.EXTS | {".m3u", ".gdi", ".wad", ".dol", ".nsz", ".rpx", ".wua", ".pbp", ".ccd", ".a26", ".md", ".gen", ".smd", ".gg", ".sms", ".pce", ".ngp", ".ws"}
 STOP = {"the", "of", "and", "a", "usa", "eu", "europe", "pal", "ntsc", "ntscu", "ntscj", "japan", "world", "rev", "v", "disc", "en", "es", "fr", "de", "it", "beta", "proto",
         "decomp", "recomp", "port", "pc", "cd", "dvd", "iso", "bin", "cue", "chd"}
 _N = lambda t: re.sub(r"[^a-z0-9]+", "", str(t).lower())  # noqa: E731

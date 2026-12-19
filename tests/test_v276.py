@@ -144,8 +144,8 @@ def test_relink_cambia_los_enlaces_de_linux_y_windows_conservando_el_nombre(tmp_
     (root / "windows" / "otro.iso").symlink_to(ajeno)
     assert library.relink(root, a, b) == 2
     for sub in ("linux", "windows"):
-        assert (root / sub / "El Chavo Kart.iso").resolve() == b.resolve()
-    assert (root / "windows" / "otro.iso").resolve() == ajeno.resolve()      # los demás enlaces no se tocan
+        assert (root / sub / "El Chavo Kart.iso").samefile(b)
+    assert (root / "windows" / "otro.iso").samefile(ajeno)      # los demás enlaces no se tocan
     assert (root / "windows" / "real.txt").read_text() == "no es enlace"
     assert library.relink(root, a, a) == 0 and library.relink(root, None, b) == 0
 

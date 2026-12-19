@@ -23,8 +23,8 @@ class DetailMixin:
         mr = self.match_res.get(e["id"])
         det = self.detected.get(e["id"])
         needs_file = bool(roms.req_lines(req)) or (e["platform"] or "").strip().lower() not in ("", "pc")
-        file_ok = bool(mr.get("ok")) if (mr and "ok" in mr) else bool(lk)
-        sers = (req.get("serials") or []) if isinstance(req, dict) else []
+        file_ok = bool(mr.get("ok")) if (mr and "ok" in mr) else bool(lk) and self._exists(lk)
+        sers = (req.get("serials") or []) if isinstance(req, dict) and not req.get("any_serial") else []
         if len(sers) >= 2:                      # v2.66: port con VARIOS discos (God of War PSP): el paso 1 está listo cuando están todos enlazados
             dlk = library.disc_links(e["id"])
             dok = {sx: bool(dlk.get(sx) and Path(dlk[sx]).exists()) for sx in sers}
@@ -36,233 +36,163 @@ class DetailMixin:
         osv = self.asset_view(e, inf, assets, wlist)
         dls = [d for d in self.mgr.list() if d.meta.get("install") == e["id"] and d.state in ("queued", "active", "paused", "error")]
         lat = self.rel.get(self.rk(e)) or rel
-        has_upd = bool(inf["installed"] and lat and lat.get("tag") and inf["version"] and lat["tag"] != inf["version"] and rel is lat and not self.frozen(e))
+        has_upd = bool(inf["installed"] and lat and lat.get("tag") and inf["version"] and selfupd.hay_actualizacion(inf, lat["tag"]) and rel is lat and not self.frozen(e))
         step = 1 if (needs_file and not file_ok) else (2 if (not inf["installed"] or has_upd) else 3)
         mode = self.cfg.get("file_mode", "local")
         self.cat_refresh_health()
         alldead = bool(self.cat_health) and all(v == "DEAD" for v in self.cat_health.values())
         if not more:
-            # ═══ CABECERA: carátula + título + datos + estado (v2.73) ═══
-            gname = gamedict.game_name(e)
-            kind = self.media_kind(e)
-            pad = self.n(24)
-            cw = max(self.n(170), min(self.n(230), int(colw * 0.21)))
+            # ═══ v3.45 · UNA pantalla, UN botón: carátula, nombre, una frase y lo que toca hacer ═══
+            from . import history
+            lid = inf["launcher_id"]
+            pad = self.n(36)
+            cw = max(self.n(230), min(self.n(320), int(colw * 0.27)))
             chh = int(cw * 1.36)
-            rx = x0 + pad + cw + self.n(30)
+            rx = x0 + pad + cw + self.n(44)
             rw = x0 + colw - pad - rx
-            nl = len(self.wrap(e["notes"], 19, rw, False, 3)) if e.get("notes") else 0
-            hh = max(chh, 56 + 46 + nl * 26 + 22 + 48) + 2 * pad
-            hero = pygame.Rect(x0, y, colw, hh)
-            self.rr((hero.x, self.cy(hero.y), hero.w, hero.h), PANEL, 24)
-            cr = pygame.Rect(x0 + pad, self.cy(y + pad), cw, hh - 2 * pad)
-            self.thumb(e, cr)
-            ty = y + pad
-            self.text(e["name"], rx, self.cy(ty) + self.n(22), 38, TXT, True, rw, anchor="ml")
-            ty += self.n(56)
-            cx_ = rx
-            for lab, bg, fg in ((e["platform"], ACC, (255, 255, 255)), (("Juego: " + gname) if gname else "", PANEL2, TXT), (e["repo"], BG, DIM)):
-                if lab and cx_ < x0 + colw - pad - self.n(120):
-                    cx_ = self.chip(cx_, self.cy(ty), self.fit(lab, 16, x0 + colw - pad - cx_ - self.n(30), True), bg, fg) + self.n(10)
-            ty += self.n(46)
-            if e.get("notes"):
-                self.para(e["notes"], rx, self.cy(ty), 19, rw, DIM, False, 3)
-                ty += self.n(nl * 26 + 14)
-            hbtn_inst = step == 2 and not dls
-            hbtn_play = bool(inf["installed"]) or step == 3
-            hbtn = hbtn_inst or hbtn_play
-            sy = y + hh - pad - self.n(40) - (self.n(86) if hbtn else 0)
-            cx_ = rx
-            if needs_file:
-                col_ = OK if file_ok else WARN
-                c0 = cx_
-                ok_t = f"{sum(dok.values())} de {len(sers)} discos" if len(sers) >= 2 else ("Archivo reconocido" if file_ok else "Falta tu archivo")
-                cx_ = self.chip(cx_, self.cy(sy), ok_t, BG, col_, 16, left=self.n(50)) + self.n(10)
-                self.draw_media_icon(c0 + self.n(25), self.cy(sy) + self.n(17), self.n(10), kind, file_ok)
-                if file_ok and len(sers) < 2:                                    # v2.76: el archivo reconocido se puede cambiar desde la ficha
-                    self.button("chg_file_h", (cx_, sy - self.n(2), self.n(120), self.n(40)), "CAMBIAR", lambda: self.pick_file(e), "normal", 15)
-                    cx_ += self.n(132)
-            cx_ = self.chip(cx_, self.cy(sy), ("Instalado " + (inf["version"] or "")).strip() if inf["installed"] else "No instalado", BG, OK if inf["installed"] else DIM, 16,
-                            dot=OK if inf["installed"] else LINE) + self.n(10)
-            if inf["installed"] and lat and lat.get("tag") and inf["version"]:
-                if has_upd:
-                    self.chip(cx_, self.cy(sy), "Actualización " + lat["tag"], BG, WARN, 16, dot=WARN)
-                elif lat["tag"] == inf["version"]:
-                    self.chip(cx_, self.cy(sy), "Al día", BG, OK, 16, dot=OK)
-            if hbtn:
-                by = y + hh - pad - self.n(72)
-                bxr = x0 + colw - pad
-                pw = self.n(300) if not hbtn_inst else self.n(200)
-                bwid = self.n(300)
-                if hbtn_play:
-                    self.button("play", (bxr - pw, by, pw, self.n(72)), "JUGAR", lambda: self.play(e), "ok" if step == 3 else "normal", 26 if step == 3 else 22, enabled=inf["installed"])
-                if hbtn_inst:
-                    ix = bxr - (pw + self.n(14) if hbtn_play else 0) - bwid
-                    if osv == "windows" and wlist:
-                        wl = "ACTUALIZAR WINDOWS" if (has_upd and self.os_state(inf["launcher_id"]).get("windows")) else \
-                            ("REINSTALAR WINDOWS" if self.os_state(inf["launcher_id"]).get("windows") else ("AÑADIR WINDOWS" if inf["installed"] else "INSTALAR WINDOWS"))
-                        self.button("install", (ix, by, bwid, self.n(72)), wl + " · PROTON", lambda: self.install_windows_dl(e, fresh=not inf["installed"]), "primary", 18)
-                    else:
-                        self.button("install", (ix, by, bwid, self.n(72)), "ACTUALIZAR" if has_upd else ("REINSTALAR" if inf["installed"] else "INSTALAR"),
-                                    lambda: self.do_install(e), "primary", 24, enabled=bool(assets))
-                    if not e["repo"] or self.rk(e) in self.loading or not (rel and rel.get("tag")):
-                        why = "Sin repositorio: no hay descargas" if not e["repo"] else ("Consultando GitHub…" if self.rk(e) in self.loading else ((rel or {}).get("error") or "Sin datos todavía"))
-                        self.text(why, rx, self.cy(by) + self.n(36), 17, WARN, False, max(self.n(100), ix - rx - self.n(14)), anchor="ml")
-            y = hero.bottom + self.n(18)
+            oi_ = self.own_info(lid) if inf["installed"] else None
+            cards_ = bool(oi_ and oi_["cfg"]["profile"] == "gow" and osver.windows_runner(lid) == "own")
+            # que ya haya abierto bien vale más que no tener el archivo enlazado (BT4 ya configurado decía «Falta tu archivo»)
+            proven = bool(inf["installed"]) and self._ran_ok(history, lid)
+            ready_ = ready.folder_for(e, inf["dir"] if inf["installed"] else "")   # v3.53/54: los datos ya están en una carpeta
+            why_bad = ""                              # v3.52: enlazada pero no sirve (v3.55: o el juego la rechazó)
+            if needs_file and not ready_:
+                why_bad = copias.problem(lk, req) or rejected.why(e["id"], lid, lk, inf["dir"] if inf["installed"] else "")
+            proven = proven or bool(ready_)
+            want_file = needs_file and (bool(why_bad) or (not file_ok and not proven))
             nest_ = self.layout_bad(inf) if inf["installed"] else ""
-            if nest_:                                     # v2.76: la actualización dejó la versión nueva dentro de una subcarpeta (BT4/BT3): el juego no arranca
-                bh = self.n(112)
-                br = pygame.Rect(x0, self.cy(y), colw, bh)
-                self.rr(br, PANEL, 20)
-                self.rr(br, WARN, 20, max(2, self.n(3)))
-                self.text("La carpeta del juego quedó mal después de actualizar", x0 + self.n(28), self.cy(y) + self.n(32), 22, WARN, True, colw - self.n(420))
-                self.text(f"La versión nueva está dentro de «{nest_}/». Reparar la sube un nivel; tus datos (partidas, mods, gamedata) no se tocan.",
-                          x0 + self.n(28), self.cy(y) + self.n(70), 17, DIM, False, colw - self.n(420))
-                self.button("repair_dir", (x0 + colw - self.n(360), y + self.n(20), self.n(330), self.n(72)), "REPARAR CARPETA", lambda: self.repair_dir(e, inf), "primary", 22)
-                y += bh + self.n(18)
-            oi_ = self.own_info(inf["launcher_id"]) if inf["installed"] else None
-            cards_ = bool(oi_ and oi_["cfg"]["profile"] == "gow" and osver.windows_runner(inf["launcher_id"]) == "own")
-            if cards_:
-                y = self._own_cards_main(e, oi_, x0, y, colw)         # v2.75: lo que se juega a diario (qué juego abrir) está en la ficha
-            h1 = 104 + (80 if needs_file else 0)
-            h2 = 104 + (50 if dls else 0)
-            h3 = 104
-            show = [1] if (step == 1 and not (cards_ and len(sers) >= 2)) else ([2] if (step == 2 and dls) else [])      # v2.75: el panel solo sale para el archivo o una descarga en curso
-            ph = 20 + 34 + sum({1: h1, 2: h2, 3: h3}[i] for i in show) + 12 * (len(show) - 1) + 20
-            if show:
-                pnl = pygame.Rect(x0, y, colw, self.n(ph))
-                self.rr((pnl.x, self.cy(pnl.y), pnl.w, pnl.h), PANEL, 22)
-                px, yy = x0 + self.n(24), y + self.n(20)
-                self.text(f"SIGUIENTE PASO  ·  {step} DE 3", px, self.cy(yy), 18, DIM, True)
-                for i_, lab_ in enumerate(("ARCHIVO", "INSTALAR", "JUGAR"), 1):          # tres puntos: hecho / el que toca / pendiente
-                    dx = px + inner - self.n(46) * (3 - i_) - self.n(14)
-                    pygame.draw.circle(self.screen, OK if i_ < step else (ACC if i_ == step else LINE), (dx, self.cy(yy) + self.n(10)), self.n(8))
-                yy += self.n(34)
-                bwid = self.n(330)
+            miss = self.libs_for(lid) if inf["installed"] else []
+            lrep = launchlog.latest(lid) if inf["installed"] else None
+            stg = (inf.get("selfupd") or {}).get("staged")
+            if lrep and time.time() - lrep.stat().st_mtime > 7 * 86400:
+                lrep = None                      # un fallo de hace semanas ya no dice nada: sigue en Ajustes → Diagnóstico
+            gname = gamedict.game_name(e)        # el título es el juego; el nombre del proyecto va debajo
 
-                def card(i, top, hh, title, status, scol):
-                    r = pygame.Rect(px, self.cy(top), inner, self.n(hh))
-                    self.rr(r, PANEL2 if step == i else BG, 16)
-                    if step == i:
-                        self.rr(r, ACC, 16, max(2, self.n(3)))
-                    done = (i == 1 and (file_ok or not needs_file)) or (i == 2 and inf["installed"] and not has_upd) or (i == 3 and False)
-                    c = (px + self.n(40), self.cy(top) + self.n(52))
-                    pygame.draw.circle(self.screen, OK if done else (ACC if step == i else LINE), c, self.n(22))
-                    if done:
-                        self.check(c[0], c[1], self.n(16), ON_ACC)
-                    else:
-                        self.text(str(i), c[0], c[1], 22, ON_ACC if step == i else DIM, True, anchor="c")
-                    self.text(title, px + self.n(84), self.cy(top) + self.n(36), 26, TXT, True, inner - self.n(84) - bwid - self.n(30))
-                    self.text(status, px + self.n(84), self.cy(top) + self.n(72), 19, scol, maxw=inner - self.n(84) - bwid - self.n(30))
-                    return pygame.Rect(px + inner - bwid - self.n(16), top + self.n(16), bwid, self.n(72))
+            def choose_file():
+                if len(sers) >= 2:
+                    self.more_open.add(e["id"])
+                    self.more_tab[e["id"]] = "archivos"
+                    return
+                self.modal = {"kind": "choice", "title": "¿Dónde está tu copia del juego?", "msg": e["name"], "prev": None, "options": [
+                    ("Buscar en mi equipo", lambda: self.rom_search(e)),
+                    ("Buscar en mi servidor" + (" (caído)" if alldead else ""), lambda: self.cat_open(e)),
+                    ("Elegir el archivo a mano…", lambda: self.pick_file(e))]}
+                self.focus = None
 
-                # paso 1 · archivo
-                if not needs_file:
-                    st1, c1 = "Este juego no necesita un archivo tuyo", OK
-                elif busy_hash:
-                    st1, c1 = f"Calculando hash… {self.progress.get(e['id'], 0) * 100:.0f}%", WARN
-                elif len(sers) >= 2:
-                    st1 = f"{sum(dok.values())} de {len(sers)} discos  ·  " + "   ".join(("✓ " if dok[sx] else "✗ ") + ownwine.disc_label(sx) for sx in sers)
-                    c1 = OK if file_ok else WARN
-                elif file_ok:
-                    st1, c1 = "Listo: " + Path((mr or {}).get("path") or lk).name, OK
+            def install_btn():
+                if osv == "windows" and wlist:
+                    there = self.os_state(lid).get("windows")
+                    lab = ("Actualizar" if has_upd and there else "Instalar") + " (Windows)"
+                    return ("install", lab, lambda: self.install_windows_dl(e, fresh=not inf["installed"]), True)
+                return ("install", "Actualizar" if has_upd else "Instalar", lambda: self.do_install(e), bool(assets))
+
+            play_btn = ("play", "Jugar", lambda: self.play(e), True)
+            second = None
+            if dls:
+                d = dls[0]
+                msg, col_ = (("La descarga falló: " + d.error, ERR) if d.state == "error" else
+                             (f"{'Descarga en pausa' if d.state == 'paused' else 'Descargando'} · {d.progress * 100:.0f}%  ·  {fmt_size(d.speed)}/s", TXT))
+                main = ("dl_see", "Ver la descarga", lambda: (setattr(self, "detail", None), setattr(self, "tab", "downloads")), True)
+            elif nest_:
+                msg, col_ = f"La actualización dejó el juego dentro de «{nest_}/» y así no arranca. Tus partidas no se tocan.", WARN
+                main = ("repair_dir", "Arreglar", lambda: self.repair_dir(e, inf), True)
+            elif busy_hash:
+                msg, col_ = f"Comprobando tu archivo… {self.progress.get(e['id'], 0) * 100:.0f}%", WARN
+                main = ("choose", "Elegir mi copia", choose_file, False)
+            elif want_file:
+                if why_bad:
+                    msg = f"Tu copia no sirve: {why_bad}"
                 elif mr and mr.get("ok") is False:
-                    st1, c1 = "No coincide: " + Path(mr.get("path") or "?").name + (f" ({mr['how']})" if mr.get("how") else ""), WARN
+                    msg = "Ese archivo no sirve: " + Path(mr.get("path") or "?").name + (f" ({mr['how']})" if mr.get("how") else "")
                 elif det:
-                    st1, c1 = "Detectado en descargas: " + Path(det).name, WARN
+                    msg = "Encontrado en descargas: " + Path(det).name
+                elif len(sers) >= 2:
+                    msg = f"{sum(dok.values())} de {len(sers)} discos  ·  " + "   ".join(("✓ " if dok[sx] else "✗ ") + ownwine.disc_label(sx) for sx in sers)
                 else:
                     lines = roms.req_lines(req)
-                    st1, c1 = (lines[0] if lines else "Falta el archivo de tu copia del juego"), DIM
-                if 1 in show:
-                    rb = card(1, yy, h1, "Archivo del juego", st1, c1)
-                    if needs_file:
-                        first = step == 1
-                        if mode == "server":
-                            self.button("rsrv", rb, "BUSCAR EN MI SERVIDOR" + (" (caído)" if alldead else ""), lambda: self.cat_open(e), "primary" if first else "normal", 17, enabled=not alldead)
-                        else:
-                            self.button("rlib", rb, "BUSCAR EN MI EQUIPO", lambda: self.rom_search(e), "primary" if first else "normal", 18)
-                        sy = yy + self.n(104)
-                        sw = (inner - self.n(32)) // 3
-                        self.button("mode_local", (px + self.n(16), sy, sw, self.n(72)), "EN MI EQUIPO", lambda: (self.cfg.__setitem__("file_mode", "local"), config.save_settings(self.cfg)),
-                                    "seg" if mode == "local" else "normal", 17)
-                        self.button("mode_server", (px + self.n(16) + sw + self.n(8), sy, sw, self.n(72)), "EN MI SERVIDOR", lambda: (self.cfg.__setitem__("file_mode", "server"), config.save_settings(self.cfg)),
-                                    "seg" if mode == "server" else "normal", 17)
-                        self.button("pick", (px + self.n(16) + 2 * (sw + self.n(8)), sy, sw - self.n(8), self.n(72)), "ELEGIR ARCHIVO…", lambda: self.pick_file(e), "normal", 17)
-                    yy += self.n(h1) + self.n(12)
-                # paso 2 · descargar
-                if 2 in show:
-                    if inf["installed"] and not has_upd:
-                        st2, c2 = f"Instalada: {inf['version'] or 'sí'}", OK
-                    elif not e["repo"]:
-                        st2, c2 = "Sin repositorio: no hay descargas (mira AJUSTES DEL JUEGO)", WARN
-                    elif self.rk(e) in self.loading:
-                        st2, c2 = "Consultando GitHub…", DIM
-                    elif rel and rel.get("tag"):
-                        a0 = assets[min(self.sel_asset.get(e["id"], 0), max(0, len(assets) - 1))] if assets else None
-                        w0 = wlist[min(self.sel_win.get(e["id"], 0), len(wlist) - 1)] if wlist else None
-                        if osv == "windows" and w0:
-                            st2 = f"{'Actualizar a' if has_upd else 'Versión'} {rel['tag']} · {w0['name']} · {fmt_size(w0['size'])} (Windows, con Proton)"
-                            c2 = WARN if has_upd else TXT
-                        else:
-                            st2 = (f"{'Actualizar a' if has_upd else 'Versión'} {rel['tag']}" + (f" · {a0['name']} · {fmt_size(a0['size'])}" if a0 else
-                                   (f" · solo Windows: {wlist[0]['name']} · {fmt_size(wlist[0]['size'])} (con Proton)" if wlist else " · sin build para Linux (mira AJUSTES DEL JUEGO)")))
-                            c2 = WARN if has_upd or not a0 else TXT
-                    else:
-                        st2, c2 = (rel or {}).get("error") or "Sin datos todavía", WARN
-                    rb = card(2, yy, 104, "Descargar e instalar", st2, c2)
-                    label = "ACTUALIZAR" if has_upd else ("REINSTALAR" if inf["installed"] else "INSTALAR")
-                    if osv == "windows" and wlist:   # elegiste (o es la única) la versión de Windows: se descarga ese build y se abre con Proton
-                        wl = "ACTUALIZAR WINDOWS" if (has_upd and self.os_state(inf["launcher_id"]).get("windows")) else \
-                            ("REINSTALAR WINDOWS" if self.os_state(inf["launcher_id"]).get("windows") else ("AÑADIR WINDOWS" if inf["installed"] else "INSTALAR WINDOWS"))
-                        self.button("install", rb, wl + " · PROTON", lambda: self.install_windows_dl(e, fresh=not inf["installed"]), "primary" if step == 2 else "normal", 19)
-                    else:
-                        self.button("install", rb, label, lambda: self.do_install(e), "primary" if step == 2 else "normal", 22, enabled=bool(assets))
-                    if dls:
-                        d = dls[0]
-                        bar = pygame.Rect(px + self.n(84), self.cy(yy) + self.n(92), inner - self.n(84) - self.n(24), self.n(12))
-                        self.rr(bar, BG if step != 2 else PANEL, 6)
-                        self.rr((bar.x, bar.y, int(bar.w * d.progress), bar.h), ERR if d.state == "error" else ACC, 6)
-                        self.text(("Error: " + d.error) if d.state == "error" else f"{'Pausada' if d.state == 'paused' else 'Descargando'} {d.progress * 100:.0f}%  ·  {fmt_size(d.speed)}/s",
-                                  px + self.n(84), self.cy(yy) + self.n(128), 17, ERR if d.state == "error" else DIM, maxw=inner - self.n(120))
-                    yy += self.n(h2) + self.n(12)
-                # paso 3 · jugar
-                if 3 in show:
-                    rb = card(3, yy, 104, "Jugar", "Todo listo" if inf["installed"] else "Disponible cuando esté instalado", OK if inf["installed"] else DIM)
-                    self.button("play", rb, "JUGAR", lambda: self.play(e), "ok", 24, enabled=inf["installed"])
-                y = pnl.bottom + self.n(18)
-            if inf["installed"]:
-                st_ = self.os_state(inf["launcher_id"])
-                self.rr((x0, self.cy(y), colw, self.n(84)), PANEL, 20)
-                self.text("SE ABRE ASÍ", x0 + self.n(24), self.cy(y) + self.n(22), 15, DIM, True)
-                self.text(self.play_summary(e, inf, st_).replace("JUGAR y Steam abren ahora: ", ""), x0 + self.n(24), self.cy(y) + self.n(54), 21, TXT, True, colw - self.n(260))
-                self.button("how_edit", (x0 + colw - self.n(210), y + self.n(8), self.n(194), self.n(68)), "CAMBIAR", lambda: (self.more_open.add(e["id"]), self.more_tab.__setitem__(e["id"], "jugar")), "normal", 18)
-                y += self.n(100)
-            y = self._folders_row(e, inf, x0, y, colw, draw=False)     # solo mantiene el enlace al archivo; la lista de rutas está en MÁS OPCIONES → AVANZADO
-            if inf["installed"] and self.via_steam_ok():
-                sc = self.steam_shortcut(inf["launcher_id"], e["name"])
-                if sc:
-                    self.text(f"JUGAR lo abre con su acceso de Steam «{sc['name']}»: en Big Picture sale con su nombre y su arte.", x0, self.cy(y), 16, OK, False, colw)
+                    msg = self.roms_msg.get(e["id"]) or (lines[0].split("Nota: ", 1)[-1] if lines else "Falta el archivo de tu copia del juego")
+                col_ = WARN
+                main = ("choose", "Cambiar copia", lambda: self.rom_search(e), True) if why_bad else ("choose", "Elegir mi copia", choose_file, True)
+                if why_bad:
+                    second = ("play", "Abrir de todos modos", lambda: self.play(e), True) if inf["installed"] else None
+                elif det:
+                    main = ("usedet", "Usar el encontrado", lambda: self.check_file(e, det), True)
+                    second = ("choose", "Elegir otro", choose_file, True)
+                elif inf["installed"]:
+                    second = ("play", "Abrir de todos modos", lambda: self.play(e), True)
+            elif not inf["installed"]:
+                main = install_btn()
+                if not e["repo"]:
+                    msg, col_ = "Este juego no tiene repositorio: no hay descargas", WARN
+                elif self.rk(e) in self.loading:
+                    msg, col_ = "Consultando GitHub…", DIM
+                elif rel and rel.get("tag"):
+                    msg, col_ = f"Listo para instalar · versión {rel['tag']}", DIM
                 else:
-                    self.text("Sin acceso en Steam: se verá como «Forgeinator». Ajustes → AÑADIR TODO A STEAM para que salga con su nombre.", x0, self.cy(y), 16, WARN, False, colw)
-                y += self.n(32)
-            miss = self.libs_for(inf["launcher_id"]) if inf["installed"] else []
-            if miss:
-                self.text("Faltan bibliotecas del sistema: " + ", ".join(miss[:5]) + (" …" if len(miss) > 5 else "") + "  ·  el juego no arrancará así",
-                          x0, self.cy(y), 18, ERR, True, colw)
-                y += self.n(40)
-            lrep = launchlog.latest(inf["launcher_id"]) if inf["installed"] else None
-            if lrep:
-                self.button("launchlog", (x0, y, colw, self.n(64)), f"EL ÚLTIMO ARRANQUE FALLÓ ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})  ·  VER EL REGISTRO",
-                            lambda: self.show_launchlog(e), "normal", 17)
-                y += self.n(78)
-            if inf["installed"]:                      # v3.02: tarjeta VERSIONES (qué hay, qué está instalado, qué abre JUGAR)
-                y = self.versions_card(e, inf, rel, x0, y, colw)
-            self.button("more", (x0, y, colw, self.n(72)), "AJUSTES DEL JUEGO ›   archivo, cómo se juega, versiones, Steam y arte, compilar, borrar…",
-                        lambda: (self.more_open.add(e["id"]), self.more_tab.__setitem__(e["id"], self.more_tab_for(e, step))), "normal", 18)
+                    msg, col_ = (rel or {}).get("error") or "Sin datos de versiones todavía", WARN
+            elif has_upd:
+                msg, col_ = f"Hay una versión nueva: {lat['tag']} (tienes {inf['version']})", WARN
+                main = install_btn()
+                second = ("play", "Jugar sin actualizar", lambda: self.play(e), True)
+            else:
+                main = play_btn
+                msg, col_ = ("Se actualizará al reiniciar el juego", WARN) if stg else ("Listo para jugar", OK)
+            if len(sers) >= 2 and file_ok:
+                msg += f"  ·  {len(sers)} de {len(sers)} discos"
+            if inf["installed"] and not dls and not nest_:
+                if miss:
+                    msg, col_ = "Faltan bibliotecas del sistema: " + ", ".join(miss[:3]) + ". Así no arranca.", ERR
+                elif lrep:
+                    if main[0] == "play":        # si el botón pide otra cosa, la frase sigue explicando esa cosa
+                        msg, col_ = f"La última vez se cerró a los pocos segundos ({time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))})", WARN
+                    second = ("launchlog", "Ver qué pasó", lambda: self.show_launchlog(e), True)
+
+            hh = chh + 2 * pad
+            self.rr((x0, self.cy(y), colw, hh), PANEL, 24)
+            self.thumb(e, pygame.Rect(x0 + pad, self.cy(y + pad), cw, chh))
+            ty = y + pad + self.n(8)
+            self.text(gname or e["name"], rx, self.cy(ty) + self.n(24), 40, TXT, True, rw, anchor="ml")
+            ty += self.n(62)
+            sub = "  ·  ".join(x for x in (e["platform"], e["name"] if gname and gname.lower() != e["name"].lower() else "", ("Versión " + inf["version"]) if inf["installed"] and inf["version"] else "") if x)
+            self.text(sub, rx, self.cy(ty), 19, DIM, False, rw)
+            ty += self.n(34)
+            sx_ = rx
+            for lab_, col2 in self._status_row(e, inf, needs_file, want_file, proven, lk, has_upd, lat):
+                w_ = self.font(17).size(lab_)[0]
+                if sx_ + w_ + self.n(30) > rx + rw:
+                    break
+                pygame.draw.circle(self.screen, col2, (sx_ + self.n(6), self.cy(ty) + self.n(11)), self.n(5))
+                self.text(lab_, sx_ + self.n(18), self.cy(ty), 17, DIM)
+                sx_ += w_ + self.n(42)
+            ty += self.n(42)
+            if len(sers) >= 2 and want_file:
+                self.text(msg, rx, self.cy(ty), 20, col_, False, rw)      # una línea: conserva las marcas ✓ ✗ de cada disco
+            else:
+                self.para(msg, rx, self.cy(ty), 22, rw, col_, False, 3)
+            bw_ = min(rw, self.n(460))
+            by = y + hh - pad - self.n(96) - self.n(84)
+            if dls:
+                bar = pygame.Rect(rx, self.cy(by) - self.n(28), bw_, self.n(10))
+                self.rr(bar, BG, 5)
+                self.rr((bar.x, bar.y, int(bar.w * dls[0].progress), bar.h), ERR if dls[0].state == "error" else ACC, 5)
+            key, lab, cb, on = main
+            self.detail_x = (lab, cb) if key == "install" and on else None      # v3.47: X solo instala o actualiza
+            self.button(key, (rx, by, bw_, self.n(96)), lab, cb, "ok" if key == "play" else "primary", 28, enabled=on)
+            if second:
+                key2, lab2, cb2, on2 = second
+                self.button(key2, (rx, by + self.n(108), bw_, self.n(68)), lab2, cb2, "normal", 19, enabled=on2)
+            y += hh + self.n(18)
+            if cards_:
+                y = self._own_cards_main(e, oi_, x0, y, colw)         # v2.75: qué juego abrir se usa a diario: sigue a la vista
+            self._folders_row(e, inf, x0, y, colw, draw=False)        # solo mantiene el enlace al archivo
+            self.button("more", (x0, y, colw, self.n(72)), "Ajustes del juego  ›",
+                        lambda: (self.more_open.add(e["id"]), self.more_tab.__setitem__(e["id"], self.more_tab_for(e, step))), "normal", 20)
             y += self.n(90)
             self.cur.nh = max(self.cur.nh, y + self.n(40))
             self.end()
             return
 
+        self.detail_x = None
         # ═══ AJUSTES DEL JUEGO (v2.74): menú a la izquierda, un solo apartado a la derecha ═══
         bk = self.build_kind(e)
         cont = self.cfg.get("build_container", "fedora")
@@ -272,100 +202,90 @@ class DetailMixin:
         self.text(e["name"], x0 + self.n(66), self.cy(y) + self.n(22), 28, TXT, True, colw - self.n(80), anchor="ml")
         self.text("Ajustes del juego", x0 + self.n(66), self.cy(y) + self.n(50), 17, DIM)
         y += self.n(80)
-        secs = [t for t in self.TABS if t[0] != "compilar" or e["repo"] or (bk and bk[0] in ("win", "src")) or recipes.have_distrobox()]
+        secs = self.TABS
         mw, gapc = self.n(290), self.n(24)
         for i_, (k_, lab_) in enumerate(secs):
-            self.button("tab_" + k_, (x0, y + i_ * self.n(82), mw, self.n(72)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
-                        "seg" if k_ == tab else "normal", 16)
-        menu_bottom = y + len(secs) * self.n(82)
+            self.button("tab_" + k_, (x0, y + i_ * self.n(76), mw, self.n(72)), lab_, lambda k_=k_: self.more_tab.__setitem__(e["id"], k_),
+                        "seg" if k_ == tab else "normal", 18)
+        menu_bottom = y + len(secs) * self.n(76) + self.n(4)
+        self.button("tab_diagnostico", (x0, menu_bottom, mw, self.n(72)), "Ver qué pasó", lambda: self.more_tab.__setitem__(e["id"], "diagnostico"),
+                    "seg" if tab == "diagnostico" else "ghost", 18)
+        menu_bottom += self.n(76)
+        self.button("del", (x0, menu_bottom, mw, self.n(72)), "Borrar juego…", lambda: self.open_delete(e), "danger", 18)     # v3.47: aparte y en rojo
+        menu_bottom += self.n(76)
         x0, colw = x0 + mw + gapc, colw - mw - gapc          # el contenido ocupa la columna derecha
         inner = colw - self.n(48)
         px = x0 + self.n(24)
+        if tab == "versiones" and inf["installed"] and srcbuild.recipe(inf["launcher_id"]):
+            y = self.source_card(e, inf["launcher_id"], x0, y, colw)     # v3.57: sin versiones publicadas, que son más viejas
+            tab = "_fuente"
+        if tab == "versiones" and inf["installed"]:
+            y = self.versions_card(e, inf, rel, x0, y, colw)       # v3.45: las versiones se gestionan aquí, no en la ficha
         if tab == "archivos":
+            # v3.52: una sola pantalla: qué pide, cuál tienes y un botón para cambiarla
             req = e.get("requires") or {}
-            lines = roms.req_lines(req) or ["Datos: Este catálogo no trae el dato exacto. Mira el README del proyecto para saber qué archivo pide."]
             kind = self.media_kind(e)
             lk = library.link_get(e["id"])
             mr = self.match_res.get(e["id"])
-            det = self.detected.get(e["id"])
             busy = bool(mr and mr.get("busy"))
-            ok = bool((mr or {}).get("ok", bool(lk))) if ((mr or lk) and not busy) else False
+            folder = ready.folder_for(e, inf["dir"] if inf["installed"] else "")
+            why = "" if busy or folder else copias.problem(lk, req) or rejected.why(e["id"], inf["launcher_id"], lk, inf["dir"] if inf["installed"] else "")
+            fst, ftxt = estado.file_state(e["id"], lk, self._ran_ok_of(e))
             pad = self.n(24)
             cw = max(self.n(200), min(self.n(300), int(colw * 0.27)))
-            chh = int(cw * 1.34)   # (se alarga abajo hasta la altura de la columna derecha)
             rx = x0 + pad + cw + self.n(30)
             rw = colw - (rx - x0) - pad
-            kw = self.n(190)
-            rows = []
-            for ln in lines:
-                k_, _, v_ = ln.partition(": ")
-                rows.append((k_, v_, self.wrap(v_, 19, max(self.n(100), rw - kw))))
-            rows_h = sum(max(1, len(r[2])) * 26 + 10 for r in rows)
+            need = self.wrap(copias.need_line(req), 20, rw)
             msg = self.roms_msg.get(e["id"])
-            # v3.12: en píxeles de pantalla (antes sin escalar: a 1920×1080 los botones de abajo pisaban «VERSIONES»)
-            right_h = self.n(30 + 52 + rows_h + 18 + 136 + 18 + (32 if msg else 0) + 86 + 86 + 30)
-            h = max(chh, right_h) + 2 * pad
-            chh = h - 2 * pad
+            nodata = not any(req.get(k) for k in ("serials", "sha1", "crc32", "md5", "formats", "note"))
+            right_h = self.n(30 + 34 + 24 + 136 + 18 + 76 + (86 if nodata and e["repo"] else 0) + (34 if msg else 0)) + len(need) * self.n(28)
+            h = max(int(cw * 1.34), right_h) + 2 * pad
             p = pygame.Rect(x0, y, colw, h)
             self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
-            # columna izquierda: carátula + insignia del tipo de medio (disco / cartucho)
-            cr = pygame.Rect(x0 + pad, self.cy(y + pad), cw, chh)
+            cr = pygame.Rect(x0 + pad, self.cy(y + pad), cw, h - 2 * pad)
             self.thumb(e, cr)
-            bc = (cr.right - self.n(20), cr.bottom - self.n(20))
-            pygame.draw.circle(self.screen, PANEL, bc, self.n(40))
-            self.draw_media_icon(bc[0], bc[1], self.n(24), kind, ok)
-            # columna derecha
             yy = y + pad
-            self.text("ARCHIVO DEL JUEGO", rx, self.cy(yy), 17, DIM, True)
+            self.text("QUÉ PIDE ESTE JUEGO", rx, self.cy(yy), 17, DIM, True)
             yy += self.n(30)
-            self.text("Lo que pide este juego", rx, self.cy(yy), 26, TXT, True, rw)
-            yy += self.n(52)
-            for k_, v_, wl in rows:
-                self.text(k_, rx, self.cy(yy) + self.n(2), 17, DIM, True, kw - self.n(12))
-                for i_, ln in enumerate(wl or [""]):
-                    self.text(ln, rx + kw, self.cy(yy) + i_ * self.n(26), 19, TXT)
-                yy += max(1, len(wl)) * self.n(26) + self.n(10)
-            yy += self.n(18)
-            # tarjeta de estado: icono grande con ✓ cuando está reconocido
+            for ln in need:
+                self.text(ln, rx, self.cy(yy), 20, TXT, False, rw)
+                yy += self.n(28)
+            yy += self.n(34)
+            self.text("TU COPIA", rx, self.cy(yy - self.n(6)), 17, DIM, True)
+            yy += self.n(24)
+            if folder and not busy:
+                col, head, sub_ = OK, "✓ Reconocida (carpeta del juego)", folder.replace(str(Path.home()), "~")
+            elif busy:
+                col, head, sub_ = WARN, f"Comprobando… {self.progress.get(e['id'], 0) * 100:.0f}%", Path(mr.get("path") or "").name
+            elif why:
+                col, head, sub_ = WARN, "✗ No sirve: " + why, Path(lk).name
+            elif lk and self._exists(lk):
+                col, sub_ = OK, Path(lk).name
+                head = {"verificado": "✓ Verificada", "aceptado": "Aceptada sin verificar"}.get(fst, "✓ Reconocida")
+            elif fst == "funciona":
+                col, head, sub_ = OK, "✓ El juego ya funciona", "No hace falta enlazar nada"
+            else:
+                col, head, sub_ = WARN, "Todavía no hay ninguna", "Pulsa «Cambiar copia» y busco entre tus archivos"
             sc = pygame.Rect(rx, self.cy(yy), rw, self.n(136))
             self.rr(sc, BG, 18)
-            bad = bool(mr and not busy and not ok)
-            self.rr(sc, OK if ok else (WARN if (bad or busy) else LINE), 18, max(2, self.n(3 if ok else 2)))
-            self.draw_media_icon(sc.x + self.n(76), sc.centery, self.n(44), kind, ok)
-            tx, tw = sc.x + self.n(150), rw - self.n(170)
-            if busy:
-                self.text(f"Calculando hash… {self.progress.get(e['id'], 0) * 100:.0f}%", tx, sc.y + self.n(46), 22, WARN, True, tw, anchor="ml")
-                self.text("Comprobando que es la edición correcta", tx, sc.y + self.n(88), 17, DIM, False, tw, anchor="ml")
-            elif ok:
-                nm_ = Path((mr or {}).get("path") or lk).name
-                self.text("Archivo reconocido", tx, sc.y + self.n(38), 22, OK, True, tw, anchor="ml")
-                self.text(nm_, tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
-                how = ((f"({mr['how']})" if mr and mr.get("how") else "") + (f"  ID {mr['disc']['id']}" if mr and mr.get("disc") else "")).strip()
-                if how:
-                    self.text(how, tx, sc.y + self.n(106), 16, DIM, False, tw, anchor="ml")
-            elif bad:
-                self.text("No coincide con lo que pide el juego", tx, sc.y + self.n(38), 21, WARN, True, tw, anchor="ml")
-                self.text(Path(mr.get("path") or lk or "").name, tx, sc.y + self.n(76), 18, TXT, False, tw, anchor="ml")
-            else:
-                self.text("Falta tu archivo", tx, sc.y + self.n(38), 22, TXT, True, tw, anchor="ml")
-                self.text("Elígelo o deja la vigilancia activa y lo reconozco por hash/serial.", tx, sc.y + self.n(76), 17, DIM, False, tw, anchor="ml")
-            if det and not ok:
-                self.text("Detectado en descargas: " + Path(det).name, tx, sc.y + self.n(112), 17, WARN, False, tw, anchor="ml")
+            self.rr(sc, col, 18, max(2, self.n(3)))
+            self.draw_media_icon(sc.x + self.n(68), sc.centery, self.n(40), kind, col == OK)
+            tx, tw = sc.x + self.n(132), rw - self.n(150)
+            self.text(head, tx, sc.y + self.n(48), 22, col, True, tw, anchor="ml")
+            self.text(sub_, tx, sc.y + self.n(90), 18, TXT, False, tw, anchor="ml")
             yy += self.n(136 + 18)
-            watching = bool(self.watch and self.watch["eid"] == e["id"])
-            bw = (rw - 2 * self.n(14)) // 3
-            self.button("watch", (rx, yy, bw, self.n(72)), "VIGILANDO… (parar)" if watching else "VIGILAR DESCARGAS",
-                        lambda: self.toggle_watch(e), "ok" if watching else "normal", 18)
-            self.button("usedet", (rx + bw + self.n(14), yy, bw, self.n(72)), "USAR DETECTADO", lambda: self.check_file(e, det), size=18, enabled=bool(det))
-            self.button("rrd", (rx + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "LEER DATOS DEL README", lambda: self.readme_hints(e), "normal", 16, enabled=bool(e["repo"]))
+            if not folder:                              # la carpeta se cambia en el propio lanzador del juego
+                self.button("chg_file", (rx, yy, rw, self.n(76)), "Cambiar copia" if lk else "Buscar mi copia",
+                            lambda: self.rom_search(e), "primary", 20)
+            else:
+                self.text("El juego usa sus propios datos.", rx, self.cy(yy), 18, DIM, False, rw)
             yy += self.n(86)
-            half = (rw - self.n(14)) // 2
-            self.button("chg_file", (rx, yy, half, self.n(72)), "CAMBIAR ARCHIVO…" if ok else "ELEGIR ARCHIVO…", lambda: self.pick_file(e), "primary" if not ok else "normal", 18)
-            self.button("rdir", (rx + half + self.n(14), yy, half, self.n(72)), "CARPETA DE ROMS", self.set_rom_dirs, size=18)
-            yy += self.n(86)
+            if nodata and e["repo"]:
+                self.button("rrd", (rx, yy, rw, self.n(72)), "Leer el README del proyecto", lambda: self.readme_hints(e), "normal", 18)
+                yy += self.n(86)
             self.cat_refresh_health()
             if msg:
-                self.text(msg, rx, self.cy(yy - self.n(4)), 17, WARN, maxw=rw)
+                self.text(msg, rx, self.cy(yy), 17, WARN, maxw=rw)
             y = self._discs_panel(e, x0, p.bottom + self.n(16), colw) + self.n(24)
             if inf["installed"]:
                 loc = ((self.os_state(inf["launcher_id"]).get("meta") or {}).get("windows") or {})
@@ -377,10 +297,7 @@ class DetailMixin:
                     self.button("winlocal", (x0, y, colw, self.n(72)), "CAMBIAR EL .EXE (ELEGIR OTRO)" if loc.get("local") else "ELEGIR UN .EXE DE WINDOWS QUE YA TENGO",
                                 lambda: self.pick_windows_exe(e), "normal", 18)
                     y += self.n(90)
-        vopen = False
-        if tab == "archivos":
-            vopen, y = self.fold_row(e, "ver", "VERSIONES", x0, y, colw, default=bool(not inf["installed"] or has_upd))
-        if tab == "archivos" and vopen:
+        if tab == "versiones":
             # v2.71: tarjetas «instalada → disponible», builds con icono de sistema, acciones agrupadas y repositorio al final
             shown = wlist if osv == "windows" else assets
             both = bool(assets and wlist)
@@ -414,7 +331,7 @@ class DetailMixin:
                 tag, sub, tcol = "…", "Consultando GitHub…", DIM
             elif rel and rel.get("tag"):
                 tag = rel["tag"]
-                sub = f"{rel['published']}  ·  " + ("elegida por ti" if picked else "la última publicada") + ("  ·  sin conexión" if rel.get("stale") else "")
+                sub = f"{rel.get('published') or ''}  ·  " + ("elegida por ti" if picked else "la última publicada") + ("  ·  sin conexión" if rel.get("stale") else "")
                 tcol = TXT
             else:
                 tag, sub, tcol = "—", (rel or {}).get("error") or "Sin datos todavía", WARN
@@ -478,9 +395,10 @@ class DetailMixin:
                         r, foc = self.reg(f"{'w' if osv == 'windows' else ''}asset:{i}", (px, yy, inner, self.n(60)), lambda i=i: sel_map.__setitem__(e["id"], i))
                         self.rr(r, PANEL2 if (foc or i == idx) else BG, 14)
                         self.rr(r, TXT if foc else (ACC if i == idx else LINE), 14, 2)
-                        self.draw_os_icon(r.x + self.n(38), r.centery, self.n(17), a_["class"]["os"], i == idx)
+                        self.draw_os_icon(r.x + self.n(38), r.centery, self.n(17), (a_.get("class") or {}).get("os", "linux"), i == idx)
                         self.text(a_["name"], r.x + self.n(76), r.centery - self.n(13), 20, TXT, True, r.w - self.n(360))
-                        tags = f"{a_['class']['os']} · {a_['class']['arch']}" + ("  ·  INSTALADOR (se abre con Proton)" if a_["class"].get("kind") == "instalador" else "") + ("  ·  recomendado" if i == 0 else "") + ("  ·  sha256" if a_.get("sha256") else "")
+                        cl_ = a_.get("class") or {}
+                        tags = f"{cl_.get('os', '?')} · {cl_.get('arch', '?')}" + ("  ·  INSTALADOR (se abre con Proton)" if cl_.get("kind") == "instalador" else "") + ("  ·  recomendado" if i == 0 else "") + ("  ·  sha256" if a_.get("sha256") else "")
                         self.text(tags, r.x + self.n(76), r.centery + self.n(15), 15, DIM)
                         self.text(fmt_size(a_["size"]), r.right - self.n(56), r.centery, 20, DIM, anchor="mr")
                         if i == idx:
@@ -495,7 +413,7 @@ class DetailMixin:
                                   px, self.cy(yy - self.n(8)), 18, ACC, True, inner)
                         yy += self.n(40)
                 if osv == "windows" and shown:
-                    inst_ = any(x["class"].get("kind") == "instalador" for x in shown)
+                    inst_ = any((x.get("class") or {}).get("kind") == "instalador" for x in shown)
                     self.text("Los .exe «Setup» se descargan y se abren con Proton; luego eliges el .exe instalado. No se usan los .msi." if inst_ else
                               "Los .exe instaladores y .msi no se usan: solo builds empaquetados (zip/7z/tar). Se abren con Proton (umu-run).", px, self.cy(yy), 16, DIM, False, inner)
                     yy += self.n(34)
@@ -526,7 +444,7 @@ class DetailMixin:
             self.button("page", (px, yy, hw2, self.n(72)), "PÁGINA DEL PROYECTO", lambda: self.open_page(e), size=18)
             self.button("refresh", (px + hw2 + self.n(14), yy, hw2, self.n(72)), "REFRESCAR LAS VERSIONES", lambda: self.fetch(e, True), size=18)
             yy += self.n(86)
-            self.button("quiver", (px, yy, inner, self.n(72)), "BUSCAR EN QUIVER (build de Linux con SHA-256 verificado)", lambda: self.quiver_open(e), size=18)
+            self.button("quiver", (px, yy, inner, self.n(72)), "BUSCAR EN QUIVER", lambda: self.quiver_open(e), size=18)
             if inf["installed"]:
                 yy += self.n(86)
                 self.button("freeze", (px, yy, inner, self.n(72)),
@@ -536,7 +454,7 @@ class DetailMixin:
             y = pc.bottom + self.n(16)
 
             # ── panel D · repositorio y avisos ──
-            hd = 18 + 34 + 40 + 86 + 76 + 14
+            hd = 18 + 34 + 40 + 86 + 14
             pd = pygame.Rect(x0, y, colw, self.n(hd))
             self.rr((pd.x, self.cy(pd.y), pd.w, pd.h), PANEL, 22)
             px, yy = pd.x + self.n(24), y + self.n(18)
@@ -548,25 +466,13 @@ class DetailMixin:
             self.button("s_set", (px + bw + gap, yy, bw, self.n(72)), "DEFINIR REPOSITORIO",
                         lambda: self.osk(f"Repositorio de GitHub para «{self.search_name(e)}»", lambda t: self.set_repo(e, t), e["repo"], "owner/repo o URL de GitHub"), size=16)
             yy += self.n(86)
-            self.button("g_fetch", (px, yy, bw, self.n(72)), "CONSULTAR GITHUB AL ABRIR: " + ("SÍ" if self.cfg.get("fetch_on_open", True) else "NO"),
-                        lambda: self.toggle_cfg("fetch_on_open", True, "Consultar GitHub al abrir una ficha"), "normal", 16)
-            self.button("g_lchk", (px + bw + gap, yy, bw, self.n(72)), "LAUNCHER COMPRUEBA AL JUGAR: " + ("SÍ" if self.cfg.get("launcher_checks", True) else "NO"),
-                        self.toggle_launcher_checks, "normal", 16)
             y = pd.bottom + self.n(24)
 
-        elif tab == "jugar":
-            if not inf["installed"]:
-                self.text("Instala el juego para elegir cómo se abre.", x0 + self.n(8), self.cy(y), 19, DIM, False, colw)
-                y += self.n(40)
-            else:
-                y0 = y
+            if inf["installed"]:                                   # v3.56: cómo se abre (antes, pestaña «Jugar»)
                 y = self._os_row(e, inf, rel, x0, y, colw)
-                if y == y0:
-                    self.rr((x0, self.cy(y), colw, self.n(120)), PANEL, 22)
-                    self.text("SE ABRE ASÍ", x0 + self.n(24), self.cy(y) + self.n(22), 16, DIM, True)
-                    self.text(self.play_summary(e, inf, self.os_state(inf["launcher_id"])).replace("JUGAR y Steam abren ahora: ", ""), x0 + self.n(24), self.cy(y) + self.n(52), 22, TXT, True, colw - self.n(48))
-                    self.text("Este juego solo tiene una forma de abrirse. Si tienes la versión de Windows, ponla en ARCHIVO Y DISCOS.", x0 + self.n(24), self.cy(y) + self.n(88), 16, DIM, False, colw - self.n(48))
-                    y += self.n(136)
+            if (bk and bk[0] in ("win", "src")) or e.get("build") or estado.built(e["id"]) or (not e["repo"] and recipes.have_distrobox()):
+                self.button("tab_compilar", (x0, y, colw, self.n(72)), "Compilar desde el código", lambda: self.more_tab.__setitem__(e["id"], "compilar"), "normal", 18)
+                y += self.n(88)
 
         elif tab == "steam":
             sp = self._setup_of(e, inf)
@@ -611,41 +517,35 @@ class DetailMixin:
             self.button("bcmd", (px, yy, inner, self.n(72)), "EDITAR COMANDO", lambda: self.edit_build_cmd(e), size=20)
             y = p.bottom + self.n(24)
 
-            # panel port a Linux (IA)
-            pj = next((b for b in reversed(self.builds) if b.entry["id"] == e["id"] and getattr(b, "label", "") == "PORT A LINUX"), None)
-            pt = self.wrap("Para repos que solo traen código/builds de Windows. Hub clona una copia aparte, detecta qué APIs de Windows usa y "
-                           "prepara un informe (PORTING_BRIEF.md) con el distrobox «" + (cont or "sistema") + "». Pega el prompt en tu chat de Claude "
-                           "(plan Pro) o deja que Claude Code lo intente solo en local. Nunca toca la carpeta del juego instalado.", 19, inner)
-            h = 18 + 34 + len(pt) * 26 + (34 if pj else 0) + 108
-            p = pygame.Rect(x0, y, colw, self.n(h))
-            self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
-            yy = y + self.n(18)
-            self.text("PORTAR A LINUX CON IA", px, self.cy(yy), 18, DIM, True)
-            yy += self.n(34)
-            for ln in pt:
-                self.text(ln, px, self.cy(yy), 19, DIM)
-                yy += self.n(26)
-            if pj:
-                self.text(f"Último port: {pj.stage}" + (f" — {pj.error}" if pj.error else ""), px, self.cy(yy + self.n(6)), 19,
-                          ERR if pj.state == "error" else OK if pj.state == "done" else WARN, True, inner)
+            if self.adv_open:                                  # v3.39: herramienta de quien porta; oculta salvo «Opciones avanzadas»
+                # panel port a Linux (IA)
+                pj = next((b for b in reversed(self.builds) if b.entry["id"] == e["id"] and getattr(b, "label", "") == "PORT A LINUX"), None)
+                pt = self.wrap("Para repos que solo traen código/builds de Windows. Hub clona una copia aparte, detecta qué APIs de Windows usa y "
+                               "prepara un informe (PORTING_BRIEF.md) con el distrobox «" + (cont or "sistema") + "». Pega el prompt en tu chat de Claude "
+                               "(plan Pro) o deja que Claude Code lo intente solo en local. Nunca toca la carpeta del juego instalado.", 19, inner)
+                h = 18 + 34 + len(pt) * 26 + (34 if pj else 0) + 108
+                p = pygame.Rect(x0, y, colw, self.n(h))
+                self.rr((p.x, self.cy(p.y), p.w, p.h), PANEL, 22)
+                yy = y + self.n(18)
+                self.text("PORTAR A LINUX CON IA", px, self.cy(yy), 18, DIM, True)
                 yy += self.n(34)
-            yy += self.n(10)
-            bw = (inner - 2 * self.n(14)) // 3
-            want_p = bool(bk and bk[0] in ("win", "src"))
-            self.button("pbrief", (px, yy, bw, self.n(72)), "INFORME DE PORT", lambda: self.start_port(e, "brief"), "primary" if want_p else "normal", 20, enabled=bool(e["repo"]))
-            self.button("pcopy", (px + bw + self.n(14), yy, bw, self.n(72)), "COPIAR PROMPT PARA CLAUDE", lambda: self.port_copy(e), size=18)
-            self.button("pagent", (px + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "CLAUDE CODE LOCAL", lambda: self.port_run(e), size=20, enabled=bool(e["repo"]))
-            y = p.bottom + self.n(24)
+                for ln in pt:
+                    self.text(ln, px, self.cy(yy), 19, DIM)
+                    yy += self.n(26)
+                if pj:
+                    self.text(f"Último port: {pj.stage}" + (f" — {pj.error}" if pj.error else ""), px, self.cy(yy + self.n(6)), 19,
+                              ERR if pj.state == "error" else OK if pj.state == "done" else WARN, True, inner)
+                    yy += self.n(34)
+                yy += self.n(10)
+                bw = (inner - 2 * self.n(14)) // 3
+                want_p = bool(bk and bk[0] in ("win", "src"))
+                self.button("pbrief", (px, yy, bw, self.n(72)), "INFORME DE PORT", lambda: self.start_port(e, "brief"), "primary" if want_p else "normal", 20, enabled=bool(e["repo"]))
+                self.button("pcopy", (px + bw + self.n(14), yy, bw, self.n(72)), "COPIAR PROMPT PARA CLAUDE", lambda: self.port_copy(e), size=18)
+                self.button("pagent", (px + 2 * (bw + self.n(14)), yy, bw, self.n(72)), "CLAUDE CODE LOCAL", lambda: self.port_run(e), size=20, enabled=bool(e["repo"]))
+                y = p.bottom + self.n(24)
 
         elif tab == "diagnostico":
             y = self._adv_panel(e, inf, x0, y, colw)
-            dz = pygame.Rect(x0, y, colw, self.n(132))
-            self.rr((dz.x, self.cy(dz.y), dz.w, dz.h), PANEL, 22)
-            self.rr((dz.x, self.cy(dz.y), dz.w, dz.h), (126, 44, 48), 22, max(2, self.n(2)))
-            self.text("Borrar este juego", px, self.cy(y + self.n(18)), 22, TXT, True)
-            self.text("Va a la papelera de Hub y se puede restaurar desde Ajustes. Antes eliges qué se borra.", px, self.cy(y + self.n(52)), 18, DIM, maxw=inner - self.n(330))
-            self.button("del", (px + inner - self.n(300), y + self.n(30), self.n(300), self.n(72)), "BORRAR…", lambda: self.open_delete(e), "danger", 20)
-            y = dz.bottom
         self.cur.nh = max(self.cur.nh, y + self.n(40), menu_bottom + self.n(40))
         self.end()
 
@@ -790,16 +690,82 @@ class DetailMixin:
                     lambda: self.fold_state.__setitem__(k, not op), "seg" if op else "normal", 17)
         return op, y + self.n(86)
 
-    TABS = (("jugar", "JUGAR"), ("archivos", "ARCHIVOS Y VERSIONES"), ("compilar", "COMPILAR Y CONTENEDOR"), ("steam", "STEAM Y ARTE"), ("diagnostico", "DIAGNÓSTICO Y BORRAR"))
-    TAB_ALIAS = {"juego": "jugar", "archivo": "archivos", "versiones": "archivos", "avanzado": "diagnostico", "lanzar": "steam"}     # nombres de antes de v2.86
+    TABS = (("archivos", "Mi copia"), ("versiones", "Versión"), ("steam", "Steam"))     # v3.56: tres; el resto son páginas sueltas
+    SUBPAGES = ("compilar", "diagnostico")
+    TAB_ALIAS = {"juego": "versiones", "jugar": "versiones", "archivo": "archivos", "version": "versiones", "avanzado": "diagnostico", "lanzar": "steam"}
+
+    def _ran_ok_of(self, e):
+        from . import history
+        inf = self.inst(e)
+        return bool(inf["installed"]) and self._ran_ok(history, inf["launcher_id"])
+
+    def _exists(self, path):
+        """¿Sigue ahí? (mirado una vez cada 3 s: la ficha se dibuja muchas veces)."""
+        c = self.__dict__.setdefault("_ex_c", {})
+        hit = c.get(path)
+        if not hit or time.time() - hit[0] > 3.0:
+            hit = c[path] = (time.time(), Path(path).exists())
+        return hit[1]
+
+    def _status_row(self, e, inf, needs_file, want_file, proven, lk, has_upd, lat):
+        """[(texto, color)] de lo resuelto o pendiente: archivo, compilación, actualización y arte (se rehace cada 3 s)."""
+        c = self.__dict__.setdefault("_st_c", {})
+        key = (needs_file, want_file, proven, lk, has_upd, inf["installed"])
+        hit = c.get(e["id"])
+        if hit and hit[0] == key and time.time() - hit[1] < 3.0:
+            return hit[2]
+        out = []
+        if needs_file and not want_file:
+            st = "" if ready.folder_for(e, inf["dir"] if inf["installed"] else "") else estado.file_state(e["id"], lk, proven)[0]
+            out.append({"verificado": ("Archivo verificado", OK), "aceptado": ("Archivo aceptado", DIM),
+                        "cambiado": ("El archivo cambió", WARN)}.get(st, ("Datos listos", OK)))
+        if estado.built(e["id"]):
+            out.append(("Compilado aquí", OK))
+        if inf["installed"] and srcbuild.recipe(inf["launcher_id"]):
+            st_ = srcbuild.status(inf["launcher_id"])
+            if st_:
+                out.append((f"Cambios nuevos: {st_['news']}", WARN) if st_["news"] else ("Compilado al día", OK))
+        if inf["installed"]:
+            if self.frozen(e):
+                out.append(("Versión congelada", DIM))
+            elif has_upd:
+                out.append(("Hay versión nueva", WARN))
+            elif lat and lat.get("tag") and inf.get("version"):
+                out.append(("Al día", OK))
+            try:
+                sc = self.steam_shortcut(inf["launcher_id"], e["name"]) if self.via_steam_ok() else None
+                if sc:
+                    a = estado.art_state(sc["appid"], steamart.grid_dirs(), steamart.steam_file)
+                    out.append(("Arte completo", OK) if a == "completo" else ("Arte, " + a, WARN))
+            except (OSError, ValueError, KeyError):
+                pass
+        c[e["id"]] = (key, time.time(), out)
+        return out
+
+    def _ran_ok(self, history, lid):
+        """¿Este juego ya abrió bien alguna vez? (mirado una vez cada 5 s, no en cada fotograma)."""
+        c = self.__dict__.setdefault("_ran_c", {})
+        hit = c.get(lid)
+        if not hit or time.time() - hit[0] > 5.0:
+            try:
+                ok = any(r.get("ok") is True and r.get("event") in ("play", "launch", "jugar", "arranque") for r in history.rows(lid))
+            except (OSError, ValueError):
+                ok = False
+            try:                        # los datos del disco ya preparados dentro del juego también cuentan (BT4, BT3)
+                d = osver.folders(lid)["dir"] / "gamedata"
+                ok = ok or (d.is_dir() and any(d.iterdir()))
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            hit = c[lid] = (time.time(), ok)
+        return hit[1]
 
     def more_tab_for(self, e, step):
         """Pestaña abierta en «Más opciones»: la elegida o, si no, la que toca según el paso en que vas."""
         t = self.more_tab.get(e["id"])
         t = self.TAB_ALIAS.get(t, t)
-        if t in {k for k, _ in self.TABS}:
+        if t in {k for k, _ in self.TABS} | set(self.SUBPAGES):
             return t
-        return {1: "archivos", 2: "archivos"}.get(step, "jugar")
+        return "archivos" if step == 1 else "versiones"
 
     def more_tabs(self, e, x0, y, colw, tab):
         """Barra de pestañas de «Más opciones»: una sola agrupación visible a la vez."""
@@ -837,25 +803,25 @@ class DetailMixin:
             self.text("REGISTROS", x0 + self.n(8), self.cy(y), 17, DIM, True)
             y += self.n(34)
             if lrep:
-                self.button("launchlog", (x0, y, colw, self.n(64)), f"VER EL REGISTRO DEL ÚLTIMO ARRANQUE FALLIDO  ·  {time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))}",
+                self.button("launchlog", (x0, y, colw, self.n(64)), f"Ver el último fallo  ·  {time.strftime('%d/%m %H:%M', time.localtime(lrep.stat().st_mtime))}",
                             lambda: self.show_launchlog(e), "normal", 17)
                 y += self.n(76)
             else:
                 self.text("Sin arranques fallidos guardados.", x0 + self.n(8), self.cy(y), 16, DIM)
                 y += self.n(30)
-            self.button("hist", (x0, y, colw, self.n(64)), "HISTORIAL  ·  qué configuraciones funcionaron y cuáles fallaron",
+            self.button("hist", (x0, y, colw, self.n(64)), "Historial",
                         lambda: self.show_history(e), "normal", 17)
             y += self.n(76)
-            self.button("diag", (x0, y, colw, self.n(64)), "EXPORTAR DIAGNÓSTICO  ·  todos los registros en un archivo (~/diag-….md)",
+            self.button("diag", (x0, y, colw, self.n(64)), "Exportar diagnóstico",
                         lambda: self.export_diag(e), "primary", 17)
             y += self.n(76)
             st = self.os_state(lid)
-            if st.get("windows"):
+            if st.get("windows") and self.adv_open:
                 on = osver.proton_log(lid)
                 self.button("protonlog", (x0, y, colw, self.n(64)), "REGISTRO DE PROTON: " + ("SÍ  ·  proton-logs/steam-0.log, dentro de la carpeta del juego" if on else "NO"),
                             lambda: self.toggle_proton_log(e), "seg" if on else "normal", 17, mark=on)
                 y += self.n(76)
-            if recipes.have_distrobox() and self.runtime_of(e):
+            if recipes.have_distrobox() and self.runtime_of(e) and self.adv_open:
                 r = self.runtime_of(e)["runtime"]
                 self.button("prep_ctr", (x0, y, colw, self.n(64)), f"PREPARAR CONTENEDOR {str(r.get('image', '')).upper()} PARA ESTE JUEGO (lo crea e instala lo que pide)",
                             lambda: self.prepare_container(e), "normal", 17)
@@ -987,7 +953,7 @@ class DetailMixin:
     def _discs_panel(self, e, x0, y, colw):
         """v2.42: puertos que piden VARIOS discos (serials): uno por ID, con su botón. Devuelve el y de debajo del panel (o el mismo y si no aplica)."""
         sers = (e.get("requires") or {}).get("serials") or []
-        if len(sers) < 2:
+        if len(sers) < 2 or e["requires"].get("any_serial"):
             return y
         dl = library.disc_links(e["id"])
         h = 20 + 34 + len(sers) * 84 + 30

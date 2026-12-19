@@ -168,7 +168,7 @@ class HomeMixin:
             i = self.inst(e)
             if i["installed"]:
                 rel = self.rel.get(self.rk(e)) or {}
-                upd = bool(i["version"] and rel.get("tag") and rel["tag"] != i["version"]) and not self.frozen(e)
+                upd = bool(i["version"] and rel.get("tag") and selfupd.hay_actualizacion(i, rel["tag"])) and not self.frozen(e)
                 out.append((e, i, upd, rel))
         self._hi_c = (key, tuple(out))
         return self._hi_c[1]
@@ -212,7 +212,8 @@ class HomeMixin:
         tw = (self.W - 2 * pad - 3 * gap) // 4
         self.tile("go_steam", (pad + 3 * (tw + gap), y, tw, self.n(130)), "Añadir a Steam", "Iconos y arte de tus juegos", lambda: self.go_tab("steam"), None, big=24)
         self.tile("go_lib", (pad, y, tw, self.n(130)), "Mi biblioteca", "Tus ROMs y sus ports", lambda: self.go_tab("library"), None, big=26)
-        self.tile("go_upd", (pad + tw + gap, y, tw, self.n(130)), "Actualizaciones" + (f" ({upd_n})" if upd_n else ""), "Buscar versiones nuevas", self.check_all, None, big=26)
+        self.tile("go_upd", (pad + tw + gap, y, tw, self.n(130)), ("Actualizar todo" + f" ({upd_n})") if upd_n else "Actualizaciones", "Instalar las nuevas a la vez" if upd_n else "Buscar versiones nuevas",
+                  self.update_all, None, big=26)
         self.tile("go_dl", (pad + 2 * (tw + gap), y, tw, self.n(130)), "Descargas" + (f" ({n_act})" if n_act else ""), "Progreso y archivos recibidos", lambda: self.go_tab("downloads"), None, big=26)
         y += self.n(130) + gap
         self.end()

@@ -6,11 +6,12 @@ Las descargas de las bibliotecas remotas viven aquí y no en la interfaz: siguen
 Socket UNIX $XDG_RUNTIME_DIR/forgeinator.sock (FORGEINATOR_SOCK lo sustituye), permisos 600. Una línea JSON por mensaje:
   → {"v":1,"id":…,"method":"downloads.add","params":{…}}      ← {"v":1,"id":…,"ok":true,"result":…} | {"ok":false,"error","detail"}
 Métodos: ping · sources.list · sources.test · browse · downloads.add · downloads.list · downloads.pause · downloads.resume ·
-downloads.cancel · downloads.clear · events.subscribe (la conexión queda abierta y recibe {"event":…} por línea) · shutdown.
+downloads.cancel · downloads.clear · games.install {id, tag, clean} · games.new {id, tag} · games.jobs · events.subscribe (la conexión queda abierta y recibe {"event":…} por línea) · shutdown.
 Se arranca solo cuando un cliente lo necesita (start_detached) y se apaga tras IDLE_EXIT s sin descargas ni clientes.
 Contrato completo: claude/forgeinator-servicio-protocolo.md. Solo biblioteca estándar (+ rclone para las descargas)."""
 import json
 import os
+import re
 import socket
 import socketserver
 import subprocess
@@ -181,10 +182,19 @@ class Queue:
 
 # ---------------------------------------------------------------- servidor
 class Service:
-    def __init__(self, queue=None):
+    def __init__(self, queue=None, jobs=None):
         self.q = queue or Queue(max_active=int(config.settings().get("max_active", 2) or 2))
+        self._jobs = jobs
         self.clients = 0
         self.stop = threading.Event()
+
+    @property
+    def jobs(self):
+        """v3.63: instalar versiones de juegos (hub/trabajos.py); se carga al usarlo."""
+        if self._jobs is None:
+            from . import trabajos
+            self._jobs = trabajos.Jobs()
+        return self._jobs
 
     def handle(self, msg, conn_send):
         m, p = msg.get("method"), msg.get("params") or {}
@@ -192,6 +202,18 @@ class Service:
             from . import channel
             return {"version": config.VERSION, "channel": channel.CHANNEL or "legacy", "pid": os.getpid(), "protocol": V,
                     "methods": sorted(METHODS)}
+        if m == "games.install":
+            lid, tag = str(p["id"]), str(p["tag"])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", lid) or not 0 < len(tag) <= 80:
+                raise ValueError("juego o versión no válidos")
+            return {"job": self.jobs.start(lid, tag, p.get("clean"))}
+        if m == "games.new":
+            eid, tag = str(p["id"]), str(p["tag"])
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", eid) or not 0 < len(tag) <= 80:
+                raise ValueError("juego o versión no válidos")
+            return {"job": self.jobs.start_new(eid, tag)}
+        if m == "games.jobs":
+            return self.jobs.list()
         if m == "sources.list":
             return remote.sources()
         if m == "sources.test":
@@ -289,7 +311,8 @@ class Service:
         print(f"[servicio] forgeinatord {config.VERSION} escuchando en {path} (pid {os.getpid()})", file=sys.stderr, flush=True)
         try:
             while not self.stop.wait(2.0):
-                if not self.q.busy() and self.clients == 0 and time.time() - self.q.last_activity > IDLE_EXIT:
+                j = self._jobs
+                if not self.q.busy() and not (j and j.busy()) and self.clients == 0 and time.time() - max(self.q.last_activity, j.last_activity if j else 0) > IDLE_EXIT:
                     print("[servicio] sin descargas ni clientes: me apago", file=sys.stderr, flush=True)
                     break
         finally:
@@ -303,6 +326,7 @@ class Service:
 
 METHODS = ("ping", "sources.list", "sources.test", "browse", "downloads.add", "downloads.list", "downloads.pause", "downloads.resume",
            "downloads.cancel", "downloads.clear", "events.subscribe", "shutdown",
+           "games.install", "games.new", "games.jobs",
            "plugins.list", "plugins.inspect", "plugins.install", "plugins.enable", "plugins.disable", "plugins.remove")
 
 

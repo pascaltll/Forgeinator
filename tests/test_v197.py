@@ -41,7 +41,7 @@ def test_enlaza_en_la_carpeta_con_su_cue(tmp_path):
     game = tmp_path / "SH" / "linux"
     game.mkdir(parents=True)
     t = library.place({"requires": {"place": "gamedata/"}}, roms_d / "SH.cue", game)
-    assert t == game / "gamedata" / "SH.cue" and t.is_symlink() and (game / "gamedata" / "SH.bin").is_symlink()
+    assert t == game / "gamedata" / "SH.cue" and library.is_link(t) and library.is_link((game / "gamedata" / "SH.bin"))
 
 
 def test_la_ficha_lo_aplica_sola_una_vez(H, ui, tmp_path, monkeypatch):
@@ -71,4 +71,4 @@ def test_la_ficha_lo_aplica_sola_una_vez(H, ui, tmp_path, monkeypatch):
     ui.auto_place(e, {"dir": str(game), "installed": True})
     ui.auto_place(e, {"dir": str(game), "installed": True})
     assert llamadas == ["a/b"], "una vez por sesión"
-    assert guardado["requires"]["place"] == "gamedata/" and (game / "gamedata" / "SH.bin").is_symlink()
+    assert guardado["requires"]["place"] == "gamedata/" and library.is_link((game / "gamedata" / "SH.bin"))

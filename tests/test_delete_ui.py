@@ -207,11 +207,12 @@ def test_ajustes_dibuja_la_seccion_papelera(ui, juego):
     ui._delete_game(m)
     wait_for(lambda: trash.list_ops(), 5)
     ui._trash_c = None
-    ui.adv_open = True
     ui.go_tab("settings")
+    ui.set_page = "maint"                       # v3.39: la papelera está en Mantenimiento (siempre visible)
     run(ui, 3)
     claves = {w.key for w in ui.widgets}
     assert {"trash_r", "trash_e"} <= claves
+    ui.set_page = None
     ui.go_tab("home")
 
 
