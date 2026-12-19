@@ -1,0 +1,17 @@
+# Revisión juego por juego · 2026-12-20 (Forgeinator dev 3.77/3.78, solo lectura)
+
+Comprobado en la Ally: carpeta, ejecutable, versión del archivo contra la de la ficha, acceso de Steam, imagen de fondo, diagnóstico de arranque (`launchlog.diagnose`: binario, permisos, bibliotecas con `ldd`), historial y partidas.
+**No se lanzó ningún juego** (lo que no se ha jugado queda «sin confirmar»).
+
+## Bien (sin avisos)
+Ghost of Sparta (Windows, `Sparta.exe` presente), Final Bout, Toy Story 2, GoW 2 HD, Poké Recompiled, ALBS, Banjo (Lighthouse), Bomberman 64, BT3 latino y original, BT4, Downhill Revived, El Chavo Kart, FIFA Street, GoW nativo, GoW PSP, GoW3, GTA VCS, Hercules, NFSMW recompiled, NGB, OCTR (nueva), Quest 64, Silent Hill, Twilight Princess (Dusklight). Todos: carpeta, ejecutable con permiso, sin bibliotecas que falten, acceso de Steam y ficha.
+
+## Con aviso
+| Juego | Qué pasa | Gravedad |
+|---|---|---|
+| `ctr-nitrofueled` / `octr-nitrofueled-pc` | Mismo repo, dos entradas. La vieja (v0.8.1, 23 GB) tiene los datos y las partidas (`savedata/`) pero **no tiene acceso de Steam**; la nueva (v0.9.9, 1,5 GB) lleva el acceso y está **vacía** (sin `CUSA13795`, sin `savedata`). Al jugar la nueva se empieza de cero. | Alta (decisión del usuario) |
+| Ghost of Sparta | La actualización del 16-12 falla («el paquete de Windows no trae un .exe reconocible»); la instalación sigue intacta. El `.toml` aún guarda `asset = "ffmpeg-7.1.5.tar.xz"` y `linux/` es el código de ffmpeg: restos de una instalación Linux mal elegida. | Media |
+| `ctrnative`, `ctr-native-beta`, `lcs`, `nfsmw`, `gow-pc-port` | Compilados desde fuente: su `version_file` apunta a un archivo que no existe → Forge no muestra versión. | Baja |
+| `ctr-nitrofueled` | Imagen de fondo del `.toml` apunta a un archivo que no existe. | Baja |
+| `ctrnative`, `gta-vcs-recomp`, `fifa-street-pc-port`… | Historial con muchos «fallo» («código desconocido»): el vigía marca fallo si el juego se cierra antes de 25 s de abrirse vía Steam; no distingue «se cerró solo» de «lo cerré yo». | Baja |
+| `_template.toml` | Contaba como juego (arreglado en 3.78). | Baja |

@@ -665,6 +665,8 @@ def launcher_games() -> list:
     import tomllib
     out, seen = [], set()
     for f in sorted((config.LAUNCHER / "games").glob("*.toml")):
+        if f.name.startswith("_"):                       # `_template.toml` y similares: plantillas, no juegos
+            continue
         try:
             st = f.stat()
             key = (st.st_mtime_ns, st.st_size)

@@ -2,6 +2,10 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.78
+- Fallo: `launcher_games` contaba como juego la plantilla `_template.toml` («mi-juego», sin carpeta), aunque la propia plantilla dice que los archivos que empiezan por «_» se ignoran (y `autofix` ya los saltaba). Aparecía en recuentos, en la actualización y en las copias de partidas. Prueba: `tests/test_v378.py`.
+- Revisión juego por juego (solo lectura, 31 juegos): ver `docs/revision-juegos-2026-12-20.md`.
+
 ## 3.77
 - **Simulación completa con la tabla real** (`tests/test_v377_simulacion.py`, 80 casos): para cada uno de los 21 juegos conocidos, con el prefijo de Proton dentro y junto a la carpeta, se construye el árbol exacto de partidas más «ruido» (cachés, `ryunet_online.key`) y se comprueba copiar → estropear → restaurar (nada de ruido, nada que falte) y actualizar por encima y en limpio con un zip que trae partidas «de fábrica» (las del usuario sobreviven). Prueba de mutación: sin la protección fallan 20 de 40.
 - **Forgeinator y GameFix ven lo mismo** (`tests/test_v377_cruce.py`, 40 casos): mismas partidas, archivo a archivo, en toda la tabla.
