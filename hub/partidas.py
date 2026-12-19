@@ -40,16 +40,32 @@ def _prefix(c: dict, dest) -> str:
     return ""
 
 
+_GLOB = re.compile(r"[*?\[]")
+
+
+def too_broad(rest: str, depth: int) -> bool:
+    """Puro (probado): ¿la parte de la ruta tras el marcador es tan amplia que copiaría media carpeta? Hace falta empezar por
+    `depth` trozos literales (sin comodines ni «.»): `<dir>/saves` vale, `<dir>/*`, `<dir>/.` o `~/.config` no."""
+    parts = [x for x in rest.split("/") if x]
+    lit = 0
+    for x in parts:
+        if x == "." or _GLOB.search(x):
+            break
+        lit += 1
+    return lit < depth
+
+
 def _real(pat: str, dest, pfx: str, home: str):
-    """Patrón con marcador → ruta real (con comodines), o None si no vale (sin marcador, con «..», o sin prefijo)."""
+    """Patrón con marcador → ruta real (con comodines solo del patrón; la carpeta base va «escapada»: `Juego [USA]` es un nombre,
+    no un conjunto de letras), o None si no vale (sin marcador, con «..», demasiado amplia o sin prefijo)."""
     if not isinstance(pat, str) or ".." in pat.split("/"):
         return None
-    if pat.startswith("<dir>/"):
-        return str(dest) + pat[5:]
-    if pat.startswith("~/"):
-        return home + pat[1:]
-    if pat.startswith("<prefix>/") and pfx:
-        return pfx + pat[8:]
+    if pat.startswith("<dir>/") and not too_broad(pat[6:], 1):
+        return glob.escape(str(dest)) + pat[5:]
+    if pat.startswith("~/") and not too_broad(pat[2:], 3 if pat[2:].startswith(".local/") else 2):   # ~/.local/share/<juego>/…
+        return glob.escape(home) + pat[1:]
+    if pat.startswith("<prefix>/") and pfx and not too_broad(pat[9:], 1):
+        return glob.escape(pfx) + pat[8:]
     return None
 
 

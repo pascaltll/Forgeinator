@@ -2,6 +2,15 @@
 
 > Forgeinator se llamó **Recomp Hub** hasta la v3.10 y **Craftinador** en la v3.11. Este archivo conserva la documentación de uso original y el historial completo de versiones (en español). La guía actual está en [README.md](README.md) / [README.es.md](README.es.md).
 
+## 3.76
+- **Caza de errores en la copia de partidas (3.75)**, con pruebas que antes fallaban (13):
+  - Si la carpeta del juego tenía **corchetes** en el nombre (`Juego [USA]`), no se copiaba ni se protegía **nada**, sin avisar: `glob` los trataba como un conjunto de letras. Ahora la carpeta base va «escapada».
+  - Se aceptaban rutas **demasiado amplias** (`<dir>/*`, `<dir>/.`, `~/`, `~/.config`, `~/.local/share`) que habrían copiado media carpeta. Ahora hacen falta trozos concretos (`~/.config/<juego>`, `~/.local/share/<juego>/…`, `<dir>/<carpeta>`); la tabla real las cumple todas (prueba).
+  - **Más secretos fuera**: `credentials*`, `secrets*`, `secret.*`, `client_secret*`, `*.secret`, `*password*.txt/json`, `.env`, `auth*.json`, `cookies*`, `id_rsa*`, `id_ed25519*`, `*.p12`, `*.pfx`, `*oauth*`. Sin `*secret*` a secas: «Secret of Mana.srm» es una partida (prueba).
+  - Comprobado también (sin fallos): enlaces simbólicos que apuntan fuera (no se siguen), un archivo ilegible (no tumba la actualización), partidas gigantes (se dice «demasiado grande»), restaurar con entradas con «..» o rutas absolutas (se ignoran).
+- Con tus 31 juegos instalados: 21 copias hechas en una carpeta temporal, todas **idénticas** al original (34,6 MB en total, la mayor CTR Nitro-Fueled con 21 MB de partidas de PS4), 10 aún sin partidas, 0 fallos y ningún archivo secreto dentro. No se restauró nada sobre tus juegos reales.
+- Pruebas: `tests/test_v375_caza.py` (36). Aviso: `trophies/` (trofeos de shadPS4) no entra en las partidas porque el nombre no parece de partidas.
+
 ## 3.75
 - **Copia de las partidas antes de actualizar.** Al actualizar un juego por encima, cambiar de versión (instalación limpia) o actualizar el build de Windows, Forgeinator copia antes sus partidas (las de `partidas_conocidas.json`, su `preserve` y el modo portátil) a `~/.local/share/forgeinator/partidas-previas/<juego>/<fecha>/` y guarda las 5 últimas; si no hay cambios desde la última, no repite. Nunca copia lo excluido (claves, cachés, registros, ISO…). Una copia que falla no impide actualizar, pero queda dicha en la salida.
 - **Esas rutas ya no se pisan.** La actualización por encima respeta ahora las partidas declaradas del juego (antes solo unos nombres fijos de carpeta: `saves`, `gamedata`, `user_data`…; no `memcards`, `savedata`, `data/save`, `userdata` ni `user`). En una versión limpia, tus partidas vuelven encima de las «de fábrica» de la versión nueva.

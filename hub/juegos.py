@@ -47,8 +47,11 @@ def clean(name: str) -> tuple:
 
 
 # Nunca se copia (ni a una nube): claves y identidades en línea, cachés, registros y contenido pesado regenerable.
-ALWAYS_EXCLUDE = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*token*", "cache", "shaders", "logs", "*.log",
-                  "Partition*.img", "*.iso", "*.z64", "*.o2r"]
+ALWAYS_EXCLUDE = ["*.key", "*keys*.txt", "player-key.json", "ryunet_online*", "*.pem", "*.p12", "*.pfx", "*token*", "*oauth*",
+                  "credentials*", "secrets*", "secret.*", "client_secret*", "*.secret", "*password*.txt", "*password*.json", ".env", ".env.*",
+                  "auth*.json", "cookies*", "id_rsa*", "id_ed25519*",
+                  "cache", "shaders", "logs", "*.log", "Partition*.img", "*.iso", "*.z64", "*.o2r"]
+# («*secret*» a secas no: «Secret of Mana.srm» es una partida de verdad)
 
 
 def is_excluded(rel: str, extra: list = ()) -> bool:
